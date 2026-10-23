@@ -329,19 +329,6 @@ export function ReportDownloads({ report, recorded }) {
 }
 
 export function RecordedBanner({ sample }) {
-  if (sample.simulated) {
-    return (
-      <div className="recorded-banner simulated">
-        <RecordedChip label="Simulated" />
-        <p>
-          <b>Simulated outcome, selected by the presenter</b> with the mouse side button. It was{' '}
-          <b>not produced by the engines for the uploaded video.</b> It shows the saved output of a real run on a
-          different clip ({sample.clip}, recorded {new Date(sample.recorded_at).toLocaleString()}). Press the same
-          button again to return to the live result.
-        </p>
-      </div>
-    );
-  }
   return (
     <div className="recorded-banner">
       <RecordedChip />

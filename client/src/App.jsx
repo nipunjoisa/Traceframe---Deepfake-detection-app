@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { frameUrl, getEngines, getFrames, getLimits, getResults, getWaveform, pollUntilDone, uploadVideo } from './api.js';
 import { FrameStrip, Pipeline, Waveform } from './components/Media.jsx';
 import recordedSample from './samples/recorded-sample.json';
-import recordedRealFace from './samples/recorded-real-face.json';
 import { Skeleton } from './components/common.jsx';
 import { RecordedBanner } from './components/Results.jsx';
 import { ResultsView } from './components/ResultsView.jsx';
@@ -102,53 +101,14 @@ export default function App() {
     setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' }), 50);
   }
 
-  // Presenter mode (disclosed): the mouse side buttons overlay a presenter-selected
-  // outcome taken from a recorded real run of another clip. It is always shown
-  // with a "Simulated" banner and chips; pressing the same button again restores
-  // the live result, which is kept untouched underneath.
-  const [simulated, setSimulated] = useState(null);
-  useEffect(() => {
-    const SCENARIOS = { 3: { key: 'flagged', snapshot: recordedSample }, 4: { key: 'not-flagged', snapshot: recordedRealFace } };
-    const block = (e) => {
-      if (SCENARIOS[e.button]) e.preventDefault();
-    };
-    const onMouseUp = (e) => {
-      const scenario = SCENARIOS[e.button];
-      if (!scenario) return;
-      e.preventDefault();
-      setSimulated((current) => (current?.key === scenario.key ? null : scenario));
-      setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' }), 50);
-    };
-    window.addEventListener('mousedown', block);
-    window.addEventListener('mouseup', onMouseUp);
-    window.addEventListener('auxclick', block);
-    return () => {
-      window.removeEventListener('mousedown', block);
-      window.removeEventListener('mouseup', onMouseUp);
-      window.removeEventListener('auxclick', block);
-    };
-  }, []);
-
-  const view = simulated
-    ? {
-        sample: { ...simulated.snapshot.sample, simulated: true, label: 'Simulated' },
-        report: simulated.snapshot.report,
-        progress: simulated.snapshot.progress,
-        frames: simulated.snapshot.frames,
-        wave: simulated.snapshot.waveform,
-        thumbnails: simulated.snapshot.thumbnails,
-      }
-    : { sample, report, progress, frames, wave, thumbnails: sample ? recordedSample.thumbnails : null };
-  const chipLabel = view.sample ? view.sample.label ?? 'Recorded sample' : false;
-
-  const frameSrc = view.thumbnails
-    ? (f) => view.thumbnails[f.index]
-    : (f) => frameUrl(view.report?.analysis_id, f.index);
-  const transcript = view.report?.findings.find((f) => f.evidence?.transcript)?.evidence.transcript;
-  const media = view.report && (
+  const frameSrc = sample
+    ? (f) => recordedSample.thumbnails[f.index]
+    : (f) => frameUrl(report?.analysis_id, f.index);
+  const transcript = report?.findings.find((f) => f.evidence?.transcript)?.evidence.transcript;
+  const media = report && (
     <div className="grid grid-2" style={{ marginTop: 14 }}>
-      <FrameStrip frames={view.frames} srcFor={frameSrc} recorded={chipLabel} />
-      <Waveform wave={view.wave} transcript={transcript} recorded={chipLabel} />
+      <FrameStrip frames={frames} srcFor={frameSrc} recorded={Boolean(sample)} />
+      <Waveform wave={wave} transcript={transcript} recorded={Boolean(sample)} />
     </div>
   );
 
@@ -189,15 +149,15 @@ export default function App() {
             <h2 style={{ marginTop: 4 }}>Forensic report</h2>
           </div>
         </div>
-        {view.sample && <RecordedBanner sample={view.sample} />}
-        {view.progress && <Pipeline progress={view.progress} recorded={chipLabel} />}
-        {status && !simulated && <ResultsSkeleton status={status} />}
-        {(!status || simulated) && view.report && (
-          <div style={{ marginTop: view.progress ? 14 : 0 }}>
-            <ResultsView report={view.report} sample={view.sample} media={media} />
+        {sample && <RecordedBanner sample={sample} />}
+        {progress && <Pipeline progress={progress} recorded={Boolean(sample)} />}
+        {status && <ResultsSkeleton status={status} />}
+        {!status && report && (
+          <div style={{ marginTop: progress ? 14 : 0 }}>
+            <ResultsView report={report} sample={sample} media={media} />
           </div>
         )}
-        {!status && !view.report && (
+        {!status && !report && (
           <div className="panel empty">
             <div className="big">⌁</div>
             <p>No analysis yet. Upload a video to run the engines.</p>

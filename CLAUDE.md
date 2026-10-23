@@ -36,7 +36,7 @@ Engine finding shape: design doc §7.
 - Google Fact Check needs an API key; GDELT does not.
 
 ## Front end rule
-Every result shown in `client/` must come from a real engine run through the API. The only exception is `client/src/samples/recorded-sample.json` (a snapshot of a real run, made with `npm run record-sample`), which must always be labelled "Recorded sample". Presenter mode (mouse side buttons) may overlay `recorded-sample.json` / `recorded-real-face.json`, but only under the visible "Simulated" banner and chips, and it must never write into the live result or the reports. Never hardcode detections or scores in components.
+Every result shown in `client/` must come from a real engine run through the API. The only exception is `client/src/samples/recorded-sample.json` (a snapshot of a real run, made with `npm run record-sample`), which must always be labelled "Recorded sample". Never hardcode detections or scores in components.
 
 ## Known gaps (don't silently work around; fix or flag)
 - No auth or rate limiting; uploaded files are never deleted.

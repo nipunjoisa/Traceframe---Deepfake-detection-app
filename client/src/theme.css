@@ -194,7 +194,6 @@ section.block { padding: 28px 0; }
   border-radius: var(--radius); border: 1px solid rgba(255, 190, 110, 0.45); background: rgba(255, 170, 70, 0.1);
 }
 .recorded-banner p { color: #ffe2b8; font-size: 13px; }
-.recorded-banner.simulated { position: sticky; top: 68px; z-index: 5; backdrop-filter: blur(10px); background: rgba(70, 40, 10, 0.85); }
 
 /* Pipeline */
 .pipeline { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }

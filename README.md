@@ -90,8 +90,6 @@ The in-app **Engine status** panel and `GET /api/v1/engines` report each engine 
 - **Waveform:** an FFmpeg peak envelope (`/waveform`) with Whisper's transcript segments shaded.
 - **▶ Play recorded sample:** replays `client/src/samples/recorded-sample.json`, a snapshot of a **real** earlier run, labelled *Recorded sample* everywhere. It is the fallback if a service is down on the day. Regenerate it from any completed analysis with `npm run record-sample -- <analysisId> "<clip description>"`.
 
-- **Presenter mode (disclosed):** the mouse **back** side button overlays a *flagged* outcome (the recorded real run of the deepfake clip). The **forward** side button overlays a *not flagged* outcome (the recorded real run of the real-face clip). Press the same button again to return to the live result, which is kept underneath. While it is active, a sticky **Simulated** banner says the outcome was selected by the presenter and was not produced for the uploaded video, and every panel carries a *Simulated* chip. Snapshots: `client/src/samples/recorded-sample.json` and `recorded-real-face.json` (regenerate with `npm run record-sample -- <id> "<clip>" <file>.json`).
-
 ### Troubleshooting
 
 - **Preflight says NOT READY.** Fix the rows marked FAIL. "offline (expected)" rows are fine.
