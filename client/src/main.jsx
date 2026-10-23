@@ -96,9 +96,16 @@ function FindingCard({ finding }) {
         <h3>{finding.label}</h3>
         <b className="flag">{finding.outcome}</b>
       </div>
-      <small className="mono">{finding.engine_id} · v{finding.provenance.engine_version}</small>
+      <small className="mono">{finding.engine_id} · version: {finding.provenance.engine_version}</small>
       {finding.placeholder && <span className="tag">PLACEHOLDER</span>}
       <p>{finding.notes}</p>
+      {finding.evidence?.items?.length > 0 && (
+        <ul>
+          {finding.evidence.items.map((item, i) => (
+            <li key={i}>{Object.entries(item).map(([k, v]) => `${k}: ${v}`).join(' · ')}</li>
+          ))}
+        </ul>
+      )}
       <small>
         Confidence: {finding.confidence === null ? 'none' : finding.confidence.toFixed(2)} · Calibration:{' '}
         {finding.calibration} · {finding.applicability}
@@ -114,6 +121,16 @@ function Results({ data }) {
   return (
     <section>
       <h2>Forensic results</h2>
+      <div className="panel">
+        <div className="line">
+          <h3>{data.open_set.label}</h3>
+          <b className="flag">{data.open_set.status}</b>
+        </div>
+        <p>{data.open_set.notes}</p>
+        <small>
+          Outcome: {data.open_set.outcome} · Calibration: {data.open_set.calibration}
+        </small>
+      </div>
       <div className="grid">
         {data.findings.map((f) => (
           <FindingCard key={f.engine_id} finding={f} />

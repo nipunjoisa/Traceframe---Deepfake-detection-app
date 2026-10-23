@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildOpenSet, buildReport, normalizeFinding, summarizeEvidence } from '../src/normalize.js';
+
+const layer1 = (response) => ({
+  engine_id: 'layer1_clip',
+  engine_version: 'external',
+  execution_status: 'COMPLETED',
+  response,
+});
+
+test('Layer 1 contract fields are mapped without inventing scores', () => {
+  const finding = normalizeFinding(
+    layer1({ decision: 'FAKE', decision_confidence: 0.91, ood_score: 1.7, model_version: 'l1-0.1' }),
+  );
+  assert.equal(finding.engine_id, 'face.spatial.layer1');
+  assert.equal(finding.domain, 'Face');
+  assert.equal(finding.technique, 'Spatial');
+  assert.equal(finding.provenance.engine_version, 'l1-0.1');
+  assert.equal(finding.ood_score, 1.7);
+  // Uncalibrated: the decision is recorded as evidence but not accepted.
+  assert.equal(finding.outcome, 'INCONCLUSIVE');
+  assert.equal(finding.evidence.reported_outcome, 'DETECTED');
+  assert.equal(finding.evidence.uncalibrated_score, 0.91);
+  assert.equal(finding.confidence, null);
+});
+
+test('Layer 1 without a checkpoint is INCONCLUSIVE, awaiting checkpoint', () => {
+  const report = buildReport({ engines: [{ engine_id: 'layer1_clip', execution_status: 'UNAVAILABLE' }] });
+  assert.equal(report.findings[0].outcome, 'INCONCLUSIVE');
+  assert.match(report.findings[0].notes, /awaiting trained checkpoint/i);
+  assert.equal(report.open_set.status, 'UNKNOWN');
+  assert.equal(report.open_set.outcome, 'INCONCLUSIVE');
+});
+
+test('open-set status uses the configured threshold and stays uncalibrated', () => {
+  const finding = normalizeFinding(layer1({ decision: 'REAL', ood_score: 0.8, model_version: 'x' }));
+  assert.equal(buildOpenSet(finding, '0.5').status, 'UNFAMILIAR');
+  assert.equal(buildOpenSet(finding, '0.9').status, 'FAMILIAR');
+  const openSet = buildOpenSet(finding, '0.5');
+  assert.equal(openSet.calibration, 'UNCALIBRATED');
+  assert.equal(openSet.outcome, 'INCONCLUSIVE');
+  assert.match(openSet.notes, /UNCALIBRATED/);
+  assert.equal(buildOpenSet(finding, '').status, 'UNKNOWN');
+});
+
+test('raw third-party evidence is whitelisted, not passed through', () => {
+  const items = summarizeEvidence([
+    { metric: 'blink_rate', value: 0.2, secret: 'drop me', nested: { a: 1 } },
+    'not an object',
+    { heatmap: 'x'.repeat(10000) },
+  ]);
+  assert.deepEqual(items, [{ metric: 'blink_rate', value: 0.2 }]);
+
+  const finding = normalizeFinding(layer1({ decision: 'FAKE', raw_logits: [1, 2, 3], evidence: [{ label: 'x', extra: 1 }] }));
+  const serialized = JSON.stringify(finding);
+  assert.ok(!serialized.includes('raw_logits'));
+  assert.ok(!serialized.includes('extra'));
+});

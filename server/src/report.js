@@ -7,7 +7,7 @@ function confidenceText(finding) {
 
 function findingLine(finding) {
   return (
-    `${finding.engine_id} (v${finding.provenance.engine_version}) — ${finding.outcome}` +
+    `${finding.engine_id} (version: ${finding.provenance.engine_version}) — ${finding.outcome}` +
     ` · confidence: ${confidenceText(finding)} · calibration: ${finding.calibration}`
   );
 }
@@ -19,10 +19,18 @@ export function renderPdf(report, stream) {
   pdf.fontSize(18).text('SYNTHETIC MEDIA FORENSICS — ITEMIZED REPORT').moveDown();
   pdf.fontSize(9).text(`Analysis: ${report.analysis_id}`).text(`Date: ${report.analyzed_at}`).moveDown();
 
+  const openSet = report.open_set;
+  pdf.fontSize(13).text('Open-set status');
+  pdf.fontSize(10).text(`${openSet.status} — outcome ${openSet.outcome} · calibration: ${openSet.calibration}`);
+  pdf.fontSize(9).text(openSet.notes).moveDown();
+
   pdf.fontSize(13).text('Engine findings');
   for (const finding of report.findings) {
     pdf.moveDown(0.4).fontSize(10).text(findingLine(finding));
     pdf.fontSize(9).text(`${finding.domain} / ${finding.technique} — ${finding.notes}`);
+    for (const item of finding.evidence.items) {
+      pdf.text(`  evidence: ${Object.entries(item).map(([k, v]) => `${k}=${v}`).join(', ')}`);
+    }
   }
 
   if (report.skipped.length) {

@@ -25,8 +25,54 @@ export function normalizeOutcome(value) {
   return OUTCOMES.includes(key) ? key : null;
 }
 
+// Layer 1's contract (design doc section 18) reports `decision` rather than
+// `outcome`. Binary labels map to the three-state outcome; anything else is null.
+const DECISION_ALIASES = {
+  FAKE: 'DETECTED',
+  SYNTHETIC: 'DETECTED',
+  MANIPULATED: 'DETECTED',
+  '1': 'DETECTED',
+  TRUE: 'DETECTED',
+  REAL: 'NOT_DETECTED',
+  AUTHENTIC: 'NOT_DETECTED',
+  '0': 'NOT_DETECTED',
+  FALSE: 'NOT_DETECTED',
+};
+
+export function normalizeDecision(value) {
+  const key = String(value ?? '').trim().toUpperCase();
+  return normalizeOutcome(key) ?? DECISION_ALIASES[key] ?? null;
+}
+
 export function calibrationFor(engineId) {
   return CALIBRATION_REGISTRY[engineId] ? 'CALIBRATED' : 'UNCALIBRATED';
+}
+
+// Only these scalar fields of an engine's evidence items are kept; everything
+// else in a third-party response is dropped (design doc section 7).
+const EVIDENCE_KEYS = ['metric', 'value', 'label', 'start_frame', 'end_frame', 'start_s', 'end_s'];
+const EVIDENCE_LIMIT = 10;
+
+function isScalar(value) {
+  return ['string', 'number', 'boolean'].includes(typeof value);
+}
+
+export function summarizeEvidence(items) {
+  if (!Array.isArray(items)) return [];
+  const summarized = [];
+  for (const item of items.slice(0, EVIDENCE_LIMIT)) {
+    if (!item || typeof item !== 'object') continue;
+    const kept = {};
+    for (const key of EVIDENCE_KEYS) {
+      if (isScalar(item[key])) kept[key] = typeof item[key] === 'string' ? item[key].slice(0, 200) : item[key];
+    }
+    if (Object.keys(kept).length) summarized.push(kept);
+  }
+  return summarized;
+}
+
+function shortString(value) {
+  return typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : null;
 }
 
 function registryEntry(name) {
@@ -50,7 +96,8 @@ export function normalizeFinding(raw) {
   const entry = registryEntry(raw.engine_id);
   const calibration = calibrationFor(entry.engine_id);
   const response = raw.response ?? null;
-  const evidence = {};
+  const ran = raw.execution_status === 'COMPLETED' && response !== null;
+  const evidence = { items: ran ? summarizeEvidence(response.evidence) : [] };
   let outcome = 'INCONCLUSIVE';
   let confidence = null;
   let applicability = 'APPLICABLE';
@@ -70,13 +117,18 @@ export function normalizeFinding(raw) {
     applicability = 'OUT_OF_VALIDATED_RANGE';
     notes = 'Input is outside the range this engine was validated on.';
   } else {
-    const reported = normalizeOutcome(response.outcome);
-    const reportedConfidence = asConfidence(response.calibrated_confidence ?? response.confidence);
+    // Layer 1 reports `decision` + `decision_confidence`; other adapters `outcome`.
+    const reported = normalizeOutcome(response.outcome) ?? normalizeDecision(response.decision);
+    const reportedConfidence = asConfidence(
+      response.decision_confidence ?? response.calibrated_confidence ?? response.confidence,
+    );
+    const uncalibratedScore = reportedConfidence ?? asConfidence(response.raw_score ?? response.score);
 
     if (!reported) {
       notes = 'Engine returned no recognisable outcome.';
     } else if (calibration !== 'CALIBRATED') {
       evidence.reported_outcome = reported;
+      if (uncalibratedScore !== null) evidence.uncalibrated_score = uncalibratedScore;
       notes =
         `Engine reported ${reported}, but no calibration mapping is registered for it, ` +
         'so the result is not accepted.';
@@ -102,13 +154,67 @@ export function normalizeFinding(raw) {
     applicability,
     evidence,
     attribution: null,
-    ood_score: null,
+    ood_score: ran ? asConfidence(response.ood_score) : null,
     provenance: {
-      engine_version: raw.engine_version ?? 'unknown',
+      engine_version: ran ? shortString(response.model_version) ?? 'unreported' : 'not run',
+      model_hash: ran ? shortString(response.model_hash) : null,
+      source: placeholder ? 'placeholder' : entry.env ? 'external adapter' : 'built-in',
+      validated_on: CALIBRATION_REGISTRY[entry.engine_id]?.validated_on ?? [],
       wrapper_version: WRAPPER_VERSION,
     },
     notes: placeholder ? `PLACEHOLDER: ${notes}` : notes,
     placeholder,
+  };
+}
+
+// Open-set status from Layer 1's ood_score (design doc sections 9.2 and 18).
+// UNFAMILIAR when ood_score >= OOD_THRESHOLD. The threshold is not validated,
+// so the status is indicative only and the outcome stays INCONCLUSIVE unless
+// the open-set engine is in the calibration registry.
+export const OPEN_SET_ENGINE_ID = 'face.spatial.layer1.openset';
+
+export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOLD) {
+  const calibration = calibrationFor(OPEN_SET_ENGINE_ID);
+  const thresholdValue = threshold === undefined || threshold === '' ? null : asConfidence(threshold);
+  const score = layer1Finding?.ood_score ?? null;
+  let status = 'UNKNOWN';
+  let outcome = 'INCONCLUSIVE';
+  let notes;
+
+  if (!layer1Finding || layer1Finding.provenance.engine_version === 'not run') {
+    notes = 'Layer 1 did not run (awaiting trained checkpoint), so no open-set score exists.';
+  } else if (score === null) {
+    notes = 'Layer 1 returned no ood_score.';
+  } else if (thresholdValue === null) {
+    notes = 'No OOD_THRESHOLD is configured, so the ood_score cannot be interpreted.';
+  } else {
+    status = score >= thresholdValue ? 'UNFAMILIAR' : 'FAMILIAR';
+    if (calibration === 'CALIBRATED') {
+      outcome = status === 'UNFAMILIAR' ? 'DETECTED' : 'NOT_DETECTED';
+      notes = `Open-set status: ${status} (threshold ${thresholdValue}).`;
+    } else {
+      notes =
+        `Open-set status: ${status} (threshold ${thresholdValue}). UNCALIBRATED: the threshold ` +
+        'has not been validated, so this status is indicative only and not accepted as an outcome.';
+    }
+  }
+
+  return {
+    engine_id: OPEN_SET_ENGINE_ID,
+    label: 'Open-set status (Layer 1 OOD layer)',
+    domain: 'Face',
+    technique: 'Spatial',
+    outcome,
+    status,
+    confidence: null,
+    calibration,
+    applicability: 'APPLICABLE',
+    evidence: { items: [], ood_score: score, threshold: thresholdValue },
+    attribution: null,
+    ood_score: score,
+    provenance: { ...(layer1Finding?.provenance ?? { engine_version: 'not run' }), wrapper_version: WRAPPER_VERSION },
+    notes,
+    placeholder: false,
   };
 }
 
@@ -191,10 +297,13 @@ export function buildReport(stored, { analysisId = null } = {}) {
     }
   }
 
+  const layer1 = findings.find((f) => f.engine_id === ENGINE_REGISTRY.layer1_clip.engine_id);
+
   return {
     schema_version: '3.0',
     analysis_id: analysisId,
     analyzed_at: stored.analyzed_at,
+    open_set: buildOpenSet(layer1),
     findings,
     skipped,
     diagnostics,
