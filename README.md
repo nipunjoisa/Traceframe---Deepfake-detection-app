@@ -22,6 +22,10 @@ npm run dev
 
 The client is at http://localhost:5173 and the API is at http://localhost:8000.
 
+### Speech transcription (optional)
+
+`whisper-service/` is a small Python service (FastAPI + faster-whisper) that transcribes the uploaded video's audio. Set it up once as described in [whisper-service/README.md](whisper-service/README.md), then run `npm run whisper` alongside `npm run dev`. `WHISPER_API_URL` in `.env` points the API at it. Its transcript appears under Context as informational evidence, not as a detection; if the service is not running, the Whisper finding is INCONCLUSIVE with the connection error.
+
 For the backend and MongoDB only, run `docker compose up --build`. The Vite client can still be run locally with `npm run dev --workspace client`.
 
 The application intentionally does not produce a fused authenticity verdict. Every adapter result passes through `server/src/normalize.js`, which emits the design doc's section 7 EngineFinding shape. Calibration is decided by the wrapper, not the model: an engine is CALIBRATED only if it is listed in `CALIBRATION_REGISTRY` (`server/src/registry.js`, empty for now). Uncalibrated engines still report their own DETECTED/NOT_DETECTED outcome, labelled UNCALIBRATED with a caution, and their score is shown only as a raw model score. Failures, timeouts, unavailable engines, out-of-range input and low-confidence reads (below `ENGINE_MIN_CONFIDENCE`, default 0.6) are INCONCLUSIVE.

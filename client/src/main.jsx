@@ -110,18 +110,45 @@ function scoreText(finding) {
   return 'Confidence: none';
 }
 
+const timestamp = (seconds) => (seconds === null ? '?' : `${seconds.toFixed(1)}s`);
+
+function Transcript({ transcript }) {
+  return (
+    <div className="transcript">
+      <small>
+        Language: {transcript.language ?? 'unknown'}
+        {transcript.language_probability !== null && ` (p=${transcript.language_probability})`}
+      </small>
+      {transcript.text ? <blockquote>{transcript.text}</blockquote> : <p>No speech recognised.</p>}
+      {transcript.segments.length > 0 && (
+        <ul>
+          {transcript.segments.map((seg, i) => (
+            <li key={i}>
+              <span className="mono">
+                [{timestamp(seg.start)}–{timestamp(seg.end)}]
+              </span>{' '}
+              {seg.text}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function FindingCard({ finding }) {
   return (
     <article className="card">
       <div className="line">
         <h3>{finding.label}</h3>
-        <b className="flag">{finding.outcome}</b>
+        <b className="flag">{finding.status}</b>
       </div>
       <small className="mono">{finding.engine_id} · version: {finding.provenance.engine_version}</small>
       {finding.placeholder && <span className="tag">PLACEHOLDER</span>}
       {finding.caution && <span className="tag uncalibrated">UNCALIBRATED</span>}
       <p>{finding.notes}</p>
       {finding.caution && <p className="caution">⚠ {finding.caution}</p>}
+      {finding.evidence?.transcript && <Transcript transcript={finding.evidence.transcript} />}
       {finding.evidence?.items?.length > 0 && (
         <ul>
           {finding.evidence.items.map((item, i) => (
@@ -130,7 +157,9 @@ function FindingCard({ finding }) {
         </ul>
       )}
       <small>
-        {scoreText(finding)} · Calibration: {finding.calibration} · {finding.applicability}
+        {finding.informational
+          ? 'Informational · not a detection'
+          : `${scoreText(finding)} · Calibration: ${finding.calibration} · ${finding.applicability}`}
       </small>
     </article>
   );

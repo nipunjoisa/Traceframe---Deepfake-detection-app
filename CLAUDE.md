@@ -11,7 +11,8 @@ Authoritative design: `docs/LAYER2_Platform_Design_Document_FINAL.docx` (v2.0). 
 - `server/src/analyzer.js` — FFprobe metadata, SHA-256, engine calls, GDELT news search
 - `server/src/models/Analysis.js` — Mongo job record: QUEUED → PROCESSING → COMPLETED | FAILED
 - `docker-compose.yml`, `Dockerfile`, `.env.example` — API + MongoDB; model service URLs are configured in `.env`
-- Detection models (CLIP, DeepFakeBench, AASIST, Whisper, SyncNet) are **separate services** reached by URL. No model code lives in this repo.
+- Detection models (CLIP, DeepFakeBench, AASIST, SyncNet) are **separate services** reached by URL. No detection model code lives in this repo.
+- `whisper-service/` — Python FastAPI + faster-whisper transcription service (`npm run whisper`). Whisper is context understanding (`context.semantic.whisper`, informational, status TRANSCRIBED), never a detection outcome, and is excluded from the summary counts.
 
 ## Non-negotiable rules (from the design doc)
 1. **Never produce a single fused score or a REAL/FAKE label.** Findings are itemized per engine. Summary line uses only the fixed qualitative vocabulary (§10.4), no percentages.

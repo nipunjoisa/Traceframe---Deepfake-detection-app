@@ -82,6 +82,24 @@ export function summarizeEvidence(items) {
   return summarized;
 }
 
+// Transcript from a speech-transcription engine, whitelisted and capped.
+const TRANSCRIPT_TEXT_LIMIT = 5000;
+const TRANSCRIPT_SEGMENT_LIMIT = 200;
+
+export function summarizeTranscript(response) {
+  const segments = Array.isArray(response.segments) ? response.segments : [];
+  return {
+    language: shortString(response.language),
+    language_probability: asConfidence(response.language_probability),
+    duration_s: asConfidence(response.duration),
+    text: typeof response.text === 'string' ? response.text.slice(0, TRANSCRIPT_TEXT_LIMIT) : '',
+    segments: segments
+      .slice(0, TRANSCRIPT_SEGMENT_LIMIT)
+      .filter((seg) => seg && typeof seg.text === 'string')
+      .map((seg) => ({ start: asConfidence(seg.start), end: asConfidence(seg.end), text: seg.text.slice(0, 500) })),
+  };
+}
+
 function shortString(value) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : null;
 }
@@ -112,9 +130,13 @@ export function normalizeFinding(raw) {
   let outcome = 'INCONCLUSIVE';
   let confidence = null;
   let rawScore = null;
+  let status = null;
   let applicability = 'APPLICABLE';
   let notes;
 
+  // Informational engines (transcription) have no detection outcome: when they
+  // succeed, outcome is null and status is TRANSCRIBED. Failures still follow
+  // the contract and are INCONCLUSIVE with a reason.
   if (entry.unregistered) {
     notes = 'Engine is not in the engine registry; its output is not accepted.';
   } else if (raw.execution_status === 'UNAVAILABLE') {
@@ -128,6 +150,13 @@ export function normalizeFinding(raw) {
   } else if (response.applicability === 'OUT_OF_VALIDATED_RANGE') {
     applicability = 'OUT_OF_VALIDATED_RANGE';
     notes = 'Input is outside the range this engine was validated on.';
+  } else if (entry.informational) {
+    evidence.transcript = summarizeTranscript(response);
+    outcome = null;
+    status = 'TRANSCRIBED';
+    notes = evidence.transcript.text
+      ? 'Transcription only (context, not detection). The transcript is not evidence of authenticity or manipulation.'
+      : 'Transcription only (context, not detection). No speech was recognised.';
   } else {
     // Layer 1 reports `decision` + `decision_confidence`; other adapters `outcome`.
     // `decisionConfidence` is the engine's confidence in its own decision.
@@ -166,7 +195,9 @@ export function normalizeFinding(raw) {
     confidence,
     raw_score: rawScore,
     calibration,
-    caution: ran && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
+    caution: ran && !entry.informational && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
+    informational: Boolean(entry.informational),
+    status: status ?? outcome,
     applicability,
     evidence,
     attribution: null,
@@ -400,7 +431,7 @@ export function buildReport(stored, { analysisId = null } = {}) {
     schema_version: '3.0',
     analysis_id: analysisId,
     analyzed_at: stored.analyzed_at,
-    summary: buildSummary(findings, openSet),
+    summary: buildSummary(findings.filter((f) => !f.informational), openSet),
     open_set: openSet,
     findings,
     groups: groupFindings(findings),

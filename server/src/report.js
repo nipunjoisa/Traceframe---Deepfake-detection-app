@@ -11,6 +11,9 @@ function scoreText(finding) {
 }
 
 function findingLine(finding) {
+  if (finding.informational) {
+    return `${finding.engine_id} (version: ${finding.provenance.engine_version}) — ${finding.status} · informational, not a detection`;
+  }
   return (
     `${finding.engine_id} (version: ${finding.provenance.engine_version}) — ${finding.outcome}` +
     `${finding.caution ? ' [UNCALIBRATED]' : ''}` +
@@ -44,6 +47,12 @@ export function renderPdf(report, stream) {
         pdf.fontSize(10).text(`  ${findingLine(finding)}`);
         pdf.fontSize(9).text(`    ${finding.notes}`);
         if (finding.caution) pdf.text(`    CAUTION: ${finding.caution}`);
+        const transcript = finding.evidence.transcript;
+        if (transcript) {
+          pdf.text(`    Language: ${transcript.language ?? 'unknown'}`);
+          pdf.text(`    Transcript: "${transcript.text || 'no speech recognised'}"`);
+          for (const seg of transcript.segments) pdf.text(`      [${seg.start}s–${seg.end}s] ${seg.text}`);
+        }
         for (const item of finding.evidence.items) {
           pdf.text(`    evidence: ${Object.entries(item).map(([k, v]) => `${k}=${v}`).join(', ')}`);
         }

@@ -25,12 +25,15 @@ export const ENGINE_REGISTRY = {
     label: 'AASIST synthetic-speech detector',
     env: 'AASIST_API_URL',
   },
+  // Context understanding, not detection: reports a transcript, never
+  // DETECTED/NOT_DETECTED (design doc section 12A).
   whisper: {
-    engine_id: 'speech.semantic.whisper',
-    domain: 'Speech',
+    engine_id: 'context.semantic.whisper',
+    domain: 'Context',
     technique: 'Semantic',
     label: 'Whisper speech transcription',
     env: 'WHISPER_API_URL',
+    informational: true,
   },
   syncnet: {
     engine_id: 'av.temporal.syncnet',
