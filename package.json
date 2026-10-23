@@ -12,7 +12,9 @@
     "start": "npm run start --workspace server",
     "test": "npm test --workspace server",
     "whisper": "cd whisper-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9000",
-    "aasist": "cd aasist-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9100"
+    "aasist": "cd aasist-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9100",
+    "demo": "node scripts/demo.mjs",
+    "preflight": "node scripts/preflight.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

@@ -94,6 +94,7 @@ function App() {
           </form>
           {status && <div className="status">{status}</div>}
         </section>
+        <EngineStatus />
         {data && <Results data={data} />}
       </main>
       <footer>Academic project prototype · Results are not legal or scientific proof of authenticity · No fused verdict</footer>
@@ -108,6 +109,68 @@ function scoreText(finding) {
     return `Raw model score (uncalibrated): ${finding.raw_score.toFixed(2)}`;
   }
   return 'Confidence: none';
+}
+
+const STATUS_CLASS = {
+  Live: 'live',
+  'Adapter ready, service offline': 'offline',
+  'Awaiting model/SDK': 'awaiting',
+};
+
+// Engine availability from the API's live health checks.
+function EngineStatus({ initial = null }) {
+  const [engines, setEngines] = useState(initial?.engines ?? null);
+  const [checkedAt, setCheckedAt] = useState(initial?.checked_at ?? null);
+  const [error, setError] = useState(null);
+
+  async function refresh() {
+    try {
+      const body = await (await fetch('/api/v1/engines')).json();
+      setEngines(body.engines);
+      setCheckedAt(body.checked_at);
+      setError(null);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  useEffect(() => {
+    refresh();
+  }, []);
+
+  return (
+    <section className="panel">
+      <div className="line">
+        <h2>Engine status</h2>
+        <button type="button" className="small" onClick={refresh}>
+          Refresh
+        </button>
+      </div>
+      {error && <p>Could not load engine status: {error}</p>}
+      {engines && (
+        <table className="engines">
+          <tbody>
+            {engines.map((e) => (
+              <tr key={e.id}>
+                <td>
+                  {e.label}
+                  <br />
+                  <small className="mono">{e.id}</small>
+                </td>
+                <td>
+                  <span className={`status-badge ${STATUS_CLASS[e.status] ?? ''}`}>{e.status}</span>
+                </td>
+                <td>
+                  <small>{e.detail}</small>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {checkedAt && <small>Checked at {new Date(checkedAt).toLocaleTimeString()} from live health checks.</small>}
+    </section>
+  );
 }
 
 const timestamp = (seconds) => (seconds === null ? '?' : `${seconds.toFixed(1)}s`);
@@ -286,6 +349,6 @@ function Results({ data }) {
   );
 }
 
-export { Results };
+export { EngineStatus, Results };
 
 if (typeof document !== 'undefined') createRoot(document.getElementById('root')).render(<App />);

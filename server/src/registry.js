@@ -10,6 +10,7 @@ export const ENGINE_REGISTRY = {
     label: 'Layer 1 unified detector (CLIP ViT-B/16)',
     env: 'LAYER1_API_URL',
     layer1: true,
+    awaiting: 'No trained Layer 1 checkpoint yet',
   },
   deepfakebench: {
     engine_id: 'face.spatial.deepfakebench',
@@ -43,6 +44,7 @@ export const ENGINE_REGISTRY = {
     technique: 'Temporal',
     label: 'SyncNet audio-visual synchrony',
     env: 'SYNCNET_API_URL',
+    awaiting: 'No SyncNet service integrated yet',
   },
   c2pa: {
     engine_id: 'provenance.semantic.c2pa',

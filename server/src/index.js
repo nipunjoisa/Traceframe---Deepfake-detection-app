@@ -10,7 +10,7 @@ import Analysis from './models/Analysis.js';
 import { analyze, allowed, sha256File } from './analyzer.js';
 import { buildReport } from './normalize.js';
 import { renderPdf } from './report.js';
-import { ENGINE_REGISTRY } from './registry.js';
+import { engineStatuses } from './health.js';
 import { recoverInterruptedJobs } from './recovery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -41,15 +41,9 @@ app.use(express.json());
 app.get('/health', (_, res) => res.json({ status: 'ok', version: '2.0.0', stack: 'MERN' }));
 app.get('/api/v1/limits', (_, res) => res.json({ max_upload_mb: maxUploadMb }));
 
-app.get('/api/v1/engines', (_, res) => {
-  const engines = Object.values(ENGINE_REGISTRY).map((entry) => ({
-    id: entry.engine_id,
-    domain: entry.domain,
-    technique: entry.technique,
-    status: entry.placeholder ? 'placeholder' : process.env[entry.env] ? 'configured' : 'unavailable',
-    environment_variable: entry.env ?? null,
-  }));
-  res.json({ engines });
+// Engine status from real health checks of each configured service.
+app.get('/api/v1/engines', async (_, res) => {
+  res.json({ checked_at: new Date().toISOString(), engines: await engineStatuses() });
 });
 
 async function getAnalysis(id, res) {

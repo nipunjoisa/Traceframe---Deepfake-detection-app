@@ -1,0 +1,143 @@
+// Demo-day preflight: checks every dependency and prints a READY / NOT READY
+// table. Run it after `npm run demo` so the model services can be health-checked.
+// Exit code 0 when READY, 1 when NOT READY.
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import dotenv from 'dotenv';
+import { engineStatuses, ENGINE_STATUS } from '../server/src/health.js';
+
+const exec = promisify(execFile);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const envPath = path.join(root, 'server', '.env');
+const rows = [];
+const add = (check, status, detail) => rows.push({ check, status, detail });
+
+function tcpCheck(host, port, timeoutMs = 1500) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host, port });
+    const done = (ok) => {
+      socket.destroy();
+      resolve(ok);
+    };
+    socket.setTimeout(timeoutMs, () => done(false));
+    socket.once('connect', () => done(true));
+    socket.once('error', () => done(false));
+  });
+}
+
+async function httpOk(url) {
+  try {
+    return (await fetch(url, { signal: AbortSignal.timeout(1500) })).ok;
+  } catch {
+    return false;
+  }
+}
+
+// Node
+const nodeMajor = Number(process.versions.node.split('.')[0]);
+add('Node.js', nodeMajor >= 20 ? 'OK' : 'FAIL', `v${process.versions.node} (needs 20+)`);
+
+// .env values
+if (fs.existsSync(envPath)) {
+  dotenv.config({ path: envPath, quiet: true });
+  add('server/.env', 'OK', 'found');
+} else {
+  add('server/.env', 'FAIL', 'missing: cp .env.example server/.env');
+}
+const env = process.env;
+const numeric = (name, { optional = false } = {}) => {
+  const value = env[name];
+  if (value === undefined || value === '') {
+    add(`.env ${name}`, optional ? 'OK' : 'WARN', 'not set (default used)');
+  } else {
+    add(`.env ${name}`, Number.isFinite(Number(value)) && Number(value) > 0 ? 'OK' : 'FAIL', value);
+  }
+};
+numeric('MAX_UPLOAD_MB');
+numeric('ENGINE_TIMEOUT_MS', { optional: true });
+add(
+  '.env OOD_THRESHOLD',
+  !env.OOD_THRESHOLD || Number.isFinite(Number(env.OOD_THRESHOLD)) ? 'OK' : 'FAIL',
+  env.OOD_THRESHOLD ? env.OOD_THRESHOLD : 'empty (expected until Layer 1 is validated)',
+);
+add(
+  '.env GOOGLE_FACTCHECK_API_KEY',
+  env.GOOGLE_FACTCHECK_API_KEY ? 'OK' : 'offline (expected)',
+  env.GOOGLE_FACTCHECK_API_KEY ? 'set' : 'not set; GDELT search still works',
+);
+
+// MongoDB
+const mongoUri = env.MONGODB_URI || 'mongodb://127.0.0.1:27017/traceframe';
+try {
+  const { hostname, port } = new URL(mongoUri);
+  const up = await tcpCheck(hostname, Number(port || 27017));
+  add('MongoDB', up ? 'OK' : 'FAIL', up ? `${hostname}:${port || 27017}` : `not reachable at ${hostname}:${port || 27017}`);
+} catch {
+  add('MongoDB', 'FAIL', `invalid MONGODB_URI: ${mongoUri}`);
+}
+
+// FFmpeg / FFprobe
+for (const tool of ['ffprobe', 'ffmpeg']) {
+  try {
+    const { stdout } = await exec(tool, ['-version']);
+    add(tool, 'OK', stdout.split('\n')[0].slice(0, 60));
+  } catch {
+    add(tool, 'FAIL', 'not found on PATH (brew install ffmpeg)');
+  }
+}
+
+// Disk space where uploads are stored
+try {
+  const stats = fs.statfsSync(path.join(root, 'server', 'uploads'));
+  const freeGb = (stats.bavail * stats.bsize) / 1024 ** 3;
+  add('Disk space (uploads)', freeGb < 1 ? 'FAIL' : freeGb < 5 ? 'WARN' : 'OK', `${freeGb.toFixed(1)} GB free`);
+} catch (error) {
+  add('Disk space (uploads)', 'WARN', error.message);
+}
+
+// Python service installs
+for (const [name, dir, extra] of [
+  ['Whisper service install', 'whisper-service', null],
+  ['AASIST service install', 'aasist-service', 'third_party/aasist/models/weights/AASIST.pth'],
+  ['DeepfakeBench service install', 'deepfakebench-service', null],
+]) {
+  const serviceDir = path.join(root, dir);
+  if (!fs.existsSync(path.join(serviceDir, 'app.py'))) continue;
+  const venv = fs.existsSync(path.join(serviceDir, '.venv', 'bin', 'uvicorn'));
+  const weights = !extra || fs.existsSync(path.join(serviceDir, extra));
+  add(name, venv && weights ? 'OK' : 'WARN', venv && weights ? '.venv ready' : `not set up: see ${dir}/README.md`);
+}
+
+// Engines, from the same real health checks the app uses
+for (const engine of await engineStatuses(env)) {
+  const configured = engine.environment_variable && env[engine.environment_variable];
+  let status;
+  if (engine.status === ENGINE_STATUS.LIVE) status = 'OK';
+  else if (configured) status = 'FAIL';
+  else status = 'offline (expected)';
+  add(`Engine ${engine.id}`, status, `${engine.status}: ${engine.detail}`);
+}
+
+// The app itself (informational: preflight can run before `npm run demo`)
+const port = env.PORT || 8000;
+add('API', (await httpOk(`http://localhost:${port}/health`)) ? 'OK' : 'WARN', `http://localhost:${port} (npm run demo)`);
+add('Client', (await httpOk('http://localhost:5173')) ? 'OK' : 'WARN', 'http://localhost:5173 (npm run demo)');
+
+// Table
+const width = (key) => Math.max(key.length, ...rows.map((r) => String(r[key]).length));
+const [w1, w2] = [width('check'), width('status')];
+console.log(`\n${'CHECK'.padEnd(w1)}  ${'STATUS'.padEnd(w2)}  DETAIL`);
+console.log(`${'-'.repeat(w1)}  ${'-'.repeat(w2)}  ${'-'.repeat(40)}`);
+for (const r of rows) console.log(`${r.check.padEnd(w1)}  ${r.status.padEnd(w2)}  ${r.detail}`);
+
+const failures = rows.filter((r) => r.status === 'FAIL');
+const warnings = rows.filter((r) => r.status === 'WARN');
+console.log(
+  `\n${failures.length ? 'NOT READY' : 'READY'}: ${failures.length} failing, ${warnings.length} warning(s)` +
+    (failures.length ? ` — fix: ${failures.map((f) => f.check).join(', ')}` : ''),
+);
+process.exit(failures.length ? 1 : 0);
