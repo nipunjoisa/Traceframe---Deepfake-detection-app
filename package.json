@@ -15,7 +15,8 @@
     "aasist": "cd aasist-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9100",
     "demo": "node scripts/demo.mjs",
     "preflight": "node scripts/preflight.mjs",
-    "deepfakebench": "cd deepfakebench-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9200"
+    "deepfakebench": "cd deepfakebench-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9200",
+    "demo:clips": "sh scripts/fetch-demo-clips.sh"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

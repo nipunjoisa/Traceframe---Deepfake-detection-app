@@ -12,6 +12,8 @@ Authoritative design: `docs/LAYER2_Platform_Design_Document_FINAL.docx` (v2.0). 
 - `server/src/models/Analysis.js` — Mongo job record: QUEUED → PROCESSING → COMPLETED | FAILED
 - `docker-compose.yml`, `Dockerfile`, `.env.example` — API + MongoDB; model service URLs are configured in `.env`
 - Detection models (CLIP, DeepFakeBench, AASIST, SyncNet) are **separate services** reached by URL. No detection model code lives in this repo.
+- `deepfakebench-service/` — Python FastAPI wrapper of the official SCLBD/DeepfakeBench Xception detector + FF++ c23 weights + dlib alignment (`deepfakebench-service/setup.sh`, then `npm run deepfakebench`). Always UNCALIBRATED; trained on FaceForensics++ only; missed one of two known deepfakes in testing.
+- `scripts/` — `npm run demo` (start everything), `npm run preflight` (READY / NOT READY), `npm run demo:clips` (demo clips into gitignored `demo-clips/`). Engine status comes from real health checks (`server/src/health.js`).
 - `aasist-service/` — Python FastAPI wrapper of the official clovaai/aasist model + ASVspoof2019 LA weights (`aasist-service/setup.sh`, then `npm run aasist`). Always UNCALIBRATED; validated only on ASVspoof2019 LA; known false positives on real-world speech. Do not tune thresholds to make results look better.
 - `whisper-service/` — Python FastAPI + faster-whisper transcription service (`npm run whisper`). Whisper is context understanding (`context.semantic.whisper`, informational, status TRANSCRIBED), never a detection outcome, and is excluded from the summary counts.
 
