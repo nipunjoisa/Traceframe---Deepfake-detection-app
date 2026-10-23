@@ -1,0 +1,21 @@
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+  server:
+    build: ./server
+    environment:
+      PORT: 8000
+      MONGODB_URI: mongodb://mongo:27017/traceframe
+      CLIENT_ORIGIN: http://localhost:5173
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongo
+    volumes:
+      - uploads:/app/uploads
+volumes:
+  mongo-data:
+  uploads:
