@@ -221,7 +221,11 @@ export function normalizeFinding(raw) {
 // UNFAMILIAR when ood_score >= OOD_THRESHOLD. Open-set status is its own
 // labelled state (FAMILIAR | UNFAMILIAR | UNKNOWN), never a DETECTED or
 // NOT_DETECTED outcome; until the threshold is validated it is UNCALIBRATED.
+// With no ood_score (no trained Layer 1 checkpoint yet) the state is
+// YET TO BE FINISHED rather than any of those three.
 export const OPEN_SET_ENGINE_ID = 'face.spatial.layer1.openset';
+export const OPEN_SET_PENDING = 'YET TO BE FINISHED';
+export const OPEN_SET_PENDING_NOTE = 'Awaiting trained Layer 1 checkpoint; open-set scoring not yet available.';
 
 export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOLD) {
   const calibration = calibrationFor(OPEN_SET_ENGINE_ID);
@@ -230,10 +234,9 @@ export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOL
   let status = 'UNKNOWN';
   let notes;
 
-  if (!layer1Finding || layer1Finding.provenance.engine_version === 'not run') {
-    notes = 'Layer 1 did not run (awaiting trained checkpoint), so no open-set score exists.';
-  } else if (score === null) {
-    notes = 'Layer 1 returned no ood_score.';
+  if (score === null) {
+    status = OPEN_SET_PENDING;
+    notes = OPEN_SET_PENDING_NOTE;
   } else if (thresholdValue === null) {
     notes = 'No OOD_THRESHOLD is configured, so the ood_score cannot be interpreted.';
   } else {
@@ -252,7 +255,7 @@ export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOL
     confidence: null,
     raw_score: null,
     calibration,
-    caution: status !== 'UNKNOWN' && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
+    caution: ['FAMILIAR', 'UNFAMILIAR'].includes(status) && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
     applicability: 'APPLICABLE',
     evidence: { items: [], ood_score: score, threshold: thresholdValue },
     attribution: null,

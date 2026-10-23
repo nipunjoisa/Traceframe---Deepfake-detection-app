@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildOpenSet, buildReport, normalizeFinding, summarizeEvidence } from '../src/normalize.js';
+import {
+  buildOpenSet,
+  buildReport,
+  normalizeFinding,
+  OPEN_SET_PENDING_NOTE,
+  summarizeEvidence,
+} from '../src/normalize.js';
 
 const layer1 = (response) => ({
   engine_id: 'layer1_clip',
@@ -29,7 +35,7 @@ test('Layer 1 without a checkpoint is INCONCLUSIVE, awaiting checkpoint', () => 
   const report = buildReport({ engines: [{ engine_id: 'layer1_clip', execution_status: 'UNAVAILABLE' }] });
   assert.equal(report.findings[0].outcome, 'INCONCLUSIVE');
   assert.match(report.findings[0].notes, /awaiting trained checkpoint/i);
-  assert.equal(report.open_set.status, 'UNKNOWN');
+  assert.equal(report.open_set.status, 'YET TO BE FINISHED');
   assert.equal(report.open_set.outcome, null);
 });
 
@@ -73,4 +79,29 @@ test('an uncalibrated UNFAMILIAR open-set state is not counted as a detection', 
   assert.equal(openSet.status, 'UNFAMILIAR');
   assert.equal(openSet.outcome, null);
   assert.equal(report.summary.counts.detected, 0);
+});
+
+test('open-set without an ood_score is YET TO BE FINISHED and not a signal', () => {
+  const report = buildReport({
+    engines: [
+      { engine_id: 'layer1_clip', execution_status: 'UNAVAILABLE' },
+      { engine_id: 'deepfakebench', execution_status: 'COMPLETED', response: { outcome: 'NOT_DETECTED' } },
+    ],
+  });
+  const openSet = report.open_set;
+  assert.equal(openSet.status, 'YET TO BE FINISHED');
+  assert.equal(openSet.notes, OPEN_SET_PENDING_NOTE);
+  assert.equal(openSet.outcome, null);
+  assert.equal(openSet.caution, null);
+  assert.ok(!['FAMILIAR', 'UNFAMILIAR', 'UNKNOWN'].includes(openSet.status));
+  // Not a signal: counts cover only the two engine findings, and the line is unaffected.
+  assert.deepEqual(report.summary.counts, { detected: 0, not_detected: 1, inconclusive: 1, total: 2 });
+  assert.doesNotMatch(report.summary.coverage_note, /open-set/i);
+
+  // Layer 1 ran but returned no ood_score: same pending state.
+  const ranWithoutScore = normalizeFinding(layer1({ decision: 'REAL', decision_confidence: 0.9, model_version: 'x' }));
+  assert.equal(buildOpenSet(ranWithoutScore, '0.5').status, 'YET TO BE FINISHED');
+  // With a score but no threshold, UNKNOWN is kept.
+  const withScore = normalizeFinding(layer1({ decision: 'REAL', ood_score: 0.3, model_version: 'x' }));
+  assert.equal(buildOpenSet(withScore, '').status, 'UNKNOWN');
 });
