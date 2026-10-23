@@ -149,7 +149,8 @@ export function normalizeFinding(raw) {
     notes = 'Engine returned no result.';
   } else if (response.applicability === 'OUT_OF_VALIDATED_RANGE') {
     applicability = 'OUT_OF_VALIDATED_RANGE';
-    notes = 'Input is outside the range this engine was validated on.';
+    const reason = shortString(response.applicability_reason);
+    notes = `Input is outside the range this engine was validated on${reason ? `: ${reason}` : ''}.`;
   } else if (entry.informational) {
     evidence.transcript = summarizeTranscript(response);
     outcome = null;
@@ -185,6 +186,8 @@ export function normalizeFinding(raw) {
     else rawScore = score;
   }
 
+  if (entry.validation_note && ran) notes = `${notes} ${entry.validation_note}`;
+
   const placeholder = Boolean(entry.placeholder);
   return {
     engine_id: entry.engine_id,
@@ -206,7 +209,7 @@ export function normalizeFinding(raw) {
       engine_version: ran ? shortString(response.model_version) ?? 'unreported' : 'not run',
       model_hash: ran ? shortString(response.model_hash) : null,
       source: placeholder ? 'placeholder' : entry.env ? 'external adapter' : 'built-in',
-      validated_on: CALIBRATION_REGISTRY[entry.engine_id]?.validated_on ?? [],
+      validated_on: CALIBRATION_REGISTRY[entry.engine_id]?.validated_on ?? entry.validated_on ?? [],
       wrapper_version: WRAPPER_VERSION,
     },
     notes: placeholder ? `PLACEHOLDER: ${notes}` : notes,

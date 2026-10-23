@@ -11,7 +11,8 @@
     "build": "npm run build --workspace client",
     "start": "npm run start --workspace server",
     "test": "npm test --workspace server",
-    "whisper": "cd whisper-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9000"
+    "whisper": "cd whisper-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9000",
+    "aasist": "cd aasist-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9100"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

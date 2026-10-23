@@ -24,6 +24,8 @@ export const ENGINE_REGISTRY = {
     technique: 'Frequency',
     label: 'AASIST synthetic-speech detector',
     env: 'AASIST_API_URL',
+    validated_on: ['ASVspoof2019 LA'],
+    validation_note: 'Validated only on ASVspoof2019 LA; real-world audio is outside the validated range.',
   },
   // Context understanding, not detection: reports a transcript, never
   // DETECTED/NOT_DETECTED (design doc section 12A).
