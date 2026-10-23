@@ -209,6 +209,9 @@ function FindingCard({ finding }) {
       <small className="mono">{finding.engine_id} · version: {finding.provenance.engine_version}</small>
       {finding.placeholder && <span className="tag">PLACEHOLDER</span>}
       {finding.caution && <span className="tag uncalibrated">UNCALIBRATED</span>}
+      {finding.analysis_window && (
+        <span className="tag uncalibrated">FIRST {finding.analysis_window.first_seconds} S ONLY</span>
+      )}
       <p>{finding.notes}</p>
       {finding.caution && <p className="caution">⚠ {finding.caution}</p>}
       {finding.evidence?.transcript && <Transcript transcript={finding.evidence.transcript} />}

@@ -186,6 +186,14 @@ export function normalizeFinding(raw) {
     else rawScore = score;
   }
 
+  // Long media: audio engines see only the first N seconds (analyzer.js).
+  // Only for engines that were actually called.
+  const analysisWindow = raw.analysed_first_seconds && raw.execution_status !== 'UNAVAILABLE'
+    ? { first_seconds: raw.analysed_first_seconds, media_seconds: raw.media_duration_seconds ?? null }
+    : null;
+  if (analysisWindow) {
+    notes = `${notes} Analysed first ${analysisWindow.first_seconds} seconds only (media is ${analysisWindow.media_seconds} s).`;
+  }
   if (entry.validation_note && ran) notes = `${notes} ${entry.validation_note}`;
 
   const placeholder = Boolean(entry.placeholder);
@@ -201,6 +209,7 @@ export function normalizeFinding(raw) {
     caution: ran && !entry.informational && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
     informational: Boolean(entry.informational),
     status: status ?? outcome,
+    analysis_window: analysisWindow,
     applicability,
     evidence,
     attribution: null,

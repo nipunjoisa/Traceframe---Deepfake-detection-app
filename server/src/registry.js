@@ -10,6 +10,7 @@ export const ENGINE_REGISTRY = {
     label: 'Layer 1 unified detector (CLIP ViT-B/16)',
     env: 'LAYER1_API_URL',
     layer1: true,
+    timeout_ms: 120000,
     awaiting: 'No trained Layer 1 checkpoint yet',
   },
   deepfakebench: {
@@ -18,6 +19,7 @@ export const ENGINE_REGISTRY = {
     technique: 'Spatial',
     label: 'DeepFakeBench face-forgery detector',
     env: 'DEEPFAKEBENCH_API_URL',
+    timeout_ms: 180000,
   },
   aasist: {
     engine_id: 'audio.frequency.aasist',
@@ -25,6 +27,7 @@ export const ENGINE_REGISTRY = {
     technique: 'Frequency',
     label: 'AASIST synthetic-speech detector',
     env: 'AASIST_API_URL',
+    timeout_ms: 60000,
     validated_on: ['ASVspoof2019 LA'],
     validation_note: 'Validated only on ASVspoof2019 LA; real-world audio is outside the validated range.',
   },
@@ -36,6 +39,8 @@ export const ENGINE_REGISTRY = {
     technique: 'Semantic',
     label: 'Whisper speech transcription',
     env: 'WHISPER_API_URL',
+    // Transcription on CPU is the slowest engine.
+    timeout_ms: 180000,
     informational: true,
   },
   syncnet: {
@@ -44,6 +49,7 @@ export const ENGINE_REGISTRY = {
     technique: 'Temporal',
     label: 'SyncNet audio-visual synchrony',
     env: 'SYNCNET_API_URL',
+    timeout_ms: 120000,
     awaiting: 'No SyncNet service integrated yet',
   },
   c2pa: {

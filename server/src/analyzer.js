@@ -4,7 +4,10 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import axios from 'axios';
+import os from 'node:os';
+import path from 'node:path';
 import { searchGdelt } from './gdelt.js';
+import { ENGINE_REGISTRY } from './registry.js';
 const exec = promisify(execFile);
 
 const env = process.env;
@@ -31,13 +34,13 @@ function videoDiagnostics(meta) {
 
 function unavailable(key, name, domain, technique) { return result(name, domain, technique, { execution_status: 'UNAVAILABLE', finding: 'No local model inference service configured.', limitations: [`Set ${key} to a trusted model adapter HTTP endpoint. No deepfake verdict is inferred.`] }); }
 
-export async function remoteAdapter(key, name, domain, technique, file) {
+export async function remoteAdapter(key, name, domain, technique, file, timeoutMs = 180000) {
   const url = String(env[key] || '').trim(); if (!url) return unavailable(key, name, domain, technique);
   try {
     // Stream the upload instead of buffering it, so concurrent engines do not each hold a copy in memory.
     const { size } = await fs.stat(file);
     const headers = { 'Content-Type': 'application/octet-stream', 'Content-Length': size };
-    const data = (await axios.post(url, createReadStream(file), { headers, timeout: 180000, maxBodyLength: Infinity })).data;
+    const data = (await axios.post(url, createReadStream(file), { headers, timeout: timeoutMs, maxBodyLength: Infinity })).data;
     const calibrated = Boolean(data.calibrated), outcome = calibrated && ['DETECTED', 'NOT DETECTED', 'INCONCLUSIVE'].includes(data.outcome) ? data.outcome : 'INCONCLUSIVE';
     return result(name, domain, technique, { response: data, outcome, finding: String(data.finding || 'Model adapter returned a result.').slice(0, 400), raw_score: data.raw_score ?? data.score ?? null, evidence: data.evidence || [], engine_version: String(data.model_version || 'external'), calibration_status: calibrated ? 'CALIBRATED' : 'NOT_CALIBRATED', calibrated_confidence: calibrated ? data.calibrated_confidence : null });
   } catch (error) { return result(name, domain, technique, { execution_status: 'FAILED', finding: `Adapter failed: ${String(error.message).slice(0, 180)}` }); }
@@ -76,9 +79,28 @@ function withTimeout(promise, ms, label) {
 
 // Runs every engine task concurrently with a per-engine timeout. A task that
 // throws or times out becomes a FAILED result; it never fails the whole job.
-export async function runEngines(tasks, timeoutMs = Number(env.ENGINE_TIMEOUT_MS || 120000)) {
+// Per-engine timeout: <ENGINE>_TIMEOUT_MS (e.g. WHISPER_TIMEOUT_MS) if set, else the
+// engine's registry default, else ENGINE_TIMEOUT_MS, else 120 s.
+export function engineTimeoutMs(name, environment = env) {
+  const entry = ENGINE_REGISTRY[name];
+  const own = entry?.env ? Number(environment[entry.env.replace(/_API_URL$/, '_TIMEOUT_MS')]) : NaN;
+  if (Number.isFinite(own) && own > 0) return own;
+  if (entry?.timeout_ms) return entry.timeout_ms;
+  const global = Number(environment.ENGINE_TIMEOUT_MS);
+  return Number.isFinite(global) && global > 0 ? global : 120000;
+}
+
+// Copies the first `seconds` of the media (all streams, no re-encode) for the
+// audio engines, so long videos are not sent to them in full.
+async function truncateMedia(file, seconds) {
+  const out = path.join(os.tmpdir(), `traceframe-${crypto.randomUUID()}.mkv`);
+  await exec('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-i', file, '-t', String(seconds), '-map', '0:v?', '-map', '0:a?', '-c', 'copy', out]);
+  return out;
+}
+
+export async function runEngines(tasks, defaultTimeoutMs = 120000) {
   const settled = await Promise.allSettled(
-    tasks.map((task) => withTimeout(Promise.resolve().then(task.run), timeoutMs, task.name)),
+    tasks.map((task) => withTimeout(Promise.resolve().then(task.run), task.timeoutMs ?? defaultTimeoutMs, task.name)),
   );
   return settled.map((outcome, i) => {
     if (outcome.status === 'fulfilled') return outcome.value;
@@ -99,11 +121,30 @@ export async function analyze(file, query = '', ingestion = {}) {
     finding: 'Optional C2PA verification is not installed in this Node worker.',
     limitations: ['No manifest is not evidence of manipulation.'],
   });
+
+  // Audio engines analyse at most AUDIO_MAX_SECONDS of a long video, and say so.
+  const audioMaxSeconds = Number(env.AUDIO_MAX_SECONDS || 120);
+  let audioFile = file;
+  let audioWindow = null;
+  let truncationError = null;
+  if (metadata.has_audio && metadata.duration_seconds > audioMaxSeconds) {
+    audioWindow = { analysed_first_seconds: audioMaxSeconds, media_duration_seconds: metadata.duration_seconds };
+    try {
+      audioFile = await truncateMedia(file, audioMaxSeconds);
+    } catch (error) {
+      truncationError = `Could not truncate media to ${audioMaxSeconds} s: ${String(error.message).slice(0, 120)}`;
+    }
+  }
+
   const audioEngine = (key, name, domain, technique) => ({
     name, domain, technique,
-    run: () => metadata.has_audio
-      ? remoteAdapter(key, name, domain, technique, file)
-      : result(name, domain, technique, { execution_status: 'SKIPPED', finding: 'No audio stream' }),
+    timeoutMs: engineTimeoutMs(name),
+    run: async () => {
+      if (!metadata.has_audio) return result(name, domain, technique, { execution_status: 'SKIPPED', finding: 'No audio stream' });
+      if (truncationError) return result(name, domain, technique, { execution_status: 'FAILED', finding: truncationError, ...audioWindow });
+      const raw = await remoteAdapter(key, name, domain, technique, audioFile, engineTimeoutMs(name));
+      return audioWindow ? { ...raw, ...audioWindow } : raw;
+    },
   });
 
   const tasks = [
@@ -112,18 +153,25 @@ export async function analyze(file, query = '', ingestion = {}) {
     { name: 'c2pa', domain: 'provenance', technique: 'signed_credentials', run: c2paPlaceholder },
     {
       name: 'layer1_clip', domain: 'visual', technique: 'unified_synthetic_detection',
-      run: () => remoteAdapter('LAYER1_API_URL', 'layer1_clip', 'visual', 'unified_synthetic_detection', file),
+      timeoutMs: engineTimeoutMs('layer1_clip'),
+      run: () => remoteAdapter('LAYER1_API_URL', 'layer1_clip', 'visual', 'unified_synthetic_detection', file, engineTimeoutMs('layer1_clip')),
     },
     {
       name: 'deepfakebench', domain: 'face', technique: 'face_manipulation',
-      run: () => remoteAdapter('DEEPFAKEBENCH_API_URL', 'deepfakebench', 'face', 'face_manipulation', file),
+      timeoutMs: engineTimeoutMs('deepfakebench'),
+      run: () => remoteAdapter('DEEPFAKEBENCH_API_URL', 'deepfakebench', 'face', 'face_manipulation', file, engineTimeoutMs('deepfakebench')),
     },
     audioEngine('AASIST_API_URL', 'aasist', 'audio', 'synthetic_speech'),
     audioEngine('WHISPER_API_URL', 'whisper', 'transcription', 'speech_transcription'),
     audioEngine('SYNCNET_API_URL', 'syncnet', 'cross_modal', 'av_synchrony'),
   ];
 
-  const [engines, context] = await Promise.all([runEngines(tasks), contextualSearch(query)]);
+  let engines, context;
+  try {
+    [engines, context] = await Promise.all([runEngines(tasks, engineTimeoutMs('default')), contextualSearch(query)]);
+  } finally {
+    if (audioFile !== file) await fs.rm(audioFile, { force: true });
+  }
   return {
     schema_version: '2.0',
     analyzed_at: new Date().toISOString(),

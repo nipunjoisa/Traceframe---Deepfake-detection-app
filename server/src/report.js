@@ -17,6 +17,7 @@ function findingLine(finding) {
   return (
     `${finding.engine_id} (version: ${finding.provenance.engine_version}) — ${finding.outcome}` +
     `${finding.caution ? ' [UNCALIBRATED]' : ''}` +
+    `${finding.analysis_window ? ` [FIRST ${finding.analysis_window.first_seconds} S ONLY]` : ''}` +
     ` · ${scoreText(finding)} · calibration: ${finding.calibration}`
   );
 }
