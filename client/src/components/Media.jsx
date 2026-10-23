@@ -23,7 +23,7 @@ export function Pipeline({ progress, recorded = false }) {
           <h3 style={{ marginTop: 4 }}>{title}</h3>
         </div>
         <div className="chips">
-          {recorded && <RecordedChip />}
+          {recorded && <RecordedChip label={typeof recorded === 'string' ? recorded : undefined} />}
           <Chip>
             {finished} / {progress.length} settled
           </Chip>
@@ -57,7 +57,7 @@ export function FrameStrip({ frames, srcFor, recorded = false }) {
           </h3>
         </div>
         <div className="chips">
-          {recorded && <RecordedChip />}
+          {recorded && <RecordedChip label={typeof recorded === 'string' ? recorded : undefined} />}
           {scored && <Chip kind="uncal">Uncalibrated per-frame fake probability</Chip>}
         </div>
       </div>
@@ -93,7 +93,7 @@ export function Waveform({ wave, transcript, recorded = false }) {
           <h3 style={{ marginTop: 4 }}>Waveform · {seconds(wave.duration_s)}</h3>
         </div>
         <div className="chips">
-          {recorded && <RecordedChip />}
+          {recorded && <RecordedChip label={typeof recorded === 'string' ? recorded : undefined} />}
           {transcript?.segments?.length > 0 && <Chip kind="window">Shaded: transcript segments</Chip>}
         </div>
       </div>

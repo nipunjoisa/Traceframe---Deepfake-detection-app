@@ -22,8 +22,9 @@ export function Chip({ kind = '', children, title }) {
   );
 }
 
-export function RecordedChip() {
-  return <Chip kind="recorded">● Recorded sample</Chip>;
+// `label` is "Recorded sample" or, in presenter mode, "Simulated".
+export function RecordedChip({ label = 'Recorded sample' }) {
+  return <Chip kind="recorded">● {label}</Chip>;
 }
 
 export function PlannedChip() {

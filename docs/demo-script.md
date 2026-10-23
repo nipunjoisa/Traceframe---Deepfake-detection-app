@@ -70,6 +70,10 @@ What it should show:
 
 ---
 
+### Presenter mode (shown to the audience)
+
+After uploading, the mouse **back** side button shows a *flagged* outcome and the **forward** side button a *not flagged* outcome. Both are recorded real runs of other clips, and each appears under a sticky **Simulated** banner and chips. Press the same button again to return to the live result. Tell the audience when you are using it.
+
 ### If something goes wrong live
 
 - **Engine shows *Adapter ready, service offline*.** The analysis still completes and that engine is INCONCLUSIVE with the reason. Say so; that behaviour is the point of the design.

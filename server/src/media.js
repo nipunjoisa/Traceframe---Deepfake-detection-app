@@ -46,11 +46,17 @@ export async function frameJpeg(analysisId, sourcePath, timeS, index) {
     return await fs.readFile(file);
   } catch {}
   await fs.mkdir(path.dirname(file), { recursive: true });
-  await exec('ffmpeg', [
-    '-nostdin', '-v', 'error', '-y', '-ss', String(timeS), '-i', sourcePath,
-    '-frames:v', '1', '-vf', 'scale=264:-2', '-q:v', '5', file,
-  ]);
-  return fs.readFile(file);
+  // Seeking to the very last frame can yield no image, so step back slightly if needed.
+  for (const t of [timeS, timeS - 0.25, timeS - 1].map((v) => Math.max(0, v))) {
+    try {
+      await exec('ffmpeg', [
+        '-nostdin', '-v', 'error', '-y', '-ss', String(t), '-i', sourcePath,
+        '-frames:v', '1', '-vf', 'scale=264:-2', '-q:v', '5', file,
+      ]);
+      return await fs.readFile(file);
+    } catch {}
+  }
+  throw new Error(`No frame could be extracted near ${timeS} s`);
 }
 
 // Max absolute amplitude per bucket, normalized to the loudest bucket.
