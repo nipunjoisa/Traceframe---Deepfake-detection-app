@@ -73,6 +73,13 @@ export function renderPdf(report, stream) {
   const { context } = report;
   pdf.moveDown().fontSize(13).text('External context');
   pdf.fontSize(9).text(`Search status: ${context.status}`);
+  const sourceLabel = {
+    live: 'retrieved live from GDELT',
+    cache: 'cached GDELT result, originally retrieved',
+    'stale-cache': 'STALE cached GDELT result (GDELT could not be queried now), originally retrieved',
+  }[context.news_source];
+  if (sourceLabel) pdf.text(`News results: ${sourceLabel} at ${context.news_retrieved_at}`);
+  for (const error of context.errors) pdf.text(error);
   for (const article of context.articles) pdf.text(`• ${article.title || article.url} (${article.source})`);
   pdf.text(`Adjudication: ${context.adjudication.verdict} — method ${context.adjudication.method}`);
   pdf.text(context.adjudication.notes);

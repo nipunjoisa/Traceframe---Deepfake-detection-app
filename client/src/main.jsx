@@ -228,6 +228,16 @@ function FindingCard({ finding }) {
   );
 }
 
+export function newsSourceText(context) {
+  const at = context.news_retrieved_at && new Date(context.news_retrieved_at).toLocaleString();
+  if (context.news_source === 'live') return `News results retrieved live from GDELT at ${at}.`;
+  if (context.news_source === 'cache') return `Cached GDELT result, originally retrieved at ${at}.`;
+  if (context.news_source === 'stale-cache') {
+    return `Stale cached GDELT result from ${at}; GDELT could not be queried now.`;
+  }
+  return null;
+}
+
 function Results({ data }) {
   const id = data.analysis_id;
   const { context, audit } = data;
@@ -291,8 +301,14 @@ function Results({ data }) {
       <div className="panel">
         <h3>External context</h3>
         <p>Search status: {context.status}</p>
+        {newsSourceText(context) && (
+          <p>
+            <small>{newsSourceText(context)}</small>
+          </p>
+        )}
         {context.errors.map((e) => (
-          <p key={e}>
+          <p key={e} className={context.rate_limited ? 'caution' : undefined}>
+            {context.rate_limited ? '⚠ ' : ''}
             <small>{e}</small>
           </p>
         ))}

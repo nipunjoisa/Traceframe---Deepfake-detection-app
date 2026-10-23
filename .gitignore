@@ -7,3 +7,4 @@ dist/
 .venv/
 __pycache__/
 aasist-service/third_party/
+server/cache/

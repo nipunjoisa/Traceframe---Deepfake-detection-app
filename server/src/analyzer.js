@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import axios from 'axios';
+import { searchGdelt } from './gdelt.js';
 const exec = promisify(execFile);
 
 const env = process.env;
@@ -44,10 +45,18 @@ export async function remoteAdapter(key, name, domain, technique, file) {
 
 async function contextualSearch(query) {
   if (!query || query.trim().length < 4) return { status: 'NOT_REQUESTED', query: query || '', articles: [], claim_checks: [] };
-  const articles = [], checks = [], errors = [];
-  try { const { data } = await axios.get('https://api.gdeltproject.org/api/v2/doc/doc', { params: { query: query.slice(0, 150), mode: 'artlist', format: 'json', maxrecords: 6 }, timeout: 12000 }); for (const a of (data.articles || []).slice(0, 6)) articles.push({ title: a.title, url: a.url, source: a.domain, date: a.seendate }); } catch (e) { errors.push(`GDELT unavailable: ${e.message.slice(0, 120)}`); }
+  const checks = [], errors = [];
+  const gdelt = await searchGdelt(query);
+  const articles = gdelt.articles;
+  if (gdelt.error) errors.push(gdelt.error);
   if (env.GOOGLE_FACTCHECK_API_KEY) try { const { data } = await axios.get('https://factchecktools.googleapis.com/v1alpha1/claims:search', { params: { query: query.slice(0, 150), key: env.GOOGLE_FACTCHECK_API_KEY, pageSize: 5 }, timeout: 12000 }); for (const c of (data.claims || []).slice(0, 5)) checks.push({ text: c.text, claimant: c.claimant, reviews: c.claimReview || [] }); } catch (e) { errors.push(`Fact Check API unavailable: ${e.message.slice(0, 120)}`); }
-  return { status: articles.length || checks.length ? 'RETRIEVED' : 'NO_RESULTS', query, articles, claim_checks: checks, errors, adjudication: 'NOT_ASSESSED' };
+  let status = articles.length || checks.length ? 'RETRIEVED' : 'NO_RESULTS';
+  if (!articles.length && gdelt.rate_limited) status = 'RATE_LIMITED';
+  return {
+    status, query, articles, claim_checks: checks, errors,
+    // Where the news results came from: live, cache or stale-cache, with their retrieval time.
+    news_source: gdelt.source, news_retrieved_at: gdelt.retrieved_at, rate_limited: gdelt.rate_limited,
+  };
 }
 
 // Streams the file through SHA-256 so large uploads are not held in memory.
