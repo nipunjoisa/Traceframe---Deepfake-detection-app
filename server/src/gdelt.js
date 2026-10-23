@@ -22,7 +22,8 @@ export function cacheKey(query) {
 async function fetchArticles(query) {
   const { data } = await axios.get(GDELT_URL, {
     params: { query: query.slice(0, 150), mode: 'artlist', format: 'json', maxrecords: 6 },
-    timeout: 12000,
+    // GDELT can take ~15 s to answer 429 under load; a shorter timeout hides the rate limit.
+    timeout: Number(process.env.GDELT_TIMEOUT_MS || 20000),
   });
   return (data.articles || []).slice(0, 6).map((a) => ({ title: a.title, url: a.url, source: a.domain, date: a.seendate }));
 }
