@@ -18,10 +18,10 @@ test('Layer 1 contract fields are mapped without inventing scores', () => {
   assert.equal(finding.technique, 'Spatial');
   assert.equal(finding.provenance.engine_version, 'l1-0.1');
   assert.equal(finding.ood_score, 1.7);
-  // Uncalibrated: the decision is recorded as evidence but not accepted.
-  assert.equal(finding.outcome, 'INCONCLUSIVE');
-  assert.equal(finding.evidence.reported_outcome, 'DETECTED');
-  assert.equal(finding.evidence.uncalibrated_score, 0.91);
+  // Uncalibrated: the decision is reported, the score is shown only as a raw score.
+  assert.equal(finding.outcome, 'DETECTED');
+  assert.equal(finding.calibration, 'UNCALIBRATED');
+  assert.equal(finding.raw_score, 0.91);
   assert.equal(finding.confidence, null);
 });
 
@@ -33,14 +33,16 @@ test('Layer 1 without a checkpoint is INCONCLUSIVE, awaiting checkpoint', () => 
   assert.equal(report.open_set.outcome, 'INCONCLUSIVE');
 });
 
-test('open-set status uses the configured threshold and stays uncalibrated', () => {
+test('open-set status uses the configured threshold and is labelled uncalibrated', () => {
   const finding = normalizeFinding(layer1({ decision: 'REAL', ood_score: 0.8, model_version: 'x' }));
   assert.equal(buildOpenSet(finding, '0.5').status, 'UNFAMILIAR');
   assert.equal(buildOpenSet(finding, '0.9').status, 'FAMILIAR');
   const openSet = buildOpenSet(finding, '0.5');
   assert.equal(openSet.calibration, 'UNCALIBRATED');
-  assert.equal(openSet.outcome, 'INCONCLUSIVE');
-  assert.match(openSet.notes, /UNCALIBRATED/);
+  assert.equal(openSet.outcome, 'DETECTED');
+  assert.ok(openSet.caution);
+  assert.match(openSet.notes, /not been validated/);
+  assert.equal(buildOpenSet(finding, '0.9').outcome, 'NOT_DETECTED');
   assert.equal(buildOpenSet(finding, '').status, 'UNKNOWN');
 });
 

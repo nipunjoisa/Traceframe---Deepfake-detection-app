@@ -101,6 +101,15 @@ function App() {
   );
 }
 
+// A raw score is never shown as a calibrated confidence or percentage.
+function scoreText(finding) {
+  if (finding.confidence !== null) return `Calibrated confidence: ${finding.confidence.toFixed(2)}`;
+  if (finding.raw_score !== null && finding.raw_score !== undefined) {
+    return `Raw model score (uncalibrated): ${finding.raw_score.toFixed(2)}`;
+  }
+  return 'Confidence: none';
+}
+
 function FindingCard({ finding }) {
   return (
     <article className="card">
@@ -110,7 +119,9 @@ function FindingCard({ finding }) {
       </div>
       <small className="mono">{finding.engine_id} · version: {finding.provenance.engine_version}</small>
       {finding.placeholder && <span className="tag">PLACEHOLDER</span>}
+      {finding.caution && <span className="tag uncalibrated">UNCALIBRATED</span>}
       <p>{finding.notes}</p>
+      {finding.caution && <p className="caution">⚠ {finding.caution}</p>}
       {finding.evidence?.items?.length > 0 && (
         <ul>
           {finding.evidence.items.map((item, i) => (
@@ -119,8 +130,7 @@ function FindingCard({ finding }) {
         </ul>
       )}
       <small>
-        Confidence: {finding.confidence === null ? 'none' : finding.confidence.toFixed(2)} · Calibration:{' '}
-        {finding.calibration} · {finding.applicability}
+        {scoreText(finding)} · Calibration: {finding.calibration} · {finding.applicability}
       </small>
     </article>
   );
@@ -147,7 +157,9 @@ function Results({ data }) {
           <h3>{data.open_set.label}</h3>
           <b className="flag">{data.open_set.status}</b>
         </div>
+        {data.open_set.caution && <span className="tag uncalibrated">UNCALIBRATED</span>}
         <p>{data.open_set.notes}</p>
+        {data.open_set.caution && <p className="caution">⚠ {data.open_set.caution}</p>}
         <small>
           Outcome: {data.open_set.outcome} · Calibration: {data.open_set.calibration}
         </small>

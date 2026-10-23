@@ -1,14 +1,20 @@
 // Renders a normalized report (see normalize.js) as a PDF.
 import PDFDocument from 'pdfkit';
 
-function confidenceText(finding) {
-  return finding.confidence === null ? 'none' : finding.confidence.toFixed(2);
+// A raw score is never shown as a calibrated confidence or percentage.
+function scoreText(finding) {
+  if (finding.confidence !== null) return `calibrated confidence: ${finding.confidence.toFixed(2)}`;
+  if (finding.raw_score !== null && finding.raw_score !== undefined) {
+    return `raw model score (uncalibrated): ${finding.raw_score.toFixed(2)}`;
+  }
+  return 'confidence: none';
 }
 
 function findingLine(finding) {
   return (
     `${finding.engine_id} (version: ${finding.provenance.engine_version}) — ${finding.outcome}` +
-    ` · confidence: ${confidenceText(finding)} · calibration: ${finding.calibration}`
+    `${finding.caution ? ' [UNCALIBRATED]' : ''}` +
+    ` · ${scoreText(finding)} · calibration: ${finding.calibration}`
   );
 }
 
@@ -26,7 +32,9 @@ export function renderPdf(report, stream) {
   const openSet = report.open_set;
   pdf.fontSize(13).text('Open-set status');
   pdf.fontSize(10).text(`${openSet.status} — outcome ${openSet.outcome} · calibration: ${openSet.calibration}`);
-  pdf.fontSize(9).text(openSet.notes).moveDown();
+  pdf.fontSize(9).text(openSet.notes);
+  if (openSet.caution) pdf.text(`CAUTION: ${openSet.caution}`);
+  pdf.moveDown();
 
   for (const group of report.groups) {
     pdf.moveDown().fontSize(13).text(group.title.toUpperCase());
@@ -35,6 +43,7 @@ export function renderPdf(report, stream) {
       for (const finding of findings) {
         pdf.fontSize(10).text(`  ${findingLine(finding)}`);
         pdf.fontSize(9).text(`    ${finding.notes}`);
+        if (finding.caution) pdf.text(`    CAUTION: ${finding.caution}`);
         for (const item of finding.evidence.items) {
           pdf.text(`    evidence: ${Object.entries(item).map(([k, v]) => `${k}=${v}`).join(', ')}`);
         }

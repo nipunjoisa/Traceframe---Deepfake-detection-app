@@ -50,8 +50,40 @@ test('calibration is UNCALIBRATED even when the model claims calibrated: true', 
     adapterResult({ response: { outcome: 'DETECTED', calibrated: true, calibrated_confidence: 0.99 } }),
   );
   assert.equal(finding.calibration, 'UNCALIBRATED');
-  assert.equal(finding.outcome, 'INCONCLUSIVE');
+  assert.equal(finding.outcome, 'DETECTED');
   assert.equal(finding.confidence, null);
+  assert.equal(finding.raw_score, 0.99);
+  assert.match(finding.caution, /Uncalibrated/);
+});
+
+test('uncalibrated DETECTED is reported as DETECTED + UNCALIBRATED', () => {
+  const finding = normalizeFinding(adapterResult({ response: { outcome: 'DETECTED', confidence: 0.8 } }));
+  assert.equal(finding.outcome, 'DETECTED');
+  assert.equal(finding.calibration, 'UNCALIBRATED');
+  assert.ok(finding.caution);
+});
+
+test('uncalibrated NOT_DETECTED is reported as NOT_DETECTED + UNCALIBRATED', () => {
+  const finding = normalizeFinding(adapterResult({ response: { outcome: 'NOT DETECTED' } }));
+  assert.equal(finding.outcome, 'NOT_DETECTED');
+  assert.equal(finding.calibration, 'UNCALIBRATED');
+});
+
+test('low-confidence and out-of-range reads are INCONCLUSIVE', () => {
+  const low = normalizeFinding(adapterResult({ response: { outcome: 'DETECTED', confidence: 0.52 } }));
+  assert.equal(low.outcome, 'INCONCLUSIVE');
+  assert.match(low.notes, /Low-confidence read/);
+  assert.equal(low.evidence.reported_outcome, 'DETECTED');
+
+  const outOfRange = normalizeFinding(adapterResult({ response: { outcome: 'DETECTED', score: 7 } }));
+  assert.equal(outOfRange.outcome, 'INCONCLUSIVE');
+  assert.equal(outOfRange.applicability, 'OUT_OF_VALIDATED_RANGE');
+});
+
+test('engines that did not run carry no uncalibrated caution', () => {
+  const finding = normalizeFinding(adapterResult({ execution_status: 'UNAVAILABLE' }));
+  assert.equal(finding.caution, null);
+  assert.equal(finding.raw_score, null);
 });
 
 test('out-of-validated-range input is INCONCLUSIVE', () => {

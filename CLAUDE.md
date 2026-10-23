@@ -34,7 +34,7 @@ Engine finding shape: design doc §7.
 ## Known gaps (don't silently work around; fix or flag)
 - No auth or rate limiting; uploaded files are never deleted.
 - Jobs left QUEUED/PROCESSING by a restart are marked FAILED at startup (`server/src/recovery.js`), not resumed.
-- `CALIBRATION_REGISTRY` (`server/src/registry.js`) is empty, so every engine is UNCALIBRATED and no DETECTED/NOT_DETECTED is accepted yet.
+- `CALIBRATION_REGISTRY` (`server/src/registry.js`) is empty, so every engine is UNCALIBRATED: outcomes are reported with an UNCALIBRATED badge and caution, and scores only as raw model scores.
 - Layer 1 has no frozen checkpoint; it reports INCONCLUSIVE "awaiting trained checkpoint". `OOD_THRESHOLD` is unvalidated.
 - All adapter output goes through `server/src/normalize.js` (section 7 EngineFinding); never expose `result.engines[].response` directly.
 - Code is dense, with long single-line logic; prefer readable multi-line edits when touching it.

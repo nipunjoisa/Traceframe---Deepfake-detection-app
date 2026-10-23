@@ -44,6 +44,17 @@ export function normalizeDecision(value) {
   return normalizeOutcome(key) ?? DECISION_ALIASES[key] ?? null;
 }
 
+// Below this confidence in its own decision, an engine's read is treated as
+// ambiguous and reported INCONCLUSIVE (design doc section 7 wrapper rules).
+export function minDecisionConfidence() {
+  const value = Number(process.env.ENGINE_MIN_CONFIDENCE);
+  return Number.isFinite(value) && process.env.ENGINE_MIN_CONFIDENCE !== '' ? value : 0.6;
+}
+
+export const UNCALIBRATED_CAUTION =
+  'Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw ' +
+  'model output and not a probability. Weigh this outcome accordingly.';
+
 export function calibrationFor(engineId) {
   return CALIBRATION_REGISTRY[engineId] ? 'CALIBRATED' : 'UNCALIBRATED';
 }
@@ -100,6 +111,7 @@ export function normalizeFinding(raw) {
   const evidence = { items: ran ? summarizeEvidence(response.evidence) : [] };
   let outcome = 'INCONCLUSIVE';
   let confidence = null;
+  let rawScore = null;
   let applicability = 'APPLICABLE';
   let notes;
 
@@ -118,28 +130,30 @@ export function normalizeFinding(raw) {
     notes = 'Input is outside the range this engine was validated on.';
   } else {
     // Layer 1 reports `decision` + `decision_confidence`; other adapters `outcome`.
+    // `decisionConfidence` is the engine's confidence in its own decision.
     const reported = normalizeOutcome(response.outcome) ?? normalizeDecision(response.decision);
-    const reportedConfidence = asConfidence(
+    const decisionConfidence = asConfidence(
       response.decision_confidence ?? response.calibrated_confidence ?? response.confidence,
     );
-    const uncalibratedScore = reportedConfidence ?? asConfidence(response.raw_score ?? response.score);
+    const score = decisionConfidence ?? asConfidence(response.raw_score ?? response.score);
+    const minConfidence = minDecisionConfidence();
 
     if (!reported) {
       notes = 'Engine returned no recognisable outcome.';
-    } else if (calibration !== 'CALIBRATED') {
-      evidence.reported_outcome = reported;
-      if (uncalibratedScore !== null) evidence.uncalibrated_score = uncalibratedScore;
-      notes =
-        `Engine reported ${reported}, but no calibration mapping is registered for it, ` +
-        'so the result is not accepted.';
-    } else if (reportedConfidence !== null && (reportedConfidence < 0 || reportedConfidence > 1)) {
+    } else if (score !== null && (score < 0 || score > 1)) {
       applicability = 'OUT_OF_VALIDATED_RANGE';
-      notes = 'Engine confidence was outside the valid range [0, 1]; result not accepted.';
+      notes = 'Engine score was outside the valid range [0, 1]; result not accepted.';
+    } else if (reported !== 'INCONCLUSIVE' && decisionConfidence !== null && decisionConfidence < minConfidence) {
+      evidence.reported_outcome = reported;
+      notes = `Low-confidence read: engine reported ${reported} with confidence below ${minConfidence}.`;
     } else {
       outcome = reported;
-      confidence = reportedConfidence;
       notes = String(response.finding || 'Engine returned a result.').slice(0, 400);
     }
+
+    // Only a registered calibration mapping turns a score into a confidence.
+    if (calibration === 'CALIBRATED') confidence = decisionConfidence;
+    else rawScore = score;
   }
 
   const placeholder = Boolean(entry.placeholder);
@@ -150,7 +164,9 @@ export function normalizeFinding(raw) {
     technique: entry.technique,
     outcome,
     confidence,
+    raw_score: rawScore,
     calibration,
+    caution: ran && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
     applicability,
     evidence,
     attribution: null,
@@ -168,9 +184,8 @@ export function normalizeFinding(raw) {
 }
 
 // Open-set status from Layer 1's ood_score (design doc sections 9.2 and 18).
-// UNFAMILIAR when ood_score >= OOD_THRESHOLD. The threshold is not validated,
-// so the status is indicative only and the outcome stays INCONCLUSIVE unless
-// the open-set engine is in the calibration registry.
+// UNFAMILIAR when ood_score >= OOD_THRESHOLD. Like any engine, it reports its
+// outcome; until the threshold is validated it is labelled UNCALIBRATED.
 export const OPEN_SET_ENGINE_ID = 'face.spatial.layer1.openset';
 
 export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOLD) {
@@ -189,14 +204,9 @@ export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOL
     notes = 'No OOD_THRESHOLD is configured, so the ood_score cannot be interpreted.';
   } else {
     status = score >= thresholdValue ? 'UNFAMILIAR' : 'FAMILIAR';
-    if (calibration === 'CALIBRATED') {
-      outcome = status === 'UNFAMILIAR' ? 'DETECTED' : 'NOT_DETECTED';
-      notes = `Open-set status: ${status} (threshold ${thresholdValue}).`;
-    } else {
-      notes =
-        `Open-set status: ${status} (threshold ${thresholdValue}). UNCALIBRATED: the threshold ` +
-        'has not been validated, so this status is indicative only and not accepted as an outcome.';
-    }
+    outcome = status === 'UNFAMILIAR' ? 'DETECTED' : 'NOT_DETECTED';
+    notes = `Open-set status: ${status} (threshold ${thresholdValue}).`;
+    if (calibration !== 'CALIBRATED') notes += ' The threshold has not been validated.';
   }
 
   return {
@@ -207,7 +217,9 @@ export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOL
     outcome,
     status,
     confidence: null,
+    raw_score: null,
     calibration,
+    caution: status !== 'UNKNOWN' && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
     applicability: 'APPLICABLE',
     evidence: { items: [], ood_score: score, threshold: thresholdValue },
     attribution: null,
@@ -295,8 +307,8 @@ export function buildSummary(findings, openSet) {
   } else {
     notes.push(`${counts.inconclusive} of ${counts.total} engines were inconclusive.`);
   }
-  if (openSet?.status === 'UNFAMILIAR' && openSet.outcome !== 'DETECTED') {
-    notes.push('Open-set status is UNFAMILIAR but uncalibrated, so it is indicative only.');
+  if (openSet?.status === 'UNFAMILIAR' && openSet.calibration !== 'CALIBRATED') {
+    notes.push('Open-set status is UNFAMILIAR, based on an unvalidated threshold.');
   }
 
   return { line, coverage_note: notes.join(' '), mostly_inconclusive: mostlyInconclusive, counts };
