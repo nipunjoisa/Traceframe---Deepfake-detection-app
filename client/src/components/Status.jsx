@@ -86,17 +86,11 @@ export function EngineStatusPanel({ engines, error, onRefresh }) {
               <div style={{ minWidth: 0 }}>
                 <div className="name">{e.label}</div>
                 <small className="mono">{e.id}</small>
+                <small className="detail">{e.detail}</small>
               </div>
               <div className="state">
-                {e.status}
-                {e.status === 'Awaiting model/SDK' && (
-                  <>
-                    {' '}
-                    <PlannedChip />
-                  </>
-                )}
-                <br />
-                <small>{e.detail}</small>
+                <span className={`state-label ${DOT[e.status] ?? ''}`}>{e.status === 'Live' ? 'Live' : e.status}</span>
+                {e.status === 'Awaiting model/SDK' && <PlannedChip />}
               </div>
             </div>
           ))}

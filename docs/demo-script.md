@@ -4,19 +4,25 @@
 
 The numbers below are the actual outputs from rehearsal runs on an Apple M5 CPU. Nothing has been tuned. If a number differs slightly on the day, report what the screen shows.
 
+**Safety net:** if a model service is down on the day, click **▶ Play recorded sample** under the upload box. It replays the saved output of a real run on clip 2, and every panel carries an orange **Recorded sample** label. Say out loud that it is a recording, not a live run.
+
 ---
 
 ## 0:00–1:00 · What Layer 2 is
 
-- Open http://localhost:5173.
+- Open http://localhost:5173. The hero shows the **live engine count** ("3 of 6 engines live now"), taken from health checks, and the unfinished modules tagged **Planned**.
 - "Layer 2 is an orchestrator, not a detector. It sends a video to independent engines and shows each one's result separately. There is never one fused score and never a REAL/FAKE label."
-- Point at the **Engine status** panel (from live health checks): DeepfakeBench, AASIST and Whisper are **Live**. Layer 1, SyncNet and C2PA are **Awaiting model/SDK**. Be explicit that Layer 1 has no trained checkpoint yet.
+- Point at the **Engine status** panel (from live health checks; it refreshes every 30 s): DeepfakeBench, AASIST and Whisper are **Live** (green). Layer 1, SyncNet and C2PA are **Awaiting model/SDK** with a Planned tag. Be explicit that Layer 1 has no trained checkpoint yet.
 
 ## 1:00–3:00 · Clip 1: real face, real speech (`1_real_face.mp4`)
 
 *Source: 2016-03-12 White House weekly address, Wikimedia Commons, public domain.*
 
-Upload it, optionally with the news query `Nancy Reagan`. What it should show:
+Drag it onto the upload box, optionally with the news query `Nancy Reagan`, and click **Analyse video**. While it runs, point at the **Live pipeline**: each engine tile moves from Queued to Running to Done (or Unavailable) as the real job progresses. The page polls the job and nothing is animated on a timer. What it should show:
+
+- **Signal meter:** 0 flagged · 2 not flagged · 3 inconclusive/unavailable, straight from the report's counts.
+- **Sampled frames:** the face frames DeepfakeBench actually scored, each with its own per-frame score (all low, 0.005–0.15).
+- **Waveform:** extracted with FFmpeg from the upload, with Whisper's transcript segments shaded.
 
 - **Summary line:** "Insufficient engine coverage to assess". Explain why: 3 of the 5 detection engines cannot run yet, and the platform says so rather than implying the video is clean.
 - **Face forensics → DeepfakeBench:** NOT_DETECTED, UNCALIBRATED. Mean fake probability ≈ 0.04, per-frame range 0.005–0.15, face found in 26 of 32 sampled frames.
@@ -31,6 +37,8 @@ Upload it, optionally with the news query `Nancy Reagan`. What it should show:
 
 What it should show:
 
+- **Signal meter:** 2 flagged · 0 not flagged · 3 inconclusive/unavailable.
+- **Sampled frames:** 24 face frames, most with red per-frame scores above 0.5. This is the strongest visual of the demo.
 - **DeepfakeBench:** DETECTED, UNCALIBRATED. Mean fake probability ≈ 0.72, per-frame range 0.29–0.96, 22 of 24 face frames above 0.5.
 - **AASIST:** DETECTED (raw score ≈ 1.0). Say plainly that the source does not tell us whether the voice is synthetic, so this result cannot be checked.
 - **Summary line:** still "Insufficient engine coverage to assess", and the coverage note says "2 engine(s) nevertheless reported DETECTED (Face, Audio)". The signal is visible, but coverage is still too low to assess the video.
@@ -40,6 +48,8 @@ What it should show:
 ## 5:00–6:30 · Clip 3: synthetic speech, no face (`3_tts_no_face.mp4`)
 
 *Source: generated locally with macOS text-to-speech over a plain background.*
+
+- **Pipeline / frames:** DeepfakeBench runs but finds no face, so the frame strip shows evenly spaced frames labelled "not scored".
 
 What it should show:
 

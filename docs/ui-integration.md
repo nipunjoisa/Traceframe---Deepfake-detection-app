@@ -10,33 +10,28 @@ The brief names `teammate-ui/` (React) as the design source, with a deployed exa
 
 **Decision:** build a new, polished front end in the existing Vite client, in our own visual language (dark forensic theme, glass panels, cyan/violet accents). It is not presented as the teammate's design. Components are small and self-contained, so pieces of `teammate-ui/` can replace them one at a time once the source is shared.
 
+**Status:** implemented as described below. Verified with real uploads and Playwright screenshots at 1440×900 and 390×844, with no horizontal overflow.
+
 ## One app, not two
 
 Everything stays in `client/` (React 19 + Vite 6). We add no new framework and no CSS framework, so there is no Tailwind/shadcn migration on the night before a demo. The Vite dev proxy (`/api`, `/health`) is unchanged.
 
 ```
 client/src/
-  main.jsx            entry: mounts <App/>, exports components for the SSR render check
-  App.jsx             page layout: hero → engine status → upload → live pipeline → results
-  api.js              fetch helpers: upload, poll, results, engines, limits, waveform, frames
-  theme.css           design tokens (colours, radii, shadows, motion) + base, layout and components
+  main.jsx               entry: mounts <App/>, exports components for the SSR render check
+  App.jsx                layout: topbar → hero → upload + engine status → recorded banner → live pipeline → results
+  api.js                 fetch helpers: upload, poll, results, engines, limits, frames, waveform
+  theme.css              design tokens (colours, radii, motion) + base, layout and components; responsive
   components/
-    Hero.jsx          headline, accurate capability copy, live engine count
-    EngineStatusPanel.jsx   real /api/v1/engines health checks, auto-refresh
-    UploadPanel.jsx   drag-and-drop, real size limit from /api/v1/limits, news query
-    Pipeline.jsx      per-engine live state from the job's real progress (queued/running/done/unavailable)
-    SummaryBanner.jsx summary line + coverage note
-    SignalMeter.jsx   flagged / not flagged / inconclusive counts from summary.counts
-    OpenSetCard.jsx   "Yet to be finished" state (or a real FAMILIAR/UNFAMILIAR/UNKNOWN)
-    FindingGroups.jsx domain → technique → engine cards, UNCALIBRATED chips, disagreement notes
-    FrameStrip.jsx    ffmpeg thumbnails at DeepfakeBench's sampled times, with each frame's real score
-    Waveform.jsx      ffmpeg-derived audio peaks, transcript segments overlaid by timestamp
-    TranscriptPanel.jsx  timestamped Whisper segments
-    ContextPanel.jsx  GDELT results with live/cached/stale labels, adjudication placeholder
-    DiagnosticsPanel.jsx, AuditPanel.jsx, SkippedList.jsx, ReportDownloads.jsx
-    RecordedBadge.jsx the "Recorded sample" label used everywhere a replay is shown
+    common.jsx           OutcomePill, Chip, RecordedChip, PlannedChip, Skeleton
+    Status.jsx           Hero (live engine count, upload limit, Planned modules), EngineStatusPanel
+    Upload.jsx           drag-and-drop, real size limit and audio window, news query, recorded-sample button
+    Media.jsx            Pipeline (real job progress), FrameStrip (DeepfakeBench frames + scores), Waveform
+    Results.jsx          SummaryBanner, SignalMeter, OpenSetCard, FindingGroups/EngineCard, TranscriptPanel,
+                         ContextPanel, SkippedList, DiagnosticsPanel, AuditPanel, ReportDownloads, RecordedBanner
+    ResultsView.jsx      composes the results page
   samples/
-    recorded-sample.json  snapshot of a REAL previous run (see below)
+    recorded-sample.json snapshot of a REAL previous run (scripts/record-sample.mjs)
 ```
 
 ## Data: real only

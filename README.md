@@ -78,6 +78,18 @@ The in-app **Engine status** panel and `GET /api/v1/engines` report each engine 
 
 *Adapter ready, service offline* means the URL is set but the service is not answering. Start it, or unset the URL.
 
+### The front end
+
+`client/` is one Vite + React app (plan: [docs/ui-integration.md](docs/ui-integration.md)). Everything shown as an analysis result comes from the API:
+
+- **Hero:** the live engine count comes from health checks, the upload limit from `/api/v1/limits`, and unfinished modules are tagged *Planned*.
+- **Engine status panel:** `/api/v1/engines`, refreshed every 30 s.
+- **Live pipeline:** real per-engine states (queued → running → done / unavailable / skipped / failed) from the job's `progress`.
+- **Results:** a summary line and a signal meter (flagged / not flagged / inconclusive, taken from the report counts), the open-set card, and engine cards with UNCALIBRATED, placeholder and window chips, transcript, external context, skipped engines, diagnostics, audit, and PDF/JSON downloads.
+- **Sampled frames:** FFmpeg thumbnails at DeepfakeBench's sampled times, each with that engine's real per-frame score (`/frames`, `/frames/:i.jpg`).
+- **Waveform:** an FFmpeg peak envelope (`/waveform`) with Whisper's transcript segments shaded.
+- **▶ Play recorded sample:** replays `client/src/samples/recorded-sample.json`, a snapshot of a **real** earlier run, labelled *Recorded sample* everywhere. It is the fallback if a service is down on the day. Regenerate it from any completed analysis with `npm run record-sample -- <analysisId> "<clip description>"`.
+
 ### Troubleshooting
 
 - **Preflight says NOT READY.** Fix the rows marked FAIL. "offline (expected)" rows are fine.
@@ -85,6 +97,7 @@ The in-app **Engine status** panel and `GET /api/v1/engines` report each engine 
 - **Port already in use.** `lsof -iTCP:8000 -sTCP:LISTEN` (or 5173/9000/9100/9200) shows the process. `npm run demo` reuses services that are already healthy.
 - **MongoDB will not start.** `brew services restart mongodb-community`, then check `brew services list`.
 - **External context says RATE_LIMITED.** GDELT throttles to about one request per 5 s and can block for a while. Results for a query are cached for 24 h, so run the demo query once beforehand. Cached results are labelled with their original retrieval time.
+- **A model service is down mid-demo.** Use **▶ Play recorded sample**, and say it is a recording.
 - **Analysis seems slow.** A rate-limited GDELT search can take up to about 45 s. Leave the search box empty to skip it.
 - **The DeepfakeBench build fails on macOS.** See [deepfakebench-service/README.md](deepfakebench-service/README.md#build-troubleshooting-macos) (SDK and libpng fixes).
 

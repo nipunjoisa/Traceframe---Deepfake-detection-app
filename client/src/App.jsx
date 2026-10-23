@@ -3,6 +3,7 @@ import { frameUrl, getEngines, getFrames, getLimits, getResults, getWaveform, po
 import { FrameStrip, Pipeline, Waveform } from './components/Media.jsx';
 import recordedSample from './samples/recorded-sample.json';
 import { Skeleton } from './components/common.jsx';
+import { RecordedBanner } from './components/Results.jsx';
 import { ResultsView } from './components/ResultsView.jsx';
 import { EngineStatusPanel, Hero } from './components/Status.jsx';
 import { UploadPanel } from './components/Upload.jsx';
@@ -116,7 +117,10 @@ export default function App() {
       <div className="topbar">
         <div className="container">
           <div className="brand">
-            <div className="brand-mark" /> Trace<span>Frame</span>
+            <div className="brand-mark" />
+            <span>
+              Trace<span className="accent">Frame</span>
+            </span>
           </div>
           <nav className="nav">
             <a href="#analyse">Analyse</a>
@@ -145,6 +149,7 @@ export default function App() {
             <h2 style={{ marginTop: 4 }}>Forensic report</h2>
           </div>
         </div>
+        {sample && <RecordedBanner sample={sample} />}
         {progress && <Pipeline progress={progress} recorded={Boolean(sample)} />}
         {status && <ResultsSkeleton status={status} />}
         {!status && report && (

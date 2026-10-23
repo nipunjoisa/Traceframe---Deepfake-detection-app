@@ -35,6 +35,9 @@ Engine finding shape: design doc §7.
 - Verify changes by running a real upload end to end and checking the resulting job status and report. Run `npm test` (node:test, in `server/test/`; the recovery test uses a throwaway `traceframe_test` DB on local MongoDB). Add tests alongside any non-trivial change.
 - Google Fact Check needs an API key; GDELT does not.
 
+## Front end rule
+Every result shown in `client/` must come from a real engine run through the API. The only exception is `client/src/samples/recorded-sample.json` (a snapshot of a real run, made with `npm run record-sample`), which must always be labelled "Recorded sample". Never hardcode detections or scores in components.
+
 ## Known gaps (don't silently work around; fix or flag)
 - No auth or rate limiting; uploaded files are never deleted.
 - Jobs left QUEUED/PROCESSING by a restart are marked FAILED at startup (`server/src/recovery.js`), not resumed.

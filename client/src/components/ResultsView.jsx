@@ -5,7 +5,6 @@ import {
   DiagnosticsPanel,
   FindingGroups,
   OpenSetCard,
-  RecordedBanner,
   ReportDownloads,
   SignalMeter,
   SkippedList,
@@ -18,7 +17,6 @@ export function ResultsView({ report, sample = null, media = null }) {
   const transcriptFinding = report.findings.find((f) => f.evidence?.transcript);
   return (
     <div className="fade-in">
-      {sample && <RecordedBanner sample={sample} />}
       <div className="summary">
         <SummaryBanner report={report} />
         <SignalMeter report={report} />
@@ -41,7 +39,7 @@ export function ResultsView({ report, sample = null, media = null }) {
       )}
       <div className="grid grid-2" style={{ marginTop: 14 }}>
         <ContextPanel context={report.context} />
-        <div>
+        <div className="stack">
           <SkippedList skipped={report.skipped} />
           <DiagnosticsPanel diagnostics={report.diagnostics} />
         </div>
