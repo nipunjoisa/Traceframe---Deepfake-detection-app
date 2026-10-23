@@ -1,0 +1,38 @@
+# TraceFrame MERN — Layer 2 (Deepfake Detection V2)
+
+## Why
+Layer 2 is the forensic orchestration platform: **Upload → Analyse → Report**. It dispatches a video to independent detection engines and reports *what was checked, by which engine, what each found, and how certain it is*. It is NOT itself a detector. Layer 1 (the CLIP research model) is just one swappable engine behind a contract.
+
+Authoritative design: `docs/LAYER2_Platform_Design_Document_FINAL.docx` (v2.0). Read the relevant section before changing behavior; if code and doc conflict on a platform matter, the doc wins.
+
+## What (map)
+- `client/` — React + Vite single page (`src/main.jsx`, `style.css`): upload, optional news search, progress, results, report download. Dev: http://localhost:5173
+- `server/src/index.js` — Express API: uploads, background jobs, status/results, PDF/JSON reports
+- `server/src/analyzer.js` — FFprobe metadata, SHA-256, engine calls, GDELT news search
+- `server/src/models/Analysis.js` — Mongo job record: QUEUED → PROCESSING → COMPLETED | FAILED
+- `docker-compose.yml`, `Dockerfile`, `.env.example` — API + MongoDB; model service URLs are configured in `.env`
+- Detection models (CLIP, DeepFakeBench, AASIST, Whisper, SyncNet) are **separate services** reached by URL. No model code lives in this repo.
+
+## Non-negotiable rules (from the design doc)
+1. **Never produce a single fused score or a REAL/FAKE label.** Findings are itemized per engine. Summary line uses only the fixed qualitative vocabulary (§10.4), no percentages.
+2. **Three outcomes per engine: DETECTED / NOT_DETECTED / INCONCLUSIVE.** An unreachable, failed, or out-of-range engine is INCONCLUSIVE (with a reason), never NOT_DETECTED.
+3. **NOT_DETECTED is not evidence of authenticity.** Always keep the standing note in the report.
+4. **Metadata (duration, resolution, codec) is audit info only, never a forensic signal.**
+5. **Skip engines only when structurally inapplicable** (e.g. no audio track). Face presence must not route between face and full-scene engines.
+6. **Label every placeholder** (e.g. C2PA stub, heuristics) as a placeholder in code, API output, and the report.
+7. Every finding carries engine id, version, and calibration status (CALIBRATED / UNCALIBRATED / UNKNOWN). Raw third-party output is wrapped, never passed through.
+8. Never add open 1:N face identification of private individuals. Don't modify Layer 1.
+
+Engine finding shape: design doc §7.
+
+## How
+- Run: `docker compose up` (API + MongoDB); client via its own `package.json` dev script. Check `package.json` scripts and `.env.example` for current commands and variables rather than assuming.
+- Requires FFmpeg/FFprobe available to the server.
+- Verify changes by running a real upload end to end and checking the resulting job status and report. There are currently no automated tests; add them alongside any non-trivial change.
+- Google Fact Check needs an API key; GDELT does not.
+
+## Known gaps (don't silently work around; fix or flag)
+- No auth or rate limiting; uploaded files are never deleted.
+- Jobs stuck in PROCESSING after a server restart are never recovered.
+- Whole video is loaded into memory per check (hash/analysis should stream).
+- Code is dense, with long single-line logic; prefer readable multi-line edits when touching it.
