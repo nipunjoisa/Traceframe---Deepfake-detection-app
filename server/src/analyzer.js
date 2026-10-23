@@ -98,9 +98,22 @@ async function truncateMedia(file, seconds) {
   return out;
 }
 
-export async function runEngines(tasks, defaultTimeoutMs = 120000) {
+// Pipeline state of an engine once it has settled, from its real execution status.
+export const PROGRESS_STATE = { COMPLETED: 'done', UNAVAILABLE: 'unavailable', SKIPPED: 'skipped', FAILED: 'failed' };
+
+export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = () => {}) {
   const settled = await Promise.allSettled(
-    tasks.map((task) => withTimeout(Promise.resolve().then(task.run), task.timeoutMs ?? defaultTimeoutMs, task.name)),
+    tasks.map(async (task) => {
+      onProgress(task.name, 'running');
+      try {
+        const value = await withTimeout(Promise.resolve().then(task.run), task.timeoutMs ?? defaultTimeoutMs, task.name);
+        onProgress(task.name, PROGRESS_STATE[value?.execution_status] ?? 'done');
+        return value;
+      } catch (error) {
+        onProgress(task.name, 'failed');
+        throw error;
+      }
+    }),
   );
   return settled.map((outcome, i) => {
     if (outcome.status === 'fulfilled') return outcome.value;
@@ -110,11 +123,24 @@ export async function runEngines(tasks, defaultTimeoutMs = 120000) {
   });
 }
 
+// Stages shown in the UI's live pipeline, in display order.
+export const PIPELINE_STAGES = [
+  { key: 'probe', label: 'Media probe (FFprobe)' },
+  ...['layer1_clip', 'deepfakebench', 'aasist', 'whisper', 'syncnet', 'c2pa'].map((key) => ({
+    key,
+    label: ENGINE_REGISTRY[key].label,
+    engine_id: ENGINE_REGISTRY[key].engine_id,
+  })),
+  { key: 'context', label: 'News search (GDELT)' },
+];
+
 // `ingestion` carries the hash computed at upload time, before any processing.
-export async function analyze(file, query = '', ingestion = {}) {
+export async function analyze(file, query = '', ingestion = {}, { onProgress = () => {} } = {}) {
   const hash = ingestion.sha256 ?? await sha256File(file);
   const hashStage = ingestion.sha256 ? 'INGESTION' : 'BEFORE_PROBE';
+  onProgress('probe', 'running');
   const metadata = await probe(file);
+  onProgress('probe', 'done');
 
   const c2paPlaceholder = () => result('c2pa', 'provenance', 'signed_credentials', {
     execution_status: 'UNAVAILABLE',
@@ -168,7 +194,14 @@ export async function analyze(file, query = '', ingestion = {}) {
 
   let engines, context;
   try {
-    [engines, context] = await Promise.all([runEngines(tasks, engineTimeoutMs('default')), contextualSearch(query)]);
+    const news = async () => {
+      const wanted = query && query.trim().length >= 4;
+      onProgress('context', wanted ? 'running' : 'skipped');
+      const found = await contextualSearch(query);
+      if (wanted) onProgress('context', 'done');
+      return found;
+    };
+    [engines, context] = await Promise.all([runEngines(tasks, engineTimeoutMs('default'), onProgress), news()]);
   } finally {
     if (audioFile !== file) await fs.rm(audioFile, { force: true });
   }

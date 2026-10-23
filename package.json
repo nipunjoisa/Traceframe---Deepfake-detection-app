@@ -16,7 +16,8 @@
     "demo": "node scripts/demo.mjs",
     "preflight": "node scripts/preflight.mjs",
     "deepfakebench": "cd deepfakebench-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9200",
-    "demo:clips": "sh scripts/fetch-demo-clips.sh"
+    "demo:clips": "sh scripts/fetch-demo-clips.sh",
+    "record-sample": "node scripts/record-sample.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

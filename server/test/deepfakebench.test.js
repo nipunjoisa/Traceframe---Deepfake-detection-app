@@ -31,7 +31,8 @@ test('DeepfakeBench result is face.spatial.deepfakebench, UNCALIBRATED, with the
   assert.equal(metrics.frames_sampled, 31);
   assert.equal(metrics.min_frame_fake_probability, 0.2921);
   assert.equal(metrics.max_frame_fake_probability, 0.9568);
-  assert.ok(!JSON.stringify(finding).includes('"frames"'));
+  // Per-frame scores are kept, but only their time and score.
+  assert.deepEqual(finding.evidence.frames, [{ time_s: null, fake_probability: 0.29 }]);
 });
 
 test('no face found is OUT_OF_VALIDATED_RANGE and INCONCLUSIVE with the reason', () => {

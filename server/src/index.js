@@ -7,7 +7,8 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import Analysis from './models/Analysis.js';
-import { analyze, allowed, sha256File } from './analyzer.js';
+import { analyze, allowed, PIPELINE_STAGES, sha256File } from './analyzer.js';
+import { frameJpeg, frameTimes, waveform } from './media.js';
 import { buildReport } from './normalize.js';
 import { renderPdf } from './report.js';
 import { engineStatuses } from './health.js';
@@ -84,6 +85,7 @@ app.post('/api/v1/analyses', upload.single('file'), async (req, res) => {
       query: req.body.query || '',
       fileSha256,
       hashedAt: new Date(),
+      progress: Object.fromEntries(PIPELINE_STAGES.map((stage) => [stage.key, 'queued'])),
     });
     void runAnalysis(item);
     res.status(202).json({ id: item.id, status: item.status, status_url: `/api/v1/analyses/${item.id}` });
@@ -94,12 +96,20 @@ app.post('/api/v1/analyses', upload.single('file'), async (req, res) => {
 });
 
 async function runAnalysis(item) {
+  // Progress writes are serialized so a later state never lands before an earlier one.
+  let writes = Promise.resolve();
+  const onProgress = (key, state) => {
+    writes = writes.then(() => Analysis.updateOne({ _id: item._id }, { $set: { [`progress.${key}`]: state } })).catch(() => {});
+  };
   try {
     await Analysis.updateOne({ _id: item._id }, { status: 'PROCESSING' });
-    const result = await analyze(item.sourcePath, item.query, {
-      sha256: item.fileSha256,
-      hashedAt: item.hashedAt?.toISOString(),
-    });
+    const result = await analyze(
+      item.sourcePath,
+      item.query,
+      { sha256: item.fileSha256, hashedAt: item.hashedAt?.toISOString() },
+      { onProgress },
+    );
+    await writes;
     await Analysis.updateOne({ _id: item._id }, { status: 'COMPLETED', result });
   } catch (error) {
     await Analysis.updateOne({ _id: item._id }, { status: 'FAILED', error: String(error.message).slice(0, 500) });
@@ -108,7 +118,41 @@ async function runAnalysis(item) {
 
 app.get('/api/v1/analyses/:id', async (req, res) => {
   const item = await getAnalysis(req.params.id, res);
-  if (item) res.json({ id: item.id, status: item.status, error: item.error });
+  if (!item) return;
+  const progress = PIPELINE_STAGES.map((stage) => ({ ...stage, state: item.progress?.[stage.key] ?? 'queued' }));
+  res.json({ id: item.id, status: item.status, error: item.error, progress });
+});
+
+// Frame thumbnails (FFmpeg) at DeepfakeBench's sampled times, with its real per-frame scores.
+app.get('/api/v1/analyses/:id/frames', async (req, res) => {
+  const item = await getAnalysis(req.params.id, res);
+  if (!item) return;
+  if (item.status !== 'COMPLETED') return res.status(409).json({ detail: 'Analysis not complete' });
+  res.json(frameTimes(item.result));
+});
+
+app.get('/api/v1/analyses/:id/frames/:index.jpg', async (req, res) => {
+  const item = await getAnalysis(req.params.id, res);
+  if (!item) return;
+  if (item.status !== 'COMPLETED') return res.status(409).json({ detail: 'Analysis not complete' });
+  const frame = frameTimes(item.result).frames[Number(req.params.index)];
+  if (!frame) return res.status(404).json({ detail: 'No such frame' });
+  try {
+    res.type('jpeg').send(await frameJpeg(item.id, item.sourcePath, frame.time_s, frame.index));
+  } catch {
+    res.status(404).json({ detail: 'Frame could not be extracted (source file missing?)' });
+  }
+});
+
+app.get('/api/v1/analyses/:id/waveform', async (req, res) => {
+  const item = await getAnalysis(req.params.id, res);
+  if (!item) return;
+  if (item.status !== 'COMPLETED') return res.status(409).json({ detail: 'Analysis not complete' });
+  try {
+    res.json(await waveform(item.id, item.sourcePath, item.result.metadata));
+  } catch {
+    res.status(404).json({ detail: 'Waveform could not be computed (source file missing?)' });
+  }
 });
 
 app.get('/api/v1/analyses/:id/results', async (req, res) => {

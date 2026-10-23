@@ -127,6 +127,13 @@ export function normalizeFinding(raw) {
   const response = raw.response ?? null;
   const ran = raw.execution_status === 'COMPLETED' && response !== null;
   const evidence = { items: ran ? summarizeEvidence(response.evidence) : [] };
+  // Per-frame scores (DeepfakeBench): time and score only, capped.
+  if (ran && Array.isArray(response.frames)) {
+    evidence.frames = response.frames
+      .slice(0, 32)
+      .map((f) => ({ time_s: asConfidence(f?.time_s), fake_probability: asConfidence(f?.fake_probability) }))
+      .filter((f) => f.fake_probability !== null);
+  }
   let outcome = 'INCONCLUSIVE';
   let confidence = null;
   let rawScore = null;
