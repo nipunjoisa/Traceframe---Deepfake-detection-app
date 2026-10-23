@@ -8,3 +8,5 @@ dist/
 __pycache__/
 aasist-service/third_party/
 server/cache/
+deepfakebench-service/third_party/
+deepfakebench-service/weights/

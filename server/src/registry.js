@@ -20,6 +20,8 @@ export const ENGINE_REGISTRY = {
     label: 'DeepFakeBench face-forgery detector',
     env: 'DEEPFAKEBENCH_API_URL',
     timeout_ms: 180000,
+    validated_on: ['FaceForensics++ (c23)'],
+    validation_note: 'Trained on FaceForensics++; real-world video is outside the validated range.',
   },
   aasist: {
     engine_id: 'audio.frequency.aasist',

@@ -9,8 +9,10 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-dotenv.config({ path: path.join(root, 'server', '.env'), quiet: true });
-const env = process.env;
+// Read server/.env without exporting it: the services read it themselves, so
+// values inherited from this process would otherwise mask later .env edits.
+const envFile = path.join(root, 'server', '.env');
+const env = { ...process.env, ...(fs.existsSync(envFile) ? dotenv.parse(fs.readFileSync(envFile)) : {}) };
 const children = [];
 
 function tcpUp(host, port) {
