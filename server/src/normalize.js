@@ -215,8 +215,9 @@ export function normalizeFinding(raw) {
 }
 
 // Open-set status from Layer 1's ood_score (design doc sections 9.2 and 18).
-// UNFAMILIAR when ood_score >= OOD_THRESHOLD. Like any engine, it reports its
-// outcome; until the threshold is validated it is labelled UNCALIBRATED.
+// UNFAMILIAR when ood_score >= OOD_THRESHOLD. Open-set status is its own
+// labelled state (FAMILIAR | UNFAMILIAR | UNKNOWN), never a DETECTED or
+// NOT_DETECTED outcome; until the threshold is validated it is UNCALIBRATED.
 export const OPEN_SET_ENGINE_ID = 'face.spatial.layer1.openset';
 
 export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOLD) {
@@ -224,7 +225,6 @@ export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOL
   const thresholdValue = threshold === undefined || threshold === '' ? null : asConfidence(threshold);
   const score = layer1Finding?.ood_score ?? null;
   let status = 'UNKNOWN';
-  let outcome = 'INCONCLUSIVE';
   let notes;
 
   if (!layer1Finding || layer1Finding.provenance.engine_version === 'not run') {
@@ -235,7 +235,6 @@ export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOL
     notes = 'No OOD_THRESHOLD is configured, so the ood_score cannot be interpreted.';
   } else {
     status = score >= thresholdValue ? 'UNFAMILIAR' : 'FAMILIAR';
-    outcome = status === 'UNFAMILIAR' ? 'DETECTED' : 'NOT_DETECTED';
     notes = `Open-set status: ${status} (threshold ${thresholdValue}).`;
     if (calibration !== 'CALIBRATED') notes += ' The threshold has not been validated.';
   }
@@ -245,7 +244,7 @@ export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOL
     label: 'Open-set status (Layer 1 OOD layer)',
     domain: 'Face',
     technique: 'Spatial',
-    outcome,
+    outcome: null,
     status,
     confidence: null,
     raw_score: null,
@@ -288,7 +287,25 @@ const DOMAIN_TITLES = {
 };
 const TECHNIQUE_ORDER = ['Spatial', 'Temporal', 'Frequency', 'Semantic'];
 
+// Section 9.4: opposite outcomes in the same domain are shown side by side
+// with a note, never averaged away.
+export const DISAGREEMENT_NOTE = 'Engines disagree in this domain: see both results';
+
+export function findDisagreements(findings) {
+  const disagreements = [];
+  for (const domain of Object.keys(DOMAIN_TITLES)) {
+    const inDomain = findings.filter((f) => f.domain === domain && !f.informational);
+    const detected = inDomain.filter((f) => f.outcome === 'DETECTED').map((f) => f.engine_id);
+    const notDetected = inDomain.filter((f) => f.outcome === 'NOT_DETECTED').map((f) => f.engine_id);
+    if (detected.length && notDetected.length) {
+      disagreements.push({ domain, note: DISAGREEMENT_NOTE, detected, not_detected: notDetected });
+    }
+  }
+  return disagreements;
+}
+
 export function groupFindings(findings) {
+  const disagreements = findDisagreements(findings);
   const groups = [];
   for (const domain of Object.keys(DOMAIN_TITLES)) {
     const inDomain = findings.filter((f) => f.domain === domain);
@@ -297,7 +314,8 @@ export function groupFindings(findings) {
       technique,
       findings: inDomain.filter((f) => f.technique === technique),
     })).filter((t) => t.findings.length);
-    groups.push({ domain, title: DOMAIN_TITLES[domain], techniques });
+    const disagreement = disagreements.find((d) => d.domain === domain) ?? null;
+    groups.push({ domain, title: DOMAIN_TITLES[domain], disagreement, techniques });
   }
   return groups;
 }
@@ -309,6 +327,7 @@ export const SUMMARY_LINES = {
   MULTIPLE: 'Multiple independent signals detected',
   ONE_DOMAIN: 'Signals detected in one domain; others inconclusive',
   NONE: 'No signals detected within validated ranges',
+  NONE_UNCALIBRATED: 'No signals detected by the engines that ran (uncalibrated)',
   UNFAMILIAR: 'Content flagged as unfamiliar to validated engines',
   INSUFFICIENT: 'Insufficient engine coverage to assess',
 };
@@ -323,13 +342,19 @@ export function buildSummary(findings, openSet) {
     total: findings.length,
   };
   const insufficient = counts.total === 0 || counts.inconclusive * 2 > counts.total;
+  const calibratedNotDetected = findings.filter(
+    (f) => f.outcome === 'NOT_DETECTED' && f.calibration === 'CALIBRATED',
+  ).length;
+  // Open-set status is not a detection; only a calibrated UNFAMILIAR may set the line.
+  const flaggedUnfamiliar = openSet?.status === 'UNFAMILIAR' && openSet.calibration === 'CALIBRATED';
 
   let line;
   if (insufficient) line = SUMMARY_LINES.INSUFFICIENT;
   else if (detectedDomains.length >= 2) line = SUMMARY_LINES.MULTIPLE;
   else if (detected.length >= 1) line = SUMMARY_LINES.ONE_DOMAIN;
-  else if (openSet?.outcome === 'DETECTED') line = SUMMARY_LINES.UNFAMILIAR;
-  else if (counts.not_detected * 2 > counts.total) line = SUMMARY_LINES.NONE;
+  else if (flaggedUnfamiliar) line = SUMMARY_LINES.UNFAMILIAR;
+  else if (calibratedNotDetected * 2 > counts.total) line = SUMMARY_LINES.NONE;
+  else if (counts.not_detected * 2 > counts.total) line = SUMMARY_LINES.NONE_UNCALIBRATED;
   else line = SUMMARY_LINES.INSUFFICIENT;
 
   const notes = [];
@@ -353,7 +378,7 @@ export function buildSummary(findings, openSet) {
     notes.push(`${uncalibrated} of ${reported.length} reported outcome(s) come from uncalibrated engines.`);
   }
   if (openSet?.status === 'UNFAMILIAR' && openSet.calibration !== 'CALIBRATED') {
-    notes.push('Open-set status is UNFAMILIAR, based on an unvalidated threshold.');
+    notes.push('Open-set status is UNFAMILIAR, based on an unvalidated threshold (not counted as a detection).');
   }
 
   return { line, coverage_note: notes.join(' '), mostly_inconclusive: insufficient, counts };
@@ -435,6 +460,7 @@ export function buildReport(stored, { analysisId = null } = {}) {
     open_set: openSet,
     findings,
     groups: groupFindings(findings),
+    disagreements: findDisagreements(findings),
     skipped,
     diagnostics,
     context: normalizeContext(stored.context),

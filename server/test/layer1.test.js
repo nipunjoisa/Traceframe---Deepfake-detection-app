@@ -30,7 +30,7 @@ test('Layer 1 without a checkpoint is INCONCLUSIVE, awaiting checkpoint', () => 
   assert.equal(report.findings[0].outcome, 'INCONCLUSIVE');
   assert.match(report.findings[0].notes, /awaiting trained checkpoint/i);
   assert.equal(report.open_set.status, 'UNKNOWN');
-  assert.equal(report.open_set.outcome, 'INCONCLUSIVE');
+  assert.equal(report.open_set.outcome, null);
 });
 
 test('open-set status uses the configured threshold and is labelled uncalibrated', () => {
@@ -39,10 +39,11 @@ test('open-set status uses the configured threshold and is labelled uncalibrated
   assert.equal(buildOpenSet(finding, '0.9').status, 'FAMILIAR');
   const openSet = buildOpenSet(finding, '0.5');
   assert.equal(openSet.calibration, 'UNCALIBRATED');
-  assert.equal(openSet.outcome, 'DETECTED');
+  // Its own labelled state, never a DETECTED/NOT_DETECTED outcome.
+  assert.equal(openSet.outcome, null);
+  assert.equal(buildOpenSet(finding, '0.9').outcome, null);
   assert.ok(openSet.caution);
   assert.match(openSet.notes, /not been validated/);
-  assert.equal(buildOpenSet(finding, '0.9').outcome, 'NOT_DETECTED');
   assert.equal(buildOpenSet(finding, '').status, 'UNKNOWN');
 });
 
@@ -58,4 +59,18 @@ test('raw third-party evidence is whitelisted, not passed through', () => {
   const serialized = JSON.stringify(finding);
   assert.ok(!serialized.includes('raw_logits'));
   assert.ok(!serialized.includes('extra'));
+});
+
+test('an uncalibrated UNFAMILIAR open-set state is not counted as a detection', () => {
+  const report = buildReport({
+    engines: [
+      layer1({ decision: 'REAL', decision_confidence: 0.9, ood_score: 0.95, model_version: 'x' }),
+      { engine_id: 'deepfakebench', execution_status: 'COMPLETED', response: { outcome: 'NOT_DETECTED' } },
+    ],
+  });
+  // buildReport reads OOD_THRESHOLD from the environment; force a value via buildOpenSet instead.
+  const openSet = buildOpenSet(report.findings[0], '0.5');
+  assert.equal(openSet.status, 'UNFAMILIAR');
+  assert.equal(openSet.outcome, null);
+  assert.equal(report.summary.counts.detected, 0);
 });

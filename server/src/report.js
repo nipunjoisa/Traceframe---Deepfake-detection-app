@@ -34,13 +34,17 @@ export function renderPdf(report, stream) {
 
   const openSet = report.open_set;
   pdf.fontSize(13).text('Open-set status');
-  pdf.fontSize(10).text(`${openSet.status} — outcome ${openSet.outcome} · calibration: ${openSet.calibration}`);
+  pdf.fontSize(10).text(`${openSet.status} (open-set state, not a detection outcome) · calibration: ${openSet.calibration}`);
   pdf.fontSize(9).text(openSet.notes);
   if (openSet.caution) pdf.text(`CAUTION: ${openSet.caution}`);
   pdf.moveDown();
 
   for (const group of report.groups) {
     pdf.moveDown().fontSize(13).text(group.title.toUpperCase());
+    if (group.disagreement) {
+      const { note, detected, not_detected: notDetected } = group.disagreement;
+      pdf.fontSize(9).text(`NOTE: ${note} (DETECTED: ${detected.join(', ')}; NOT_DETECTED: ${notDetected.join(', ')})`);
+    }
     for (const { technique, findings } of group.techniques) {
       pdf.moveDown(0.3).fontSize(10).text(technique);
       for (const finding of findings) {

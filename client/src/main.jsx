@@ -190,12 +190,19 @@ function Results({ data }) {
         <p>{data.open_set.notes}</p>
         {data.open_set.caution && <p className="caution">⚠ {data.open_set.caution}</p>}
         <small>
-          Outcome: {data.open_set.outcome} · Calibration: {data.open_set.calibration}
+          State: {data.open_set.status} (open-set state, not a detection outcome) · Calibration:{' '}
+          {data.open_set.calibration}
         </small>
       </div>
       {data.groups.map((group) => (
         <div className="panel" key={group.domain}>
           <h3>{group.title.toUpperCase()}</h3>
+          {group.disagreement && (
+            <p className="caution">
+              ⚠ {group.disagreement.note} (DETECTED: {group.disagreement.detected.join(', ')}; NOT_DETECTED:{' '}
+              {group.disagreement.not_detected.join(', ')})
+            </p>
+          )}
           {group.techniques.map((t) => (
             <div key={t.technique}>
               <small className="technique">{t.technique}</small>

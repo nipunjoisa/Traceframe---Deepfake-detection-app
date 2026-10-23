@@ -59,6 +59,6 @@ test('transcription does not count toward the detection summary', () => {
     ],
   });
   assert.equal(report.summary.counts.total, 1);
-  assert.equal(report.summary.line, SUMMARY_LINES.NONE);
+  assert.equal(report.summary.line, SUMMARY_LINES.NONE_UNCALIBRATED);
   assert.equal(report.groups.at(-1).domain, 'Context');
 });
