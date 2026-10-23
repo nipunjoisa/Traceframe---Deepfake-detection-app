@@ -28,11 +28,13 @@ Engine finding shape: design doc §7.
 ## How
 - Run: `docker compose up` (API + MongoDB); client via its own `package.json` dev script. Check `package.json` scripts and `.env.example` for current commands and variables rather than assuming.
 - Requires FFmpeg/FFprobe available to the server.
-- Verify changes by running a real upload end to end and checking the resulting job status and report. There are currently no automated tests; add them alongside any non-trivial change.
+- Verify changes by running a real upload end to end and checking the resulting job status and report. Run `npm test` (node:test, in `server/test/`; the recovery test uses a throwaway `traceframe_test` DB on local MongoDB). Add tests alongside any non-trivial change.
 - Google Fact Check needs an API key; GDELT does not.
 
 ## Known gaps (don't silently work around; fix or flag)
 - No auth or rate limiting; uploaded files are never deleted.
-- Jobs stuck in PROCESSING after a server restart are never recovered.
-- Whole video is loaded into memory per check (hash/analysis should stream).
+- Jobs left QUEUED/PROCESSING by a restart are marked FAILED at startup (`server/src/recovery.js`), not resumed.
+- `CALIBRATION_REGISTRY` (`server/src/registry.js`) is empty, so every engine is UNCALIBRATED and no DETECTED/NOT_DETECTED is accepted yet.
+- Layer 1 has no frozen checkpoint; it reports INCONCLUSIVE "awaiting trained checkpoint". `OOD_THRESHOLD` is unvalidated.
+- All adapter output goes through `server/src/normalize.js` (section 7 EngineFinding); never expose `result.engines[].response` directly.
 - Code is dense, with long single-line logic; prefer readable multi-line edits when touching it.

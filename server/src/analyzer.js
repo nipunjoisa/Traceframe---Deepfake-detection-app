@@ -33,7 +33,10 @@ function unavailable(key, name, domain, technique) { return result(name, domain,
 export async function remoteAdapter(key, name, domain, technique, file) {
   const url = String(env[key] || '').trim(); if (!url) return unavailable(key, name, domain, technique);
   try {
-    const data = (await axios.post(url, (await fs.readFile(file)), { headers: { 'Content-Type': 'application/octet-stream' }, timeout: 180000 })).data;
+    // Stream the upload instead of buffering it, so concurrent engines do not each hold a copy in memory.
+    const { size } = await fs.stat(file);
+    const headers = { 'Content-Type': 'application/octet-stream', 'Content-Length': size };
+    const data = (await axios.post(url, createReadStream(file), { headers, timeout: 180000, maxBodyLength: Infinity })).data;
     const calibrated = Boolean(data.calibrated), outcome = calibrated && ['DETECTED', 'NOT DETECTED', 'INCONCLUSIVE'].includes(data.outcome) ? data.outcome : 'INCONCLUSIVE';
     return result(name, domain, technique, { response: data, outcome, finding: String(data.finding || 'Model adapter returned a result.').slice(0, 400), raw_score: data.raw_score ?? data.score ?? null, evidence: data.evidence || [], engine_version: String(data.model_version || 'external'), calibration_status: calibrated ? 'CALIBRATED' : 'NOT_CALIBRATED', calibrated_confidence: calibrated ? data.calibrated_confidence : null });
   } catch (error) { return result(name, domain, technique, { execution_status: 'FAILED', finding: `Adapter failed: ${String(error.message).slice(0, 180)}` }); }

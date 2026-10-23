@@ -11,13 +11,16 @@ import { analyze, allowed, sha256File } from './analyzer.js';
 import { buildReport } from './normalize.js';
 import { renderPdf } from './report.js';
 import { ENGINE_REGISTRY } from './registry.js';
+import { recoverInterruptedJobs } from './recovery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const uploadDir = path.join(root, 'uploads');
 await fs.mkdir(uploadDir, { recursive: true });
 
-const maxBytes = Number(process.env.MAX_UPLOAD_MB || 100) * 1024 * 1024;
+const maxUploadMb = Number(process.env.MAX_UPLOAD_MB || 100);
+// busboy ignores non-integer limits, so round down to whole bytes.
+const maxBytes = Math.floor(maxUploadMb * 1024 * 1024);
 const storage = multer.diskStorage({
   destination: uploadDir,
   filename: (_, file, cb) => {
@@ -36,6 +39,7 @@ app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json());
 
 app.get('/health', (_, res) => res.json({ status: 'ok', version: '2.0.0', stack: 'MERN' }));
+app.get('/api/v1/limits', (_, res) => res.json({ max_upload_mb: maxUploadMb }));
 
 app.get('/api/v1/engines', (_, res) => {
   const engines = Object.values(ENGINE_REGISTRY).map((entry) => ({
@@ -133,9 +137,14 @@ app.get('/api/v1/analyses/:id/report.pdf', async (req, res) => {
 
 app.use((error, _, res, __) => {
   const tooLarge = error.code === 'LIMIT_FILE_SIZE';
-  res.status(tooLarge ? 413 : 500).json({ detail: tooLarge ? 'Upload exceeds configured size limit' : error.message });
+  const detail = tooLarge
+    ? `File is too large: the upload limit is ${maxUploadMb} MB (MAX_UPLOAD_MB).`
+    : error.message;
+  res.status(tooLarge ? 413 : 500).json({ detail });
 });
 
 const port = Number(process.env.PORT || 8000);
 await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/traceframe');
+const recovered = await recoverInterruptedJobs(Analysis);
+if (recovered) console.log(`Marked ${recovered} interrupted job(s) as FAILED`);
 app.listen(port, () => console.log(`TraceFrame MERN API listening on http://localhost:${port}`));

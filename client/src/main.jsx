@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
@@ -10,10 +10,22 @@ function App() {
   const [status, setStatus] = useState('');
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [maxUploadMb, setMaxUploadMb] = useState(100);
+
+  useEffect(() => {
+    fetch('/api/v1/limits')
+      .then((r) => r.json())
+      .then((limits) => setMaxUploadMb(limits.max_upload_mb))
+      .catch(() => {});
+  }, []);
 
   async function submit(e) {
     e.preventDefault();
     if (!file) return;
+    if (file.size > maxUploadMb * 1024 * 1024) {
+      setStatus(`Error: File is too large: the upload limit is ${maxUploadMb} MB.`);
+      return;
+    }
     setBusy(true);
     setData(null);
     setStatus('Uploading…');
@@ -64,7 +76,7 @@ function App() {
               ) : (
                 <>
                   <strong>Choose a video or drop one here</strong>
-                  <span>MP4, MOV, MKV, WEBM, AVI · Up to 100 MB</span>
+                  <span>MP4, MOV, MKV, WEBM, AVI · Up to {maxUploadMb} MB</span>
                 </>
               )}
               <input type="file" accept="video/*,.mkv" onChange={(e) => setFile(e.target.files?.[0])} required />
@@ -168,6 +180,11 @@ function Results({ data }) {
       <div className="panel">
         <h3>External context</h3>
         <p>Search status: {context.status}</p>
+        {context.errors.map((e) => (
+          <p key={e}>
+            <small>{e}</small>
+          </p>
+        ))}
         {context.articles.map((a) => (
           <p key={a.url}>
             <a href={a.url} target="_blank" rel="noreferrer">{a.title || a.url}</a> <small>{a.source}</small>
