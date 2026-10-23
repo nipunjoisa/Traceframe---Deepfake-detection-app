@@ -272,46 +272,60 @@ export function groupFindings(findings) {
 }
 
 // Section 10.4: qualitative summary from a fixed vocabulary only. No
-// percentages, no REAL/FAKE. Only accepted outcomes count as signals.
+// percentages, no REAL/FAKE. "No signals detected" is only allowed when most
+// applicable engines actually ran and returned NOT_DETECTED.
 export const SUMMARY_LINES = {
   MULTIPLE: 'Multiple independent signals detected',
   ONE_DOMAIN: 'Signals detected in one domain; others inconclusive',
   NONE: 'No signals detected within validated ranges',
   UNFAMILIAR: 'Content flagged as unfamiliar to validated engines',
+  INSUFFICIENT: 'Insufficient engine coverage to assess',
 };
 
 export function buildSummary(findings, openSet) {
   const detected = findings.filter((f) => f.outcome === 'DETECTED');
-  const detectedDomains = new Set(detected.map((f) => f.domain));
+  const detectedDomains = [...new Set(detected.map((f) => f.domain))];
   const counts = {
     detected: detected.length,
     not_detected: findings.filter((f) => f.outcome === 'NOT_DETECTED').length,
     inconclusive: findings.filter((f) => f.outcome === 'INCONCLUSIVE').length,
     total: findings.length,
   };
+  const insufficient = counts.total === 0 || counts.inconclusive * 2 > counts.total;
 
   let line;
-  if (detectedDomains.size >= 2) line = SUMMARY_LINES.MULTIPLE;
+  if (insufficient) line = SUMMARY_LINES.INSUFFICIENT;
+  else if (detectedDomains.length >= 2) line = SUMMARY_LINES.MULTIPLE;
   else if (detected.length >= 1) line = SUMMARY_LINES.ONE_DOMAIN;
   else if (openSet?.outcome === 'DETECTED') line = SUMMARY_LINES.UNFAMILIAR;
-  else line = SUMMARY_LINES.NONE;
+  else if (counts.not_detected * 2 > counts.total) line = SUMMARY_LINES.NONE;
+  else line = SUMMARY_LINES.INSUFFICIENT;
 
-  const mostlyInconclusive = counts.total === 0 || counts.inconclusive * 2 > counts.total;
   const notes = [];
-  if (mostlyInconclusive) {
-    notes.push(
-      `Limited coverage: ${counts.inconclusive} of ${counts.total} engines were inconclusive ` +
-        '(not configured, unavailable, failed or uncalibrated), so this summary rests on very little ' +
-        'evidence. It is not an indication of authenticity.',
-    );
+  const coverage =
+    `${counts.inconclusive} of ${counts.total} applicable engines were inconclusive ` +
+    '(not configured, unavailable, failed, timed out, out of range or low-confidence).';
+  if (insufficient) {
+    notes.push(`Limited coverage: ${coverage} This is not an indication of authenticity.`);
+    if (detected.length) {
+      notes.push(
+        `${detected.length} engine(s) nevertheless reported DETECTED (${detectedDomains.join(', ')}); ` +
+          'see the itemized findings.',
+      );
+    }
   } else {
-    notes.push(`${counts.inconclusive} of ${counts.total} engines were inconclusive.`);
+    notes.push(coverage);
+  }
+  const reported = findings.filter((f) => f.outcome !== 'INCONCLUSIVE');
+  const uncalibrated = reported.filter((f) => f.calibration !== 'CALIBRATED').length;
+  if (uncalibrated) {
+    notes.push(`${uncalibrated} of ${reported.length} reported outcome(s) come from uncalibrated engines.`);
   }
   if (openSet?.status === 'UNFAMILIAR' && openSet.calibration !== 'CALIBRATED') {
     notes.push('Open-set status is UNFAMILIAR, based on an unvalidated threshold.');
   }
 
-  return { line, coverage_note: notes.join(' '), mostly_inconclusive: mostlyInconclusive, counts };
+  return { line, coverage_note: notes.join(' '), mostly_inconclusive: insufficient, counts };
 }
 
 // Section 12.2 AdjudicationResult. No adjudication model exists, so the
