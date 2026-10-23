@@ -40,7 +40,9 @@ app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json());
 
 app.get('/health', (_, res) => res.json({ status: 'ok', version: '2.0.0', stack: 'MERN' }));
-app.get('/api/v1/limits', (_, res) => res.json({ max_upload_mb: maxUploadMb }));
+app.get('/api/v1/limits', (_, res) =>
+  res.json({ max_upload_mb: maxUploadMb, audio_max_seconds: Number(process.env.AUDIO_MAX_SECONDS || 120) }),
+);
 
 // Engine status from real health checks of each configured service.
 app.get('/api/v1/engines', async (_, res) => {

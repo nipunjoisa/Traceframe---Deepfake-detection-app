@@ -17,18 +17,25 @@ export function Hero({ engines, limits }) {
     <header className="hero container">
       <span className="eyebrow">Synthetic media forensics · Layer 2</span>
       <h1>
-        Every engine, <span className="grad">its own verdict.</span>
+        Every engine, <span className="grad">its own finding.</span>
         <br />
         Never a fused score.
       </h1>
       <p className="lead">
         TraceFrame sends a video to independent detectors and shows what each one checked, what it found and how
-        sure it is, including when it could not tell.
+        sure it is, including when it could not tell.{' '}
+        {engines
+          ? `${live} ${live === 1 ? 'engine is' : 'engines are'} live right now; unfinished modules are tagged Planned.`
+          : 'Unfinished modules are tagged Planned.'}
       </p>
       <div className="stats">
         <div className="stat">
           <b>{engines ? `${live} of ${total}` : '…'}</b>
           <span>engines live now (health-checked)</span>
+        </div>
+        <div className="stat">
+          <b>Raw</b>
+          <span>every score shown uncalibrated, as the model output it</span>
         </div>
         <div className="stat">
           <b>{limits ? `${limits.max_upload_mb} MB` : '…'}</b>

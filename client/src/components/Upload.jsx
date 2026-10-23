@@ -56,6 +56,9 @@ export function UploadPanel({ limits, busy, onAnalyze, onRecordedSample, hasReco
           <>
             <strong>Drop a video here, or click to choose</strong>
             <small>MP4, MOV, MKV, WEBM, AVI · up to {maxMb} MB</small>
+            {limits?.audio_max_seconds && (
+              <small>Audio engines analyse the first {limits.audio_max_seconds} s of longer videos.</small>
+            )}
           </>
         )}
         <input type="file" accept={ACCEPT} onChange={(e) => choose(e.target.files?.[0])} />
