@@ -1,7 +1,190 @@
-import React, { useState } from 'react'; import { createRoot } from 'react-dom/client'; import './style.css';
+import React, { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import './style.css';
+
 const h = (v) => String(v ?? '');
-function App() { const [file, setFile] = useState(null), [query, setQuery] = useState(''), [status, setStatus] = useState(''), [data, setData] = useState(null), [busy, setBusy] = useState(false);
-  async function submit(e) { e.preventDefault(); if (!file) return; setBusy(true); setData(null); setStatus('Uploading…'); try { const body = new FormData(); body.append('file', file); body.append('query', query); const response = await fetch('/api/v1/analyses', { method: 'POST', body }); const job = await response.json(); if (!response.ok) throw Error(job.detail || 'Upload failed'); for (let i=0;i<180;i++) { await new Promise(r=>setTimeout(r,1000)); const state = await (await fetch(`/api/v1/analyses/${job.id}`)).json(); setStatus(`Job ${job.id.slice(0,8)} · ${state.status}`); if (state.status === 'FAILED') throw Error(state.error || 'Analysis failed'); if (state.status === 'COMPLETED') { setData({ ...(await (await fetch(`/api/v1/analyses/${job.id}/results`)).json()), analysisId: job.id }); setStatus('Analysis complete'); break; } } } catch (e) { setStatus(`Error: ${e.message}`); } finally { setBusy(false); } }
-  return <><header><div className="brand">◈ Trace<span>Frame</span></div><div className="sub">Deepfake Detection V2 · Layer 2</div></header><main><span className="pill">FORENSIC RESEARCH PROTOTYPE · MERN</span><h1>Analyze media.<br/>Inspect the evidence.</h1><p>A transparent forensic workspace. Independent engines, traceable metadata, provenance checks and external context — never a fabricated overall authenticity score.</p><section className="panel"><h2>Start a video analysis</h2><form onSubmit={submit}><label className="drop">{file ? <strong>{file.name}</strong> : <><strong>Choose a video or drop one here</strong><span>MP4, MOV, MKV, WEBM, AVI · Up to 100 MB</span></>}<input type="file" accept="video/*,.mkv" onChange={e=>setFile(e.target.files?.[0])} required/></label><label className="field">External news / fact-check search (optional)<input value={query} maxLength="250" onChange={e=>setQuery(e.target.value)} placeholder="Example: flood in Bengaluru October 2026"/></label><button disabled={busy}>{busy ? 'Analyzing…' : 'Analyze video →'}</button></form>{status && <div className="status">{status}</div>}</section>{data && <Results data={data}/>}</main><footer>Academic project prototype · Results are not legal or scientific proof of authenticity · No fused verdict</footer></> }
-function Results({data}) { const id = data.analysisId; return <section><h2>Forensic results</h2><div className="panel"><h3>Media characterization</h3><div className="grid">{[['Duration',`${data.metadata.duration_seconds} s`],['Resolution',`${data.metadata.width} × ${data.metadata.height}`],['Frame rate',`${data.metadata.fps} fps`],['Video codec',data.metadata.video_codec],['Audio',data.metadata.has_audio?'Present':'Absent']].map(([k,v])=><div className="card" key={k}><small>{k}</small><strong>{h(v)}</strong></div>)}</div><p className="mono">SHA-256: {data.file_sha256}</p></div><div className="grid">{data.engines.map(e=><article className="card" key={e.engine_id}><div className="line"><h3>{e.engine_id}</h3><b className="flag">{e.execution_status === 'COMPLETED' ? e.outcome : e.execution_status}</b></div><small>{e.domain} / {e.technique}</small><p>{e.finding}</p><small>Version: {e.engine_version} · Calibration: {e.calibration_status}</small>{e.evidence?.length > 0 && <ul>{e.evidence.map((v,i)=><li key={i}>{JSON.stringify(v)}</li>)}</ul>}</article>)}</div><div className="panel"><h3>External context</h3><p>Search status: {data.context.status} · Claim adjudication: {data.context.adjudication || 'NOT ASSESSED'}</p>{data.context.articles?.map(a=><p key={a.url}><a href={a.url} target="_blank">{a.title || a.url}</a> <small>{a.source}</small></p>)}</div><div className="panel"><a href={`/api/v1/analyses/${id}/report.pdf`}>↓ Download PDF</a> <a href={`/api/v1/analyses/${id}/report.json`}>↓ Download JSON</a></div></section> }
-createRoot(document.getElementById('root')).render(<App/>);
+
+function App() {
+  const [file, setFile] = useState(null);
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('');
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    if (!file) return;
+    setBusy(true);
+    setData(null);
+    setStatus('Uploading…');
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      body.append('query', query);
+      const response = await fetch('/api/v1/analyses', { method: 'POST', body });
+      const job = await response.json();
+      if (!response.ok) throw Error(job.detail || 'Upload failed');
+      for (let i = 0; i < 180; i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const state = await (await fetch(`/api/v1/analyses/${job.id}`)).json();
+        setStatus(`Job ${job.id.slice(0, 8)} · ${state.status}`);
+        if (state.status === 'FAILED') throw Error(state.error || 'Analysis failed');
+        if (state.status === 'COMPLETED') {
+          setData(await (await fetch(`/api/v1/analyses/${job.id}/results`)).json());
+          setStatus('Analysis complete');
+          break;
+        }
+      }
+    } catch (e) {
+      setStatus(`Error: ${e.message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <header>
+        <div className="brand">◈ Trace<span>Frame</span></div>
+        <div className="sub">Deepfake Detection V2 · Layer 2</div>
+      </header>
+      <main>
+        <span className="pill">FORENSIC RESEARCH PROTOTYPE · MERN</span>
+        <h1>Analyze media.<br />Inspect the evidence.</h1>
+        <p>
+          A transparent forensic workspace. Independent engines, traceable metadata, provenance checks and
+          external context — never a fabricated overall authenticity score.
+        </p>
+        <section className="panel">
+          <h2>Start a video analysis</h2>
+          <form onSubmit={submit}>
+            <label className="drop">
+              {file ? (
+                <strong>{file.name}</strong>
+              ) : (
+                <>
+                  <strong>Choose a video or drop one here</strong>
+                  <span>MP4, MOV, MKV, WEBM, AVI · Up to 100 MB</span>
+                </>
+              )}
+              <input type="file" accept="video/*,.mkv" onChange={(e) => setFile(e.target.files?.[0])} required />
+            </label>
+            <label className="field">
+              External news / fact-check search (optional)
+              <input
+                value={query}
+                maxLength="250"
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Example: flood in Bengaluru October 2026"
+              />
+            </label>
+            <button disabled={busy}>{busy ? 'Analyzing…' : 'Analyze video →'}</button>
+          </form>
+          {status && <div className="status">{status}</div>}
+        </section>
+        {data && <Results data={data} />}
+      </main>
+      <footer>Academic project prototype · Results are not legal or scientific proof of authenticity · No fused verdict</footer>
+    </>
+  );
+}
+
+function FindingCard({ finding }) {
+  return (
+    <article className="card">
+      <div className="line">
+        <h3>{finding.label}</h3>
+        <b className="flag">{finding.outcome}</b>
+      </div>
+      <small className="mono">{finding.engine_id} · v{finding.provenance.engine_version}</small>
+      {finding.placeholder && <span className="tag">PLACEHOLDER</span>}
+      <p>{finding.notes}</p>
+      <small>
+        Confidence: {finding.confidence === null ? 'none' : finding.confidence.toFixed(2)} · Calibration:{' '}
+        {finding.calibration} · {finding.applicability}
+      </small>
+    </article>
+  );
+}
+
+function Results({ data }) {
+  const id = data.analysis_id;
+  const { context, audit } = data;
+  const meta = audit.metadata;
+  return (
+    <section>
+      <h2>Forensic results</h2>
+      <div className="grid">
+        {data.findings.map((f) => (
+          <FindingCard key={f.engine_id} finding={f} />
+        ))}
+      </div>
+      {data.skipped.length > 0 && (
+        <div className="panel">
+          <h3>Skipped (structurally inapplicable)</h3>
+          {data.skipped.map((s) => (
+            <p key={s.engine_id}>
+              <span className="mono">{s.engine_id}</span> — {s.reason}
+            </p>
+          ))}
+        </div>
+      )}
+      <div className="panel">
+        <h3>External context</h3>
+        <p>Search status: {context.status}</p>
+        {context.articles.map((a) => (
+          <p key={a.url}>
+            <a href={a.url} target="_blank" rel="noreferrer">{a.title || a.url}</a> <small>{a.source}</small>
+          </p>
+        ))}
+        <p>
+          Adjudication: <b>{context.adjudication.verdict}</b> <span className="tag">PLACEHOLDER</span>
+          <br />
+          <small>{context.adjudication.notes}</small>
+        </p>
+      </div>
+      <div className="panel">
+        <h3>Media diagnostics (informational, not evidence)</h3>
+        {data.diagnostics.map((d) => (
+          <p key={d.id}>
+            <b>{d.title}</b> {d.placeholder && <span className="tag">PLACEHOLDER</span>}
+            <br />
+            <small>{d.notes}</small>
+          </p>
+        ))}
+      </div>
+      <div className="panel">
+        <h3>Audit (not a forensic signal)</h3>
+        <div className="grid">
+          {[
+            ['Duration', `${meta.duration_seconds} s`],
+            ['Resolution', `${meta.width} × ${meta.height}`],
+            ['Frame rate', `${meta.fps} fps`],
+            ['Video codec', meta.video_codec],
+            ['Audio', meta.has_audio ? `Present (${meta.audio_codec})` : 'Absent'],
+          ].map(([k, v]) => (
+            <div className="card" key={k}>
+              <small>{k}</small>
+              <strong>{h(v)}</strong>
+            </div>
+          ))}
+        </div>
+        <p className="mono">SHA-256: {audit.file_sha256} · computed at {audit.hash_stage}</p>
+        <small>{audit.notes}</small>
+      </div>
+      <div className="panel note">
+        <b>Note:</b> {data.standing_note}
+        <br />
+        <small>{data.disclaimer}</small>
+      </div>
+      <div className="panel">
+        <a href={`/api/v1/analyses/${id}/report.pdf`}>↓ Download PDF</a>{' '}
+        <a href={`/api/v1/analyses/${id}/report.json`}>↓ Download JSON</a>
+      </div>
+    </section>
+  );
+}
+
+export { Results };
+
+if (typeof document !== 'undefined') createRoot(document.getElementById('root')).render(<App />);

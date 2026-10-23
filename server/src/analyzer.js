@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -29,12 +30,12 @@ function videoDiagnostics(meta) {
 
 function unavailable(key, name, domain, technique) { return result(name, domain, technique, { execution_status: 'UNAVAILABLE', finding: 'No local model inference service configured.', limitations: [`Set ${key} to a trusted model adapter HTTP endpoint. No deepfake verdict is inferred.`] }); }
 
-async function remoteAdapter(key, name, domain, technique, file) {
+export async function remoteAdapter(key, name, domain, technique, file) {
   const url = String(env[key] || '').trim(); if (!url) return unavailable(key, name, domain, technique);
   try {
     const data = (await axios.post(url, (await fs.readFile(file)), { headers: { 'Content-Type': 'application/octet-stream' }, timeout: 180000 })).data;
     const calibrated = Boolean(data.calibrated), outcome = calibrated && ['DETECTED', 'NOT DETECTED', 'INCONCLUSIVE'].includes(data.outcome) ? data.outcome : 'INCONCLUSIVE';
-    return result(name, domain, technique, { outcome, finding: String(data.finding || 'Model adapter returned a result.').slice(0, 400), raw_score: data.raw_score ?? data.score ?? null, evidence: data.evidence || [], engine_version: String(data.model_version || 'external'), calibration_status: calibrated ? 'CALIBRATED' : 'NOT_CALIBRATED', calibrated_confidence: calibrated ? data.calibrated_confidence : null });
+    return result(name, domain, technique, { response: data, outcome, finding: String(data.finding || 'Model adapter returned a result.').slice(0, 400), raw_score: data.raw_score ?? data.score ?? null, evidence: data.evidence || [], engine_version: String(data.model_version || 'external'), calibration_status: calibrated ? 'CALIBRATED' : 'NOT_CALIBRATED', calibrated_confidence: calibrated ? data.calibrated_confidence : null });
   } catch (error) { return result(name, domain, technique, { execution_status: 'FAILED', finding: `Adapter failed: ${String(error.message).slice(0, 180)}` }); }
 }
 
@@ -46,11 +47,21 @@ async function contextualSearch(query) {
   return { status: articles.length || checks.length ? 'RETRIEVED' : 'NO_RESULTS', query, articles, claim_checks: checks, errors, adjudication: 'NOT_ASSESSED' };
 }
 
-export async function analyze(file, query = '') {
-  const metadata = await probe(file), hash = crypto.createHash('sha256').update(await fs.readFile(file)).digest('hex');
+// Streams the file through SHA-256 so large uploads are not held in memory.
+export async function sha256File(file) {
+  const hash = crypto.createHash('sha256');
+  for await (const chunk of createReadStream(file)) hash.update(chunk);
+  return hash.digest('hex');
+}
+
+// `ingestion` carries the hash computed at upload time, before any processing.
+export async function analyze(file, query = '', ingestion = {}) {
+  const hash = ingestion.sha256 ?? await sha256File(file);
+  const hashStage = ingestion.sha256 ? 'INGESTION' : 'BEFORE_PROBE';
+  const metadata = await probe(file);
   const engines = [videoDiagnostics(metadata), await audioDiagnostics(file, metadata), result('c2pa', 'provenance', 'signed_credentials', { execution_status: 'UNAVAILABLE', finding: 'Optional C2PA verification is not installed in this Node worker.', limitations: ['No manifest is not evidence of manipulation.'] }), await remoteAdapter('LAYER1_API_URL', 'layer1_clip', 'visual', 'unified_synthetic_detection', file), await remoteAdapter('DEEPFAKEBENCH_API_URL', 'deepfakebench', 'face', 'face_manipulation', file)];
   for (const [key, name, domain, tech] of [['AASIST_API_URL', 'aasist', 'audio', 'synthetic_speech'], ['WHISPER_API_URL', 'whisper', 'transcription', 'speech_transcription'], ['SYNCNET_API_URL', 'syncnet', 'cross_modal', 'av_synchrony']]) engines.push(metadata.has_audio ? await remoteAdapter(key, name, domain, tech, file) : result(name, domain, tech, { execution_status: 'SKIPPED', finding: 'No audio stream' }));
-  return { schema_version: '2.0', analyzed_at: new Date().toISOString(), file_sha256: hash, metadata, engines, context: await contextualSearch(query), overall_verdict: null, disclaimer: 'No fused verdict. NOT DETECTED does not prove authentic. Unavailable engines have not run.' };
+  return { schema_version: '2.0', analyzed_at: new Date().toISOString(), file_sha256: hash, hash_stage: hashStage, hashed_at: ingestion.hashedAt ?? null, metadata, engines, context: await contextualSearch(query), overall_verdict: null, disclaimer: 'No fused verdict. NOT DETECTED does not prove authentic. Unavailable engines have not run.' };
 }
 
 export { allowed };

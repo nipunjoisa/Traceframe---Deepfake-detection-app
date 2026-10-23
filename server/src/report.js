@@ -1,0 +1,55 @@
+// Renders a normalized report (see normalize.js) as a PDF.
+import PDFDocument from 'pdfkit';
+
+function confidenceText(finding) {
+  return finding.confidence === null ? 'none' : finding.confidence.toFixed(2);
+}
+
+function findingLine(finding) {
+  return (
+    `${finding.engine_id} (v${finding.provenance.engine_version}) — ${finding.outcome}` +
+    ` · confidence: ${confidenceText(finding)} · calibration: ${finding.calibration}`
+  );
+}
+
+export function renderPdf(report, stream) {
+  const pdf = new PDFDocument({ margin: 36 });
+  pdf.pipe(stream);
+
+  pdf.fontSize(18).text('SYNTHETIC MEDIA FORENSICS — ITEMIZED REPORT').moveDown();
+  pdf.fontSize(9).text(`Analysis: ${report.analysis_id}`).text(`Date: ${report.analyzed_at}`).moveDown();
+
+  pdf.fontSize(13).text('Engine findings');
+  for (const finding of report.findings) {
+    pdf.moveDown(0.4).fontSize(10).text(findingLine(finding));
+    pdf.fontSize(9).text(`${finding.domain} / ${finding.technique} — ${finding.notes}`);
+  }
+
+  if (report.skipped.length) {
+    pdf.moveDown().fontSize(13).text('Skipped (structurally inapplicable)');
+    pdf.fontSize(9);
+    for (const item of report.skipped) pdf.text(`${item.engine_id} — ${item.reason}`);
+  }
+
+  const { context } = report;
+  pdf.moveDown().fontSize(13).text('External context');
+  pdf.fontSize(9).text(`Search status: ${context.status}`);
+  for (const article of context.articles) pdf.text(`• ${article.title || article.url} (${article.source})`);
+  pdf.text(`Adjudication: ${context.adjudication.verdict} — method ${context.adjudication.method}`);
+  pdf.text(context.adjudication.notes);
+
+  pdf.moveDown().fontSize(13).text('Media diagnostics (informational, not evidence)');
+  pdf.fontSize(9);
+  for (const item of report.diagnostics) pdf.text(`${item.title} [${item.status}] — ${item.notes}`);
+
+  pdf.moveDown().fontSize(13).text('Audit (not a forensic signal)');
+  pdf.fontSize(9).text(`SHA-256: ${report.audit.file_sha256} (computed at ${report.audit.hash_stage})`);
+  for (const [key, value] of Object.entries(report.audit.metadata)) {
+    if (key !== 'metadata_tags') pdf.text(`${key}: ${value}`);
+  }
+  pdf.text(report.audit.notes);
+
+  pdf.moveDown().fontSize(10).text(`NOTE: ${report.standing_note}`);
+  pdf.fontSize(9).text(report.disclaimer);
+  pdf.end();
+}
