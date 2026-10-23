@@ -121,6 +121,15 @@ function Results({ data }) {
   return (
     <section>
       <h2>Forensic results</h2>
+      <div className="panel summary">
+        <small>SUMMARY (qualitative, no fused score)</small>
+        <h3>{data.summary.line}</h3>
+        <p>{data.summary.coverage_note}</p>
+        <small>
+          Detected: {data.summary.counts.detected} · Not detected: {data.summary.counts.not_detected} ·
+          Inconclusive: {data.summary.counts.inconclusive} of {data.summary.counts.total} engines
+        </small>
+      </div>
       <div className="panel">
         <div className="line">
           <h3>{data.open_set.label}</h3>
@@ -131,11 +140,21 @@ function Results({ data }) {
           Outcome: {data.open_set.outcome} · Calibration: {data.open_set.calibration}
         </small>
       </div>
-      <div className="grid">
-        {data.findings.map((f) => (
-          <FindingCard key={f.engine_id} finding={f} />
-        ))}
-      </div>
+      {data.groups.map((group) => (
+        <div className="panel" key={group.domain}>
+          <h3>{group.title.toUpperCase()}</h3>
+          {group.techniques.map((t) => (
+            <div key={t.technique}>
+              <small className="technique">{t.technique}</small>
+              <div className="grid">
+                {t.findings.map((f) => (
+                  <FindingCard key={f.engine_id} finding={f} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
       {data.skipped.length > 0 && (
         <div className="panel">
           <h3>Skipped (structurally inapplicable)</h3>

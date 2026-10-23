@@ -54,14 +54,74 @@ export async function sha256File(file) {
   return hash.digest('hex');
 }
 
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms} ms`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+// Runs every engine task concurrently with a per-engine timeout. A task that
+// throws or times out becomes a FAILED result; it never fails the whole job.
+export async function runEngines(tasks, timeoutMs = Number(env.ENGINE_TIMEOUT_MS || 120000)) {
+  const settled = await Promise.allSettled(
+    tasks.map((task) => withTimeout(Promise.resolve().then(task.run), timeoutMs, task.name)),
+  );
+  return settled.map((outcome, i) => {
+    if (outcome.status === 'fulfilled') return outcome.value;
+    const { name, domain, technique } = tasks[i];
+    const reason = String(outcome.reason?.message ?? outcome.reason).slice(0, 180);
+    return result(name, domain, technique, { execution_status: 'FAILED', finding: `Engine failed: ${reason}` });
+  });
+}
+
 // `ingestion` carries the hash computed at upload time, before any processing.
 export async function analyze(file, query = '', ingestion = {}) {
   const hash = ingestion.sha256 ?? await sha256File(file);
   const hashStage = ingestion.sha256 ? 'INGESTION' : 'BEFORE_PROBE';
   const metadata = await probe(file);
-  const engines = [videoDiagnostics(metadata), await audioDiagnostics(file, metadata), result('c2pa', 'provenance', 'signed_credentials', { execution_status: 'UNAVAILABLE', finding: 'Optional C2PA verification is not installed in this Node worker.', limitations: ['No manifest is not evidence of manipulation.'] }), await remoteAdapter('LAYER1_API_URL', 'layer1_clip', 'visual', 'unified_synthetic_detection', file), await remoteAdapter('DEEPFAKEBENCH_API_URL', 'deepfakebench', 'face', 'face_manipulation', file)];
-  for (const [key, name, domain, tech] of [['AASIST_API_URL', 'aasist', 'audio', 'synthetic_speech'], ['WHISPER_API_URL', 'whisper', 'transcription', 'speech_transcription'], ['SYNCNET_API_URL', 'syncnet', 'cross_modal', 'av_synchrony']]) engines.push(metadata.has_audio ? await remoteAdapter(key, name, domain, tech, file) : result(name, domain, tech, { execution_status: 'SKIPPED', finding: 'No audio stream' }));
-  return { schema_version: '2.0', analyzed_at: new Date().toISOString(), file_sha256: hash, hash_stage: hashStage, hashed_at: ingestion.hashedAt ?? null, metadata, engines, context: await contextualSearch(query), overall_verdict: null, disclaimer: 'No fused verdict. NOT DETECTED does not prove authentic. Unavailable engines have not run.' };
+
+  const c2paPlaceholder = () => result('c2pa', 'provenance', 'signed_credentials', {
+    execution_status: 'UNAVAILABLE',
+    finding: 'Optional C2PA verification is not installed in this Node worker.',
+    limitations: ['No manifest is not evidence of manipulation.'],
+  });
+  const audioEngine = (key, name, domain, technique) => ({
+    name, domain, technique,
+    run: () => metadata.has_audio
+      ? remoteAdapter(key, name, domain, technique, file)
+      : result(name, domain, technique, { execution_status: 'SKIPPED', finding: 'No audio stream' }),
+  });
+
+  const tasks = [
+    { name: 'video_diagnostics', domain: 'media', technique: 'quality_integrity', run: () => videoDiagnostics(metadata) },
+    { name: 'audio_diagnostics', domain: 'audio', technique: 'signal_quality', run: () => audioDiagnostics(file, metadata) },
+    { name: 'c2pa', domain: 'provenance', technique: 'signed_credentials', run: c2paPlaceholder },
+    {
+      name: 'layer1_clip', domain: 'visual', technique: 'unified_synthetic_detection',
+      run: () => remoteAdapter('LAYER1_API_URL', 'layer1_clip', 'visual', 'unified_synthetic_detection', file),
+    },
+    {
+      name: 'deepfakebench', domain: 'face', technique: 'face_manipulation',
+      run: () => remoteAdapter('DEEPFAKEBENCH_API_URL', 'deepfakebench', 'face', 'face_manipulation', file),
+    },
+    audioEngine('AASIST_API_URL', 'aasist', 'audio', 'synthetic_speech'),
+    audioEngine('WHISPER_API_URL', 'whisper', 'transcription', 'speech_transcription'),
+    audioEngine('SYNCNET_API_URL', 'syncnet', 'cross_modal', 'av_synchrony'),
+  ];
+
+  const [engines, context] = await Promise.all([runEngines(tasks), contextualSearch(query)]);
+  return {
+    schema_version: '2.0',
+    analyzed_at: new Date().toISOString(),
+    file_sha256: hash,
+    hash_stage: hashStage,
+    hashed_at: ingestion.hashedAt ?? null,
+    metadata,
+    engines,
+    context,
+  };
 }
 
 export { allowed };

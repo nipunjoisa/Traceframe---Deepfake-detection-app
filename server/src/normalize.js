@@ -232,6 +232,76 @@ function normalizeDiagnostic(raw) {
   };
 }
 
+// Section 10.1: itemized by domain, then technique, then engine.
+const DOMAIN_TITLES = {
+  Face: 'Face forensics',
+  FullScene: 'Full-scene AI video',
+  Audio: 'Audio forensics',
+  AV: 'Cross-modal (audio-visual)',
+  Provenance: 'Provenance',
+  Identity: 'Identity',
+  Speech: 'Speech',
+  Context: 'Context',
+};
+const TECHNIQUE_ORDER = ['Spatial', 'Temporal', 'Frequency', 'Semantic'];
+
+export function groupFindings(findings) {
+  const groups = [];
+  for (const domain of Object.keys(DOMAIN_TITLES)) {
+    const inDomain = findings.filter((f) => f.domain === domain);
+    if (!inDomain.length) continue;
+    const techniques = TECHNIQUE_ORDER.map((technique) => ({
+      technique,
+      findings: inDomain.filter((f) => f.technique === technique),
+    })).filter((t) => t.findings.length);
+    groups.push({ domain, title: DOMAIN_TITLES[domain], techniques });
+  }
+  return groups;
+}
+
+// Section 10.4: qualitative summary from a fixed vocabulary only. No
+// percentages, no REAL/FAKE. Only accepted outcomes count as signals.
+export const SUMMARY_LINES = {
+  MULTIPLE: 'Multiple independent signals detected',
+  ONE_DOMAIN: 'Signals detected in one domain; others inconclusive',
+  NONE: 'No signals detected within validated ranges',
+  UNFAMILIAR: 'Content flagged as unfamiliar to validated engines',
+};
+
+export function buildSummary(findings, openSet) {
+  const detected = findings.filter((f) => f.outcome === 'DETECTED');
+  const detectedDomains = new Set(detected.map((f) => f.domain));
+  const counts = {
+    detected: detected.length,
+    not_detected: findings.filter((f) => f.outcome === 'NOT_DETECTED').length,
+    inconclusive: findings.filter((f) => f.outcome === 'INCONCLUSIVE').length,
+    total: findings.length,
+  };
+
+  let line;
+  if (detectedDomains.size >= 2) line = SUMMARY_LINES.MULTIPLE;
+  else if (detected.length >= 1) line = SUMMARY_LINES.ONE_DOMAIN;
+  else if (openSet?.outcome === 'DETECTED') line = SUMMARY_LINES.UNFAMILIAR;
+  else line = SUMMARY_LINES.NONE;
+
+  const mostlyInconclusive = counts.total === 0 || counts.inconclusive * 2 > counts.total;
+  const notes = [];
+  if (mostlyInconclusive) {
+    notes.push(
+      `Limited coverage: ${counts.inconclusive} of ${counts.total} engines were inconclusive ` +
+        '(not configured, unavailable, failed or uncalibrated), so this summary rests on very little ' +
+        'evidence. It is not an indication of authenticity.',
+    );
+  } else {
+    notes.push(`${counts.inconclusive} of ${counts.total} engines were inconclusive.`);
+  }
+  if (openSet?.status === 'UNFAMILIAR' && openSet.outcome !== 'DETECTED') {
+    notes.push('Open-set status is UNFAMILIAR but uncalibrated, so it is indicative only.');
+  }
+
+  return { line, coverage_note: notes.join(' '), mostly_inconclusive: mostlyInconclusive, counts };
+}
+
 // Section 12.2 AdjudicationResult. No adjudication model exists, so the
 // verdict is always UNVERIFIABLE and the heuristic is labelled a placeholder.
 const MIN_INDEPENDENT_SOURCES = 3;
@@ -298,13 +368,16 @@ export function buildReport(stored, { analysisId = null } = {}) {
   }
 
   const layer1 = findings.find((f) => f.engine_id === ENGINE_REGISTRY.layer1_clip.engine_id);
+  const openSet = buildOpenSet(layer1);
 
   return {
     schema_version: '3.0',
     analysis_id: analysisId,
     analyzed_at: stored.analyzed_at,
-    open_set: buildOpenSet(layer1),
+    summary: buildSummary(findings, openSet),
+    open_set: openSet,
     findings,
+    groups: groupFindings(findings),
     skipped,
     diagnostics,
     context: normalizeContext(stored.context),

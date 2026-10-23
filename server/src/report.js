@@ -19,17 +19,26 @@ export function renderPdf(report, stream) {
   pdf.fontSize(18).text('SYNTHETIC MEDIA FORENSICS — ITEMIZED REPORT').moveDown();
   pdf.fontSize(9).text(`Analysis: ${report.analysis_id}`).text(`Date: ${report.analyzed_at}`).moveDown();
 
+  pdf.fontSize(9).text('SUMMARY (qualitative, no fused score)');
+  pdf.fontSize(13).text(report.summary.line);
+  pdf.fontSize(9).text(report.summary.coverage_note).moveDown();
+
   const openSet = report.open_set;
   pdf.fontSize(13).text('Open-set status');
   pdf.fontSize(10).text(`${openSet.status} — outcome ${openSet.outcome} · calibration: ${openSet.calibration}`);
   pdf.fontSize(9).text(openSet.notes).moveDown();
 
-  pdf.fontSize(13).text('Engine findings');
-  for (const finding of report.findings) {
-    pdf.moveDown(0.4).fontSize(10).text(findingLine(finding));
-    pdf.fontSize(9).text(`${finding.domain} / ${finding.technique} — ${finding.notes}`);
-    for (const item of finding.evidence.items) {
-      pdf.text(`  evidence: ${Object.entries(item).map(([k, v]) => `${k}=${v}`).join(', ')}`);
+  for (const group of report.groups) {
+    pdf.moveDown().fontSize(13).text(group.title.toUpperCase());
+    for (const { technique, findings } of group.techniques) {
+      pdf.moveDown(0.3).fontSize(10).text(technique);
+      for (const finding of findings) {
+        pdf.fontSize(10).text(`  ${findingLine(finding)}`);
+        pdf.fontSize(9).text(`    ${finding.notes}`);
+        for (const item of finding.evidence.items) {
+          pdf.text(`    evidence: ${Object.entries(item).map(([k, v]) => `${k}=${v}`).join(', ')}`);
+        }
+      }
     }
   }
 
