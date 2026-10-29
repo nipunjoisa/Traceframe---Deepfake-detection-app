@@ -8,8 +8,6 @@ Branch: `layer2-overnight-2026-10-30`. Started 2026-10-29 22:05 IST.
 - Brain background words: the design's particle field used the words REAL / FAKE / SYNTHETIC / AUTHENTIC as decoration. Replaced with FRAMES / AUDIO / MOTION / METADATA (rule: no REAL/FAKE verdict-like text anywhere).
 - "Raw model score" label: for DeepFakeBench/AASIST the stored raw value is the engine's certainty in its own outcome (max(p, 1-p)), so "0.96" beside NOT DETECTED read like a high fake score. UI and PDF now say "Raw engine output ... the engine's own certainty in the outcome shown, uncalibrated; not a probability that the clip is fake". `normalize.js` was not changed (field name `raw_score` stays; flagged for Nipun).
 
-- Brain background words: the design's particle field used the words REAL / FAKE / SYNTHETIC / AUTHENTIC as decoration. Replaced with FRAMES / AUDIO / MOTION / METADATA (rule: no REAL/FAKE verdict-like text anywhere).
-- "Raw model score" label: for DeepFakeBench/AASIST the stored raw value is the engine's certainty in its own outcome (max(p, 1-p)), so "0.96" beside NOT DETECTED read like a high fake score. UI and PDF now say "Raw engine output ... the engine's own certainty in the outcome shown, uncalibrated; not a probability that the clip is fake". `normalize.js` was not changed (field name `raw_score` stays; flagged for Nipun).
 - Layer 1 service is standard-library `http.server`, not FastAPI: the dfd-v2 venv has no FastAPI/uvicorn and installing into it would modify a frozen environment (rule 3). It lives in `services/layer1/` as asked.
 - Layer 1 request format: the brief says `POST /analyse {video_path}`. The service accepts BOTH that JSON and the raw video body (octet-stream) so the Node adapter streams the upload exactly as it does for AASIST/DeepfakeBench.
 - Layer 1 output field: the repo's schema uses `confidence`, not `decision_confidence` (docs/LAYER1_USAGE.md, predict.py). The adapter reads the real field names and validates `layer1.infer/2` strictly (schema, checkpoint hash, calibrated, numeric ranges).
@@ -28,21 +26,14 @@ Branch: `layer2-overnight-2026-10-30`. Started 2026-10-29 22:05 IST.
 - Node v26.12.1, npm 11.20.0, MongoDB up (pid 715).
 - Preflight: READY, 0 failing. Live: DeepFakeBench, AASIST, Whisper. Offline (expected): Layer 1, SyncNet, C2PA. Ports 5173/8000/9000/9100/9200 listening.
 
-## Phase 1 — verify the new UI (22:20)
+## Phase 1 — verify the new UI (22:05-22:09, machine clock)
 - Stack was already up from earlier (`npm run demo`), preflight READY.
 - Installed `@playwright/test` in the client workspace + chromium. Config `client/playwright.config.js` uses swiftshader flags so WebGL works headless.
 - `client/e2e/smoke.spec.js`: upload slide -> pick 1_real_face.mp4 -> loading -> results (real API) -> verdict-label assertions -> no fused-score/REAL-FAKE text -> theme toggle -> PDF download -> no console errors. PASSES (~20 s). Screenshots in `docs/screenshots/2026-10-30/`.
 - Verdicts: upload OK, loading OK (real stage chips, brain + scanline), results OK (dark and light), PDF export OK (download fired, no error).
 - Defects found and fixed: the two decisions above.
 
-## Phase 1 — verify the new UI (22:20)
-- Stack was already up from earlier (`npm run demo`), preflight READY.
-- Installed `@playwright/test` in the client workspace + chromium. Config `client/playwright.config.js` uses swiftshader flags so WebGL works headless.
-- `client/e2e/smoke.spec.js`: upload slide -> pick 1_real_face.mp4 -> loading -> results (real API) -> verdict-label assertions -> no fused-score/REAL-FAKE text -> theme toggle -> PDF download -> no console errors. PASSES (~20 s). Screenshots in `docs/screenshots/2026-10-30/`.
-- Verdicts: upload OK, loading OK (real stage chips, brain + scanline), results OK (dark and light), PDF export OK (download fired, no error).
-- Defects found and fixed: the two decisions above.
-
-## Phase 2 — Layer 1 as a real engine (22:25-22:55)
+## Phase 2 — Layer 1 as a real engine (22:09-22:34, machine clock)
 Verified before building: checkpoint SHA-256 = 5b561418...d50c8 (matches); sidecar present and bound to it; inference runs on MPS; one-shot CLI ~7 s, warm ~1 s; `git status` of dfd-v2 unchanged (only a pre-existing untracked .DS_Store).
 Built: `services/layer1/service.py` (+README), `server/src/layer1.js` (adapter, mapping, encoder guard, limitations, service -> subprocess fallback), registry/normalizer/analyzer wiring, `npm run layer1`, demo.mjs and preflight.mjs integration (preflight verifies the checkpoint SHA-256 and the live service), `.env.example`, `scripts/analyse-clips.mjs`.
 Port: **9300** (9100 is AASIST). Service refuses to start on a checkpoint hash mismatch.
@@ -58,6 +49,6 @@ UI: Layer 1 card shows warnings and an always-visible "Limitations of this engin
 Operating threshold logit 1.963, temperature 1.354, device mps, encoder matches reference (ffmpeg 9.0.2 / libx264 core 165 r3222 b35605a), no warnings. Full findings: `docs/layer1-demo-clips-2026-10-30.json`.
 Reading: Layer 1 does NOT flag the disclosed deepfake (clip 2) while DeepFakeBench and AASIST do. That is consistent with its documented limits (single seed, near-chance on out-of-benchmark generators) and is exactly why a Layer 1 NOT_DETECTED is presented as weak evidence. All three ood_scores sit above the in-sample p95 (883.9), including the real clip, which is further evidence the score tracks dataset identity (Phase 3).
 
-## Phase 3 — open-set card, honestly (22:57-23:15)
+## Phase 3 — open-set card, honestly (22:34-22:37, machine clock)
 `YET TO BE FINISHED` is gone from the server, the UI and the PDF. The card states that Layer 1 is wired in, shows the raw ood_score and the in-sample p95 reference, and says plainly that the score was validated and found to track dataset identity, not generator novelty (AUROC 0.64 closed-source fakes / 0.63 open-weight fakes / 0.63 reals; held-out generator 0.25), so it is reported for transparency and must not be read as evidence of an unseen generator. It never reaches an outcome, a count or the summary line (tested with ood 10 vs 99999). Tests 67/67; smoke test asserts the card text and screenshots it (`04c-open-set-card.png`). `client/test-results/` removed from git and ignored. README/CLAUDE.md still describe the old state: Phase 5.
 Known follow-up: the saved recorded sample still carries the old `open_set`; Phase 6 refreshes it with `npm run record-sample`.
