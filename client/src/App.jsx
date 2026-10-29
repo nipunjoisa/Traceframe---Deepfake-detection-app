@@ -59,7 +59,7 @@ export default function App() {
       {view === 'home' && <Home limits={limits} error={error} onAnalyze={analyze} onSample={playSample} goRef={goRef} />}
       {view === 'loading' && <Loading {...run} />}
       {view === 'results' && result && (
-        <Results rows={rows} summary={result.report.summary?.line} filename={result.filename} durationS={durationS}
+        <Results rows={rows} openSet={result.report.open_set} summary={result.report.summary?.line} filename={result.filename} durationS={durationS}
           videoUrl={result.videoUrl} recorded={result.recorded} onRestart={home} />
       )}
     </>

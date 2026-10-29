@@ -253,47 +253,60 @@ export function normalizeFinding(raw) {
   };
 }
 
-// Open-set status from Layer 1's ood_score (design doc sections 9.2 and 18).
-// UNFAMILIAR when ood_score >= OOD_THRESHOLD. Open-set status is its own
-// labelled state (FAMILIAR | UNFAMILIAR | UNKNOWN), never a DETECTED or
-// NOT_DETECTED outcome; until the threshold is validated it is UNCALIBRATED.
-// With no ood_score (no trained Layer 1 checkpoint yet) the state is
-// YET TO BE FINISHED rather than any of those three.
+// Open-set / unseen-content card (design doc sections 9.2 and 18).
+//
+// Layer 1's unseen-content score is reported as a raw number for transparency and is never
+// interpreted: m40 measured that it separates datasets, not generators (AUROC against held-out
+// in-distribution video: 0.64 for DF26 closed-source fakes, but 0.63 for DF26 open-weight fakes and
+// 0.63 for DF26 reals; the held-out generator Jimeng scored 0.25, i.e. LESS novel than familiar data;
+// 32% of held-out in-distribution videos exceed the in-sample p95 reference). So there is no
+// FAMILIAR / UNFAMILIAR state, OOD_THRESHOLD is ignored, and the score never reaches an outcome or the summary.
 export const OPEN_SET_ENGINE_ID = 'face.spatial.layer1.openset';
-export const OPEN_SET_PENDING = 'YET TO BE FINISHED';
-export const OPEN_SET_PENDING_NOTE = 'Awaiting trained Layer 1 checkpoint; open-set scoring not yet available.';
+export const OPEN_SET_REPORTED = 'RAW SCORE ONLY, NOT INTERPRETED';
+export const OPEN_SET_UNAVAILABLE = 'NOT AVAILABLE';
+export const OPEN_SET_NOT_EVIDENCE =
+  'This score was validated and found to track dataset identity rather than generator novelty: it separates ' +
+  'datasets, not generators. In measurement it ranked closed-source fakes (AUROC 0.64), open-weight fakes (0.63) ' +
+  'and real videos from the same set (0.63) alike, and a genuinely held-out generator scored 0.25, i.e. it looked ' +
+  'less novel than familiar data. It is reported for transparency only and must not be read as evidence of an ' +
+  'unseen generator.';
+export const OPEN_SET_UNAVAILABLE_NOTE =
+  'Layer 1 is wired in, but it returned no unseen-content score for this clip (the engine did not run or failed). ' +
+  'Open-set status is not reported.';
 
 export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOLD) {
   const calibration = calibrationFor(OPEN_SET_ENGINE_ID);
-  const thresholdValue = threshold === undefined || threshold === '' ? null : asConfidence(threshold);
   const score = layer1Finding?.ood_score ?? null;
-  let status = 'UNKNOWN';
+  const p95 = (layer1Finding?.evidence?.items ?? []).find((item) => item.metric === 'unseen_content_in_sample_p95')?.value ?? null;
+  const thresholdIgnored = threshold !== undefined && threshold !== '' && asConfidence(threshold) !== null;
   let notes;
+  let status;
 
   if (score === null) {
-    status = OPEN_SET_PENDING;
-    notes = OPEN_SET_PENDING_NOTE;
-  } else if (thresholdValue === null) {
-    notes = 'No OOD_THRESHOLD is configured, so the ood_score cannot be interpreted.';
+    status = OPEN_SET_UNAVAILABLE;
+    notes = OPEN_SET_UNAVAILABLE_NOTE;
   } else {
-    status = score >= thresholdValue ? 'UNFAMILIAR' : 'FAMILIAR';
-    notes = `Open-set status: ${status} (threshold ${thresholdValue}).`;
-    if (calibration !== 'CALIBRATED') notes += ' The threshold has not been validated.';
+    status = OPEN_SET_REPORTED;
+    notes =
+      `Layer 1 is wired in and returned a raw unseen-content score of ${score.toFixed(1)}` +
+      (p95 !== null ? ` (in-sample p95 reference ${p95}; 32% of held-out in-distribution videos exceed it)` : '') +
+      `. ${OPEN_SET_NOT_EVIDENCE}`;
+    if (thresholdIgnored) notes += ' OOD_THRESHOLD is set in the environment but is ignored for this reason.';
   }
 
   return {
     engine_id: OPEN_SET_ENGINE_ID,
-    label: 'Open-set status (Layer 1 OOD layer)',
+    label: 'Unseen-content score (Layer 1, raw)',
     domain: 'Face',
     technique: 'Spatial',
     outcome: null,
     status,
     confidence: null,
-    raw_score: null,
+    raw_score: score,
     calibration,
-    caution: ['FAMILIAR', 'UNFAMILIAR'].includes(status) && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
+    caution: null, // the not-evidence statement is part of `notes`
     applicability: 'APPLICABLE',
-    evidence: { items: [], ood_score: score, threshold: thresholdValue },
+    evidence: { items: [], ood_score: score, ood_in_sample_p95: p95, threshold: null },
     attribution: null,
     ood_score: score,
     provenance: { ...(layer1Finding?.provenance ?? { engine_version: 'not run' }), wrapper_version: WRAPPER_VERSION },
@@ -387,7 +400,9 @@ export function buildSummary(findings, openSet) {
   const calibratedNotDetected = findings.filter(
     (f) => f.outcome === 'NOT_DETECTED' && f.calibration === 'CALIBRATED',
   ).length;
-  // Open-set status is not a detection; only a calibrated UNFAMILIAR may set the line.
+  // Open-set status is not a detection; only a calibrated UNFAMILIAR may set the line. buildOpenSet never
+  // produces UNFAMILIAR today (the unseen-content score is not interpreted), so this is inert until a
+  // validated, calibrated open-set method exists.
   const flaggedUnfamiliar = openSet?.status === 'UNFAMILIAR' && openSet.calibration === 'CALIBRATED';
 
   let line;

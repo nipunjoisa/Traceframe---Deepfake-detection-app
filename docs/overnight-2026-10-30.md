@@ -19,6 +19,8 @@ Branch: `layer2-overnight-2026-10-30`. Started 2026-10-29 22:05 IST.
 - dfd-v2 HEAD is `f5779c0`, 13 commits after tag `layer1-v1.1`; `git diff layer1-v1.1 HEAD -- src pyproject.toml` is empty, so inference code is identical. Not checked out (read-only).
 - Engine domain/technique for Layer 1 stays Face/Spatial (design doc 6.4, existing tests) although Layer 1 is a scene+face detector. Flagged below as a design observation.
 - Playwright selector: nested limitation `<li>`s matched `ol.engines li`; test now uses `ol.engines > li`.
+- Open-set card: there is no FAMILIAR/UNFAMILIAR state any more and `OOD_THRESHOLD` is ignored (the card says so if it is set). Status is `RAW SCORE ONLY, NOT INTERPRETED` with the raw score, or `NOT AVAILABLE` when Layer 1 returned none. The summary-line logic for a future *calibrated* UNFAMILIAR is kept but inert, so a validated method can be slotted in later. Rationale: m40 measured that the score separates datasets, not generators.
+- The open-set card is rendered outside the engine list in the UI so it cannot be mistaken for a verdict row.
 
 ## Phase 0 — safety and baseline (22:05)
 - Repo: `/Users/nipunjoisa/LAYER 2 DFD/traceframe-mern` (server/ and client/ present).
@@ -55,3 +57,7 @@ UI: Layer 1 card shows warnings and an always-visible "Limitations of this engin
 | 3_tts_no_face.mp4 | -1.84 | 0.205 | real -> NOT_DETECTED | see JSON | n/a |
 Operating threshold logit 1.963, temperature 1.354, device mps, encoder matches reference (ffmpeg 9.0.2 / libx264 core 165 r3222 b35605a), no warnings. Full findings: `docs/layer1-demo-clips-2026-10-30.json`.
 Reading: Layer 1 does NOT flag the disclosed deepfake (clip 2) while DeepFakeBench and AASIST do. That is consistent with its documented limits (single seed, near-chance on out-of-benchmark generators) and is exactly why a Layer 1 NOT_DETECTED is presented as weak evidence. All three ood_scores sit above the in-sample p95 (883.9), including the real clip, which is further evidence the score tracks dataset identity (Phase 3).
+
+## Phase 3 — open-set card, honestly (22:57-23:15)
+`YET TO BE FINISHED` is gone from the server, the UI and the PDF. The card states that Layer 1 is wired in, shows the raw ood_score and the in-sample p95 reference, and says plainly that the score was validated and found to track dataset identity, not generator novelty (AUROC 0.64 closed-source fakes / 0.63 open-weight fakes / 0.63 reals; held-out generator 0.25), so it is reported for transparency and must not be read as evidence of an unseen generator. It never reaches an outcome, a count or the summary line (tested with ood 10 vs 99999). Tests 67/67; smoke test asserts the card text and screenshots it (`04c-open-set-card.png`). `client/test-results/` removed from git and ignored. README/CLAUDE.md still describe the old state: Phase 5.
+Known follow-up: the saved recorded sample still carries the old `open_set`; Phase 6 refreshes it with `npm run record-sample`.

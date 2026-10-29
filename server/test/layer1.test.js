@@ -4,7 +4,9 @@ import {
   buildOpenSet,
   buildReport,
   normalizeFinding,
-  OPEN_SET_PENDING_NOTE,
+  OPEN_SET_NOT_EVIDENCE,
+  OPEN_SET_REPORTED,
+  OPEN_SET_UNAVAILABLE,
   summarizeEvidence,
 } from '../src/normalize.js';
 import { PIPELINE_STAGES } from '../src/analyzer.js';
@@ -38,23 +40,28 @@ test('Layer 1 unavailable is an INCONCLUSIVE finding with a reason, never NOT_DE
   assert.equal(report.findings[0].engine_id, 'face.spatial.layer1');
   assert.equal(report.findings[0].outcome, 'INCONCLUSIVE');
   assert.match(report.findings[0].notes, /not configured/i);
-  assert.equal(report.open_set.status, 'YET TO BE FINISHED');
+  assert.equal(report.open_set.status, OPEN_SET_UNAVAILABLE);
   assert.equal(report.open_set.outcome, null);
   assert.ok(PIPELINE_STAGES.some((stage) => stage.key === 'layer1_clip'));
 });
 
-test('open-set status uses the configured threshold and is labelled uncalibrated', () => {
-  const finding = normalizeFinding(layer1({ decision: 'REAL', ood_score: 0.8, model_version: 'x' }));
-  assert.equal(buildOpenSet(finding, '0.5').status, 'UNFAMILIAR');
-  assert.equal(buildOpenSet(finding, '0.9').status, 'FAMILIAR');
-  const openSet = buildOpenSet(finding, '0.5');
-  assert.equal(openSet.calibration, 'UNCALIBRATED');
-  // Its own labelled state, never a DETECTED/NOT_DETECTED outcome.
-  assert.equal(openSet.outcome, null);
-  assert.equal(buildOpenSet(finding, '0.9').outcome, null);
-  assert.ok(openSet.caution);
-  assert.match(openSet.notes, /not been validated/);
-  assert.equal(buildOpenSet(finding, '').status, 'UNKNOWN');
+test('open-set card reports the raw unseen-content score and never interprets it', () => {
+  const finding = normalizeFinding(layer1({ decision: 'REAL', ood_score: 1344.02, model_version: 'x' }));
+  for (const threshold of ['', '0.5', '5000']) {
+    const openSet = buildOpenSet(finding, threshold);
+    // No FAMILIAR/UNFAMILIAR state at any threshold; its own labelled state, never a detection outcome.
+    assert.equal(openSet.status, OPEN_SET_REPORTED);
+    assert.equal(openSet.outcome, null);
+    assert.equal(openSet.raw_score, 1344.02);
+    assert.equal(openSet.confidence, null);
+    assert.equal(openSet.calibration, 'UNCALIBRATED');
+    assert.ok(openSet.notes.includes(OPEN_SET_NOT_EVIDENCE));
+    assert.match(openSet.notes, /dataset identity rather than generator novelty/);
+    assert.match(openSet.notes, /must not be read as evidence of an unseen generator/);
+    assert.doesNotMatch(openSet.notes, /YET TO BE FINISHED|awaiting/i);
+  }
+  assert.match(buildOpenSet(finding, '5000').notes, /OOD_THRESHOLD is set in the environment but is ignored/);
+  assert.doesNotMatch(buildOpenSet(finding, '').notes, /OOD_THRESHOLD/);
 });
 
 test('raw third-party evidence is whitelisted, not passed through', () => {
@@ -71,44 +78,31 @@ test('raw third-party evidence is whitelisted, not passed through', () => {
   assert.ok(!serialized.includes('extra'));
 });
 
-test('an uncalibrated UNFAMILIAR open-set state is not counted as a detection', () => {
-  const report = buildReport({
-    engines: [
-      layer1({ decision: 'REAL', decision_confidence: 0.9, ood_score: 0.95, model_version: 'x' }),
-      { engine_id: 'deepfakebench', execution_status: 'COMPLETED', response: { outcome: 'NOT_DETECTED' } },
-    ],
-  });
-  // buildReport reads OOD_THRESHOLD from the environment; force a value via buildOpenSet instead.
-  const openSet = buildOpenSet(
-    normalizeFinding(layer1({ decision: 'REAL', decision_confidence: 0.9, ood_score: 0.95, model_version: 'x' })),
-    '0.5',
-  );
-  assert.equal(openSet.status, 'UNFAMILIAR');
-  assert.equal(openSet.outcome, null);
-  assert.equal(report.summary.counts.detected, 0);
+test('the unseen-content score never changes outcomes, counts or the summary line', () => {
+  const engines = (ood) => [
+    layer1({ decision: 'REAL', decision_confidence: 0.9, ood_score: ood, model_version: 'x' }),
+    { engine_id: 'deepfakebench', execution_status: 'COMPLETED', response: { outcome: 'NOT_DETECTED' } },
+  ];
+  const low = buildReport({ engines: engines(10) });
+  const high = buildReport({ engines: engines(99999) });
+  assert.deepEqual(low.summary, high.summary);
+  assert.equal(high.summary.counts.detected, 0);
+  assert.equal(high.open_set.outcome, null);
+  assert.ok(!/unfamiliar/i.test(JSON.stringify(high.summary)));
 });
 
-test('open-set without an ood_score is YET TO BE FINISHED and not a signal', () => {
+test('open-set card says plainly when Layer 1 returned no score', () => {
   const report = buildReport({
     engines: [
-      { engine_id: 'layer1_clip', execution_status: 'UNAVAILABLE' },
+      { engine_id: 'layer1_clip', execution_status: 'FAILED', finding: 'Layer 1 service timed out' },
       { engine_id: 'deepfakebench', execution_status: 'COMPLETED', response: { outcome: 'NOT_DETECTED' } },
     ],
   });
-  const openSet = report.open_set;
-  assert.equal(openSet.status, 'YET TO BE FINISHED');
-  assert.equal(openSet.notes, OPEN_SET_PENDING_NOTE);
-  assert.equal(openSet.outcome, null);
-  assert.equal(openSet.caution, null);
-  assert.ok(!['FAMILIAR', 'UNFAMILIAR', 'UNKNOWN'].includes(openSet.status));
-  // Not a signal: an unavailable Layer 1 counts only as INCONCLUSIVE, and the open-set state is not counted.
+  assert.equal(report.open_set.status, OPEN_SET_UNAVAILABLE);
+  assert.equal(report.open_set.raw_score, null);
+  assert.equal(report.open_set.outcome, null);
+  assert.doesNotMatch(report.open_set.notes, /YET TO BE FINISHED/);
+  // The failed engine counts only as INCONCLUSIVE; the open-set state is not counted.
   assert.deepEqual(report.summary.counts, { detected: 0, not_detected: 1, inconclusive: 1, total: 2 });
   assert.doesNotMatch(report.summary.coverage_note, /open-set/i);
-
-  // Layer 1 ran but returned no ood_score: same pending state.
-  const ranWithoutScore = normalizeFinding(layer1({ decision: 'REAL', decision_confidence: 0.9, model_version: 'x' }));
-  assert.equal(buildOpenSet(ranWithoutScore, '0.5').status, 'YET TO BE FINISHED');
-  // With a score but no threshold, UNKNOWN is kept.
-  const withScore = normalizeFinding(layer1({ decision: 'REAL', ood_score: 0.3, model_version: 'x' }));
-  assert.equal(buildOpenSet(withScore, '').status, 'UNKNOWN');
 });

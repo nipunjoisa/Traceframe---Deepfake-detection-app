@@ -11,3 +11,5 @@ server/cache/
 deepfakebench-service/third_party/
 deepfakebench-service/weights/
 demo-clips/
+client/test-results/
+client/playwright-report/

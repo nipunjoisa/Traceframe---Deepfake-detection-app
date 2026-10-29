@@ -53,6 +53,16 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await page.waitForTimeout(500);
   await shot(page, '04b-layer1-card');
 
+  // the open-set card is honest: raw score, not interpreted, not evidence of an unseen generator
+  const openSet = page.getByRole('region', { name: 'Unseen-content score' });
+  await expect(openSet).toContainText('RAW SCORE ONLY, NOT INTERPRETED');
+  await expect(openSet).toContainText('dataset identity rather than generator novelty');
+  await expect(openSet).toContainText('must not be read as evidence of an unseen generator');
+  await expect(page.locator('body')).not.toContainText('YET TO BE FINISHED');
+  await openSet.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(500);
+  await shot(page, '04c-open-set-card');
+
   // no fused score / bare REAL-FAKE verdict anywhere on the page
   const text = await page.locator('body').innerText();
   expect(text).not.toMatch(/\b(REAL|FAKE)\b(?!\s*(-|\w))/);

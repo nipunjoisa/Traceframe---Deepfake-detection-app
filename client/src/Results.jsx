@@ -46,7 +46,26 @@ function Row({ en, i }) {
   );
 }
 
-export function Results({ rows, summary, filename, durationS, videoUrl, recorded, onRestart }) {
+// Raw unseen-content score from Layer 1: reported for transparency, never interpreted, never a verdict.
+function OpenSetCard({ openSet }) {
+  if (!openSet) return null;
+  return (
+    <section className="engine-row" aria-label="Unseen-content score" style={{ marginTop: 'var(--spacing-60)' }}>
+      <p className="t-label-sm c-ash">Face · Spatial · not a detection</p>
+      <p className="t-h2xs">{openSet.label}</p>
+      <div className="engine-head">
+        <span className="verdict v-na"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg><span>{openSet.status}</span></span>
+        <div className="conf">
+          <small className="t-label-sm c-ash">Raw score</small>
+          <span>{typeof openSet.raw_score === 'number' ? openSet.raw_score.toFixed(1) : '—'}</span>
+        </div>
+      </div>
+      <p className="t-body c-mist">{openSet.notes}</p>
+    </section>
+  );
+}
+
+export function Results({ rows, openSet, summary, filename, durationS, videoUrl, recorded, onRestart }) {
   const canvas = useRef(null);
   const video = useRef(null);
   useBrain(canvas, { spin: 0.08, frames: [{ x: 0.1, y: 0, scale: 1.1, dim: 0.22 }] });
@@ -83,6 +102,7 @@ export function Results({ rows, summary, filename, durationS, videoUrl, recorded
           </aside>
           <section aria-live="polite">
             <ol className="engines">{rows.map((en, i) => <Row key={en.engine + i} en={en} i={i} />)}</ol>
+            <OpenSetCard openSet={openSet} />
           </section>
         </main>
       </div>

@@ -64,7 +64,7 @@ numeric('ENGINE_TIMEOUT_MS', { optional: true });
 add(
   '.env OOD_THRESHOLD',
   !env.OOD_THRESHOLD || Number.isFinite(Number(env.OOD_THRESHOLD)) ? 'OK' : 'FAIL',
-  env.OOD_THRESHOLD ? env.OOD_THRESHOLD : 'empty (expected until Layer 1 is validated)',
+  env.OOD_THRESHOLD ? `${env.OOD_THRESHOLD} (ignored: the unseen-content score is reported raw, never interpreted)` : 'empty (expected: the unseen-content score is reported raw, never interpreted)',
 );
 add(
   '.env GOOGLE_FACTCHECK_API_KEY',
