@@ -1,172 +1,67 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { frameUrl, getEngines, getFrames, getLimits, getResults, getWaveform, pollUntilDone, uploadVideo } from './api.js';
-import { FrameStrip, Pipeline, Waveform } from './components/Media.jsx';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { getLimits, getResults, getStatus, pollUntilDone, uploadVideo } from './api.js';
+import { Header } from './Header.jsx';
+import { Home } from './Home.jsx';
+import { Loading } from './Loading.jsx';
+import { Results } from './Results.jsx';
+import { engineRows } from './report.js';
 import recordedSample from './samples/recorded-sample.json';
-import { Skeleton } from './components/common.jsx';
-import { RecordedBanner } from './components/Results.jsx';
-import { ResultsView } from './components/ResultsView.jsx';
-import { EngineStatusPanel, Hero } from './components/Status.jsx';
-import { UploadPanel } from './components/Upload.jsx';
 
-function useEngines() {
-  const [engines, setEngines] = useState(null);
-  const [error, setError] = useState(null);
-  const refresh = useCallback(async () => {
-    try {
-      setEngines(await getEngines());
-      setError(null);
-    } catch (e) {
-      setError(e.message);
-    }
-  }, []);
-  useEffect(() => {
-    refresh();
-    const timer = setInterval(refresh, 30000);
-    return () => clearInterval(timer);
-  }, [refresh]);
-  return { engines, error, refresh };
-}
-
-function ResultsSkeleton({ status }) {
-  return (
-    <div className="panel" style={{ marginTop: 14 }}>
-      <span className="eyebrow">Analysing</span>
-      <h3 style={{ margin: '6px 0 12px' }}>{status}</h3>
-      <div className="grid grid-2">
-        <Skeleton height={120} />
-        <Skeleton height={120} />
-      </div>
-      <Skeleton height={180} style={{ marginTop: 14 }} />
-    </div>
-  );
-}
-
+// view: 'home' | 'loading' | 'results'
 export default function App() {
-  const { engines, error: enginesError, refresh } = useEngines();
+  const [view, setView] = useState('home');
   const [limits, setLimits] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState(null);
-  const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
-  const [progress, setProgress] = useState(null);
-  const [frames, setFrames] = useState(undefined);
-  const [wave, setWave] = useState(undefined);
-  const [sample, setSample] = useState(null);
+  const [run, setRun] = useState({ filename: '', videoUrl: null, stages: [], status: 'Uploading…' });
+  const [result, setResult] = useState(null);
+  const goRef = useRef(null);
+  const urlRef = useRef(null);
 
-  useEffect(() => {
-    getLimits().then(setLimits).catch(() => {});
-  }, []);
+  useEffect(() => { getLimits().then(setLimits).catch(() => {}); }, []);
+  useEffect(() => () => urlRef.current && URL.revokeObjectURL(urlRef.current), []);
+
+  const home = useCallback(() => { setView('home'); setError(null); }, []);
 
   async function analyze(file, query) {
-    setBusy(true);
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    const videoUrl = URL.createObjectURL(file);
+    urlRef.current = videoUrl;
     setError(null);
-    setReport(null);
-    setSample(null);
-    setProgress(null);
-    setFrames(undefined);
-    setWave(undefined);
-    setStatus('Uploading…');
-    document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' });
+    setRun({ filename: file.name, videoUrl, stages: [], status: 'Uploading…' });
+    setView('loading');
     try {
       const job = await uploadVideo(file, query);
-      const final = await pollUntilDone(job.id, (s) => {
-        setStatus(`Job ${job.id.slice(0, 8)} · ${s.status.toLowerCase()}`);
-        setProgress(s.progress);
-      });
-      setProgress(final.progress);
-      setReport(await getResults(job.id));
-      setStatus(null);
-      setFrames(null);
-      setWave(null);
-      getFrames(job.id).then(setFrames).catch(() => setFrames(undefined));
-      getWaveform(job.id).then(setWave).catch(() => setWave(undefined));
+      const final = await pollUntilDone(job.id, (s) =>
+        setRun((r) => ({ ...r, stages: s.progress || [], status: s.status.toLowerCase() })));
+      setRun((r) => ({ ...r, stages: final.progress || r.stages }));
+      const report = await getResults(job.id);
+      setResult({ report, filename: file.name, videoUrl, recorded: false });
+      setView('results');
     } catch (e) {
       setError(e.message);
-      setStatus(null);
-    } finally {
-      setBusy(false);
-      refresh();
+      setView('home');
     }
   }
 
-  // Replays a saved snapshot of a real earlier run; always labelled as recorded.
-  function playRecordedSample() {
+  function playSample() {
     setError(null);
-    setStatus(null);
-    setSample(recordedSample.sample);
-    setReport(recordedSample.report);
-    setProgress(recordedSample.progress);
-    setFrames(recordedSample.frames);
-    setWave(recordedSample.waveform);
-    setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' }), 50);
+    setResult({ report: recordedSample.report, filename: recordedSample.sample.clip, videoUrl: null, recorded: true });
+    setView('results');
   }
 
-  const frameSrc = sample
-    ? (f) => recordedSample.thumbnails[f.index]
-    : (f) => frameUrl(report?.analysis_id, f.index);
-  const transcript = report?.findings.find((f) => f.evidence?.transcript)?.evidence.transcript;
-  const media = report && (
-    <div className="grid grid-2" style={{ marginTop: 14 }}>
-      <FrameStrip frames={frames} srcFor={frameSrc} recorded={Boolean(sample)} />
-      <Waveform wave={wave} transcript={transcript} recorded={Boolean(sample)} />
-    </div>
-  );
+  const rows = result ? engineRows(result.report) : [];
+  const fileMeta = result?.report.audit?.metadata;
+  const durationS = Number(fileMeta?.duration_seconds) || undefined;
 
   return (
     <>
-      <div className="topbar">
-        <div className="container">
-          <div className="brand">
-            <div className="brand-mark" />
-            <span>
-              Trace<span className="accent">Frame</span>
-            </span>
-          </div>
-          <nav className="nav">
-            <a href="#analyse">Analyse</a>
-            <a href="#results">Results</a>
-          </nav>
-        </div>
-      </div>
-      <Hero engines={engines} limits={limits} />
-      <section className="block container" id="analyse">
-        <div className="grid grid-2">
-          <UploadPanel
-            limits={limits}
-            busy={busy}
-            onAnalyze={analyze}
-            error={error}
-            hasRecordedSample
-            onRecordedSample={playRecordedSample}
-          />
-          <EngineStatusPanel engines={engines} error={enginesError} onRefresh={refresh} />
-        </div>
-      </section>
-      <section className="block container" id="results">
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">Results</span>
-            <h2 style={{ marginTop: 4 }}>Forensic report</h2>
-          </div>
-        </div>
-        {sample && <RecordedBanner sample={sample} />}
-        {progress && <Pipeline progress={progress} recorded={Boolean(sample)} />}
-        {status && <ResultsSkeleton status={status} />}
-        {!status && report && (
-          <div style={{ marginTop: progress ? 14 : 0 }}>
-            <ResultsView report={report} sample={sample} media={media} />
-          </div>
-        )}
-        {!status && !report && (
-          <div className="panel empty">
-            <div className="big">⌁</div>
-            <p>No analysis yet. Upload a video to run the engines.</p>
-          </div>
-        )}
-      </section>
-      <footer className="container">
-        Academic research prototype · Results are not legal or scientific proof of authenticity · No fused verdict
-      </footer>
+      <Header home={view === 'home'} onGo={(i) => (view === 'home' ? goRef.current?.(i) : (setView('home'), setTimeout(() => goRef.current?.(i), 50)))} onHome={home} />
+      {view === 'home' && <Home limits={limits} error={error} onAnalyze={analyze} onSample={playSample} goRef={goRef} />}
+      {view === 'loading' && <Loading {...run} />}
+      {view === 'results' && result && (
+        <Results rows={rows} summary={result.report.summary?.line} filename={result.filename} durationS={durationS}
+          videoUrl={result.videoUrl} recorded={result.recorded} onRestart={home} />
+      )}
     </>
   );
 }

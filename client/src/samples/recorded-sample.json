@@ -13,12 +13,6 @@
    "state": "done"
   },
   {
-   "key": "layer1_clip",
-   "label": "Layer 1 unified detector (CLIP ViT-B/16)",
-   "engine_id": "face.spatial.layer1",
-   "state": "unavailable"
-  },
-  {
    "key": "deepfakebench",
    "label": "DeepFakeBench face-forgery detector",
    "engine_id": "face.spatial.deepfakebench",
@@ -59,14 +53,14 @@
   "analysis_id": "6adb61c8fdd124c9e1c30b39",
   "analyzed_at": "2026-10-23T13:32:05.897Z",
   "summary": {
-   "line": "Insufficient engine coverage to assess",
-   "coverage_note": "Limited coverage: 3 of 5 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). This is not an indication of authenticity. 2 engine(s) nevertheless reported DETECTED (Face, Audio); see the itemized findings. 2 of 2 reported outcome(s) come from uncalibrated engines.",
-   "mostly_inconclusive": true,
+   "line": "Multiple independent signals detected",
+   "coverage_note": "2 of 4 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 2 of 2 reported outcome(s) come from uncalibrated engines.",
+   "mostly_inconclusive": false,
    "counts": {
     "detected": 2,
     "not_detected": 0,
-    "inconclusive": 3,
-    "total": 5
+    "inconclusive": 2,
+    "total": 4
    }
   },
   "open_set": {
@@ -90,9 +84,6 @@
    "ood_score": null,
    "provenance": {
     "engine_version": "not run",
-    "model_hash": null,
-    "source": "external adapter",
-    "validated_on": [],
     "wrapper_version": "3.0.0"
    },
    "notes": "Awaiting trained Layer 1 checkpoint; open-set scoring not yet available.",
@@ -127,35 +118,6 @@
     },
     "notes": "PLACEHOLDER: C2PA verification SDK is not installed; no provenance check was performed. A missing manifest is not evidence of manipulation.",
     "placeholder": true
-   },
-   {
-    "engine_id": "face.spatial.layer1",
-    "label": "Layer 1 unified detector (CLIP ViT-B/16)",
-    "domain": "Face",
-    "technique": "Spatial",
-    "outcome": "INCONCLUSIVE",
-    "confidence": null,
-    "raw_score": null,
-    "calibration": "UNCALIBRATED",
-    "caution": null,
-    "informational": false,
-    "status": "INCONCLUSIVE",
-    "analysis_window": null,
-    "applicability": "APPLICABLE",
-    "evidence": {
-     "items": []
-    },
-    "attribution": null,
-    "ood_score": null,
-    "provenance": {
-     "engine_version": "not run",
-     "model_hash": null,
-     "source": "external adapter",
-     "validated_on": [],
-     "wrapper_version": "3.0.0"
-    },
-    "notes": "Awaiting trained checkpoint: Layer 1 has no frozen checkpoint yet, so it did not run. No score is inferred.",
-    "placeholder": false
    },
    {
     "engine_id": "face.spatial.deepfakebench",
@@ -483,35 +445,6 @@
      {
       "technique": "Spatial",
       "findings": [
-       {
-        "engine_id": "face.spatial.layer1",
-        "label": "Layer 1 unified detector (CLIP ViT-B/16)",
-        "domain": "Face",
-        "technique": "Spatial",
-        "outcome": "INCONCLUSIVE",
-        "confidence": null,
-        "raw_score": null,
-        "calibration": "UNCALIBRATED",
-        "caution": null,
-        "informational": false,
-        "status": "INCONCLUSIVE",
-        "analysis_window": null,
-        "applicability": "APPLICABLE",
-        "evidence": {
-         "items": []
-        },
-        "attribution": null,
-        "ood_score": null,
-        "provenance": {
-         "engine_version": "not run",
-         "model_hash": null,
-         "source": "external adapter",
-         "validated_on": [],
-         "wrapper_version": "3.0.0"
-        },
-        "notes": "Awaiting trained checkpoint: Layer 1 has no frozen checkpoint yet, so it did not run. No score is inferred.",
-        "placeholder": false
-       },
        {
         "engine_id": "face.spatial.deepfakebench",
         "label": "DeepFakeBench face-forgery detector",

@@ -1,0 +1,19 @@
+// Maps the real TraceFrame report (schema 3.0) onto the design's per-engine rows.
+// Nothing is invented: confidence only appears when an engine is CALIBRATED; otherwise the raw
+// model score is carried separately and labelled as such. There is no fused verdict.
+const VERDICT = { DETECTED: 'DETECTED', NOT_DETECTED: 'NOT DETECTED', INCONCLUSIVE: 'INCONCLUSIVE', UNVERIFIABLE: 'UNVERIFIABLE' };
+
+export function engineRows(report) {
+  return report.findings.map((f) => ({
+    domain: f.domain,
+    technique: f.technique,
+    engine: f.label,
+    verdict: f.informational ? 'N/A' : VERDICT[f.status] || 'N/A',
+    confidence: typeof f.confidence === 'number' ? f.confidence : null,
+    raw: !f.informational && typeof f.raw_score === 'number' ? f.raw_score : null,
+    uncalibrated: f.calibration !== 'CALIBRATED' && !f.informational,
+    caution: f.caution || null,
+    note: f.notes,
+    transcript: f.evidence?.transcript || null,
+  }));
+}

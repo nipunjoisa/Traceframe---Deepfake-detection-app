@@ -36,6 +36,9 @@ export async function engineStatuses(env = process.env) {
         domain: entry.domain,
         environment_variable: entry.env ?? null,
       };
+      if (entry.under_development) {
+        return { ...base, status: ENGINE_STATUS.AWAITING, detail: entry.awaiting };
+      }
       if (entry.placeholder) {
         return { ...base, status: ENGINE_STATUS.AWAITING, detail: 'Placeholder: no SDK integrated' };
       }

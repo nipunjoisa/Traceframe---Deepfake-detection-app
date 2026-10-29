@@ -1,0 +1,88 @@
+// Builds the PDF report client-side (jsPDF). Every engine is listed individually,
+// verdict labels are verbatim, and there is deliberately no fused score.
+import { jsPDF } from 'jspdf';
+
+const VERDICT_RGB = {
+  'DETECTED': [184, 119, 0], 'NOT DETECTED': [12, 122, 98], 'INCONCLUSIVE': [90, 90, 90],
+  'N/A': [120, 120, 120], 'UNVERIFIABLE': [120, 120, 120],
+};
+const INK = [10, 10, 10], MUTED = [110, 110, 110], LINE = [215, 215, 215], VIOLET = [128, 82, 255];
+
+function frameJpeg(video) {
+  try {
+    if (!video || video.readyState < 2 || !video.videoWidth) return null;
+    const w = Math.min(960, video.videoWidth), h = Math.round((w * video.videoHeight) / video.videoWidth);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(video, 0, 0, w, h);
+    return { url: c.toDataURL('image/jpeg', 0.82), w, h };
+  } catch (e) { return null; }
+}
+
+export function downloadPdf({ rows, filename, durationS, video, summary }) {
+  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 48;
+  let y = M;
+
+  doc.setFillColor(...VIOLET); doc.triangle(M, y + 10, M + 11, y + 10, M + 5.5, y, 'F');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...INK);
+  doc.text('TRACEFRAME · SYNTHETIC MEDIA DETECTOR', M + 18, y + 9, { charSpace: 1.4 });
+  doc.setFont('helvetica', 'normal'); doc.setTextColor(...MUTED);
+  doc.text(new Date().toLocaleString(), W - M, y + 9, { align: 'right' });
+  y += 34;
+  doc.setDrawColor(...LINE); doc.line(M, y, W - M, y); y += 34;
+
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(28); doc.setTextColor(...INK);
+  doc.text('Analysis report', M, y); y += 28;
+  const meta = [['File', filename || '—'],
+    ['Duration', typeof durationS === 'number' ? durationS.toFixed(1) + ' s' : '—'],
+    ['Engines', String(rows.length)]];
+  const shot = frameJpeg(video);
+  const thumbW = shot ? 230 : 0;
+  let my = y;
+  meta.forEach(([k, v]) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...MUTED); doc.text(k.toUpperCase(), M, my, { charSpace: 1 });
+    doc.setFontSize(12); doc.setTextColor(...INK);
+    const lines = doc.splitTextToSize(String(v), W - 2 * M - thumbW - 24);
+    doc.text(lines, M, my + 15); my += 15 + lines.length * 14 + 12;
+  });
+  if (shot) {
+    const th = (thumbW * shot.h) / shot.w;
+    doc.addImage(shot.url, 'JPEG', W - M - thumbW, y - 8, thumbW, th, undefined, 'FAST');
+    doc.setDrawColor(...LINE); doc.roundedRect(W - M - thumbW, y - 8, thumbW, th, 6, 6);
+    my = Math.max(my, y - 8 + th + 8);
+  }
+  y = my + 10;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...MUTED);
+  const intro = [summary, 'Each engine reports independently. This report intentionally contains no combined real/fake score; read each verdict on its own.'].filter(Boolean).join(' ');
+  const note = doc.splitTextToSize(intro, W - 2 * M);
+  doc.text(note, M, y); y += note.length * 13 + 22;
+
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...MUTED);
+  doc.text('ENGINE FINDINGS', M, y, { charSpace: 1.2 }); y += 10; doc.setDrawColor(...LINE); doc.line(M, y, W - M, y); y += 22;
+
+  rows.forEach((en) => {
+    const text = [en.note, en.raw !== null ? `Raw model score ${en.raw.toFixed(2)} (uncalibrated, not a probability).` : '', en.caution || ''].filter(Boolean).join(' ');
+    const noteLines = text ? doc.splitTextToSize(text, W - 2 * M) : [];
+    const need = 14 + 16 + 22 + noteLines.length * 13 + 26;
+    if (y + need > H - 60) { doc.addPage(); y = M; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...MUTED);
+    doc.text([en.domain, en.technique].filter(Boolean).join('  ·  ').toUpperCase(), M, y, { charSpace: 0.8 }); y += 16;
+    doc.setFontSize(13); doc.setTextColor(...INK); doc.text(String(en.engine || '—'), M, y); y += 24;
+    doc.setFontSize(17); doc.setTextColor(...(VERDICT_RGB[en.verdict] || MUTED)); doc.text(String(en.verdict), M, y);
+    doc.setFontSize(8); doc.setTextColor(...MUTED); doc.text('CONFIDENCE', W - M, y - 12, { align: 'right', charSpace: 0.8 });
+    doc.setFontSize(15); doc.setTextColor(...INK);
+    doc.text(typeof en.confidence === 'number' ? Math.round(en.confidence * 100) + '%' : '—', W - M, y + 2, { align: 'right' });
+    y += 16;
+    if (noteLines.length) { doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...MUTED); doc.text(noteLines, M, y + 4); y += noteLines.length * 13 + 4; }
+    y += 12; doc.setDrawColor(...LINE); doc.line(M, y, W - M, y); y += 22;
+  });
+
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...MUTED);
+    doc.text('TraceFrame · itemized verdicts, no combined score', M, H - 28);
+    doc.text('Page ' + i + ' / ' + n, W - M, H - 28, { align: 'right' });
+  }
+  const base = String(filename || 'clip').replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_');
+  doc.save('report-' + base + '.pdf');
+}

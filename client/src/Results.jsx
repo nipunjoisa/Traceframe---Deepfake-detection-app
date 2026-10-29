@@ -1,0 +1,79 @@
+import React, { useRef } from 'react';
+import { useBrain } from './useBrain.js';
+import { downloadPdf } from './reportPdf.js';
+
+// Shape + colour, so colour is never the only cue. Labels are verbatim.
+const VERDICTS = {
+  'DETECTED': { cls: 'v-detected', icon: <path d="M10 2 18 17H2z" fill="currentColor" /> },
+  'NOT DETECTED': { cls: 'v-not-detected', icon: <path d="M10 2 18 17H2z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /> },
+  'INCONCLUSIVE': { cls: 'v-inconclusive', icon: <path d="M10 2 18 17H2z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeDasharray="3 3" /> },
+  'N/A': { cls: 'v-na', icon: <path d="M3 10h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /> },
+  'UNVERIFIABLE': { cls: 'v-unverifiable', icon: <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeDasharray="2 3" /> },
+};
+
+function Row({ en, i }) {
+  const v = VERDICTS[en.verdict] || VERDICTS['N/A'];
+  return (
+    <li className="engine-row fade-up" style={{ '--i': i }}>
+      <p className="t-label-sm c-ash">{[en.domain, en.technique].filter(Boolean).join(' · ')}</p>
+      <p className="t-h2xs">{en.engine || '—'}</p>
+      <div className="engine-head">
+        <span className={`verdict ${v.cls}`}><svg viewBox="0 0 20 20" aria-hidden="true">{v.icon}</svg><span>{en.verdict}</span></span>
+        <div className="conf">
+          <small className="t-label-sm c-ash">Confidence</small>
+          <span>{typeof en.confidence === 'number' ? Math.round(en.confidence * 100) + '%' : '—'}</span>
+        </div>
+      </div>
+      {en.note && <p className="t-body c-mist">{en.note}</p>}
+      {en.raw !== null && (
+        <p className="t-caption c-ash">Raw model score {en.raw.toFixed(2)} · uncalibrated, not a probability or a confidence.</p>
+      )}
+      {en.caution && <p className="t-caption c-amber">⚠ {en.caution}</p>}
+      {en.transcript && <p className="t-body c-mist" style={{ fontStyle: 'italic' }}>“{typeof en.transcript === 'string' ? en.transcript : en.transcript.text || JSON.stringify(en.transcript)}”</p>}
+    </li>
+  );
+}
+
+export function Results({ rows, summary, filename, durationS, videoUrl, recorded, onRestart }) {
+  const canvas = useRef(null);
+  const video = useRef(null);
+  useBrain(canvas, { spin: 0.08, frames: [{ x: 0.1, y: 0, scale: 1.1, dim: 0.22 }] });
+
+  return (
+    <>
+      <canvas id="stage" ref={canvas} aria-hidden="true" />
+      <div className="shell page" style={{ paddingBottom: 'var(--spacing-120)', paddingTop: 80 }}>
+        <main className="report" style={{ paddingTop: 'var(--spacing-60)' }}>
+          <aside className="report-aside">
+            <p className="t-label c-amber" style={{ marginBottom: 'var(--spacing-24)' }}>{recorded ? 'Report · recorded sample' : 'Report'}</p>
+            <h1 className="t-heading-sm">Engine findings</h1>
+            {videoUrl && (
+              <div className="video-frame report-video">
+                <video ref={video} src={videoUrl + '#t=0.1'} controls playsInline preload="metadata" />
+              </div>
+            )}
+            <dl style={{ marginTop: 'var(--spacing-30)', display: 'grid', gap: 'var(--spacing-12)' }}>
+              <div><dt className="t-label-sm c-ash">File</dt><dd className="t-h2xs" style={{ wordBreak: 'break-all', margin: 0 }}>{filename || '—'}</dd></div>
+              <div><dt className="t-label-sm c-ash">Duration</dt><dd className="t-h2xs" style={{ margin: 0 }}>{typeof durationS === 'number' ? durationS.toFixed(1) + ' s' : '—'}</dd></div>
+            </dl>
+            {summary && <p className="t-body" style={{ marginTop: 'var(--spacing-30)', maxWidth: 380 }}>{summary}</p>}
+            <p className="t-body c-mist" style={{ marginTop: 'var(--spacing-12)', maxWidth: 380 }}>
+              Each engine reports on its own. There is deliberately no combined score.
+            </p>
+            <div className="report-actions">
+              <button type="button" className="btn-primary"
+                onClick={() => downloadPdf({ rows, filename, durationS, video: video.current, summary })}>
+                <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                Download PDF report
+              </button>
+              <a href="/" className="btn-outline" onClick={(e) => { e.preventDefault(); onRestart(); }}>Analyze another clip</a>
+            </div>
+          </aside>
+          <section aria-live="polite">
+            <ol className="engines">{rows.map((en, i) => <Row key={en.engine + i} en={en} i={i} />)}</ol>
+          </section>
+        </main>
+      </div>
+    </>
+  );
+}

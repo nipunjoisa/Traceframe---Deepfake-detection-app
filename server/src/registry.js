@@ -11,7 +11,9 @@ export const ENGINE_REGISTRY = {
     env: 'LAYER1_API_URL',
     layer1: true,
     timeout_ms: 120000,
-    awaiting: 'No trained Layer 1 checkpoint yet',
+    // Still under development: never dispatched and never shown in results or reports.
+    under_development: true,
+    awaiting: 'Under development: not run in analyses',
   },
   deepfakebench: {
     engine_id: 'face.spatial.deepfakebench',

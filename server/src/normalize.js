@@ -458,6 +458,8 @@ export function buildReport(stored, { analysisId = null } = {}) {
   const diagnostics = [];
 
   for (const raw of stored.engines ?? []) {
+    // Engines under development produce no output, including in older stored jobs.
+    if (ENGINE_REGISTRY[raw.engine_id]?.under_development) continue;
     if (DIAGNOSTICS[raw.engine_id]) {
       diagnostics.push(normalizeDiagnostic(raw));
     } else if (raw.execution_status === 'SKIPPED') {

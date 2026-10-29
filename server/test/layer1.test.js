@@ -7,6 +7,7 @@ import {
   OPEN_SET_PENDING_NOTE,
   summarizeEvidence,
 } from '../src/normalize.js';
+import { PIPELINE_STAGES } from '../src/analyzer.js';
 
 const layer1 = (response) => ({
   engine_id: 'layer1_clip',
@@ -31,12 +32,20 @@ test('Layer 1 contract fields are mapped without inventing scores', () => {
   assert.equal(finding.confidence, null);
 });
 
-test('Layer 1 without a checkpoint is INCONCLUSIVE, awaiting checkpoint', () => {
-  const report = buildReport({ engines: [{ engine_id: 'layer1_clip', execution_status: 'UNAVAILABLE' }] });
-  assert.equal(report.findings[0].outcome, 'INCONCLUSIVE');
-  assert.match(report.findings[0].notes, /awaiting trained checkpoint/i);
-  assert.equal(report.open_set.status, 'YET TO BE FINISHED');
-  assert.equal(report.open_set.outcome, null);
+test('Layer 1 (CLIP, under development) produces no output in reports or the pipeline', () => {
+  for (const raw of [
+    { engine_id: 'layer1_clip', execution_status: 'UNAVAILABLE' },
+    layer1({ decision: 'FAKE', decision_confidence: 0.95, ood_score: 0.9, model_version: 'x' }),
+  ]) {
+    const report = buildReport({ engines: [raw] });
+    assert.deepEqual(report.findings, []);
+    assert.deepEqual(report.groups, []);
+    assert.equal(report.summary.counts.total, 0);
+    assert.ok(!JSON.stringify(report).includes('face.spatial.layer1"'));
+    assert.equal(report.open_set.status, 'YET TO BE FINISHED');
+    assert.equal(report.open_set.outcome, null);
+  }
+  assert.ok(!PIPELINE_STAGES.some((stage) => stage.key === 'layer1_clip'));
 });
 
 test('open-set status uses the configured threshold and is labelled uncalibrated', () => {
@@ -75,7 +84,10 @@ test('an uncalibrated UNFAMILIAR open-set state is not counted as a detection', 
     ],
   });
   // buildReport reads OOD_THRESHOLD from the environment; force a value via buildOpenSet instead.
-  const openSet = buildOpenSet(report.findings[0], '0.5');
+  const openSet = buildOpenSet(
+    normalizeFinding(layer1({ decision: 'REAL', decision_confidence: 0.9, ood_score: 0.95, model_version: 'x' })),
+    '0.5',
+  );
   assert.equal(openSet.status, 'UNFAMILIAR');
   assert.equal(openSet.outcome, null);
   assert.equal(report.summary.counts.detected, 0);
@@ -94,8 +106,8 @@ test('open-set without an ood_score is YET TO BE FINISHED and not a signal', () 
   assert.equal(openSet.outcome, null);
   assert.equal(openSet.caution, null);
   assert.ok(!['FAMILIAR', 'UNFAMILIAR', 'UNKNOWN'].includes(openSet.status));
-  // Not a signal: counts cover only the two engine findings, and the line is unaffected.
-  assert.deepEqual(report.summary.counts, { detected: 0, not_detected: 1, inconclusive: 1, total: 2 });
+  // Not a signal: counts cover only the engine findings (Layer 1 produces none), and the line is unaffected.
+  assert.deepEqual(report.summary.counts, { detected: 0, not_detected: 1, inconclusive: 0, total: 1 });
   assert.doesNotMatch(report.summary.coverage_note, /open-set/i);
 
   // Layer 1 ran but returned no ood_score: same pending state.

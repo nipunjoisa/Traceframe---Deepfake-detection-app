@@ -126,7 +126,9 @@ export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = 
 // Stages shown in the UI's live pipeline, in display order.
 export const PIPELINE_STAGES = [
   { key: 'probe', label: 'Media probe (FFprobe)' },
-  ...['layer1_clip', 'deepfakebench', 'aasist', 'whisper', 'syncnet', 'c2pa'].map((key) => ({
+  ...['layer1_clip', 'deepfakebench', 'aasist', 'whisper', 'syncnet', 'c2pa']
+    .filter((key) => !ENGINE_REGISTRY[key].under_development)
+    .map((key) => ({
     key,
     label: ENGINE_REGISTRY[key].label,
     engine_id: ENGINE_REGISTRY[key].engine_id,
@@ -190,7 +192,7 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
     audioEngine('AASIST_API_URL', 'aasist', 'audio', 'synthetic_speech'),
     audioEngine('WHISPER_API_URL', 'whisper', 'transcription', 'speech_transcription'),
     audioEngine('SYNCNET_API_URL', 'syncnet', 'cross_modal', 'av_synchrony'),
-  ];
+  ].filter((task) => !ENGINE_REGISTRY[task.name]?.under_development);
 
   let engines, context;
   try {

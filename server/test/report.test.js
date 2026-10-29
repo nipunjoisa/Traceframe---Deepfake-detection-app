@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildReport, buildSummary, DISAGREEMENT_NOTE, groupFindings, SUMMARY_LINES } from '../src/normalize.js';
+import { buildReport, buildSummary, DISAGREEMENT_NOTE, findDisagreements, groupFindings, SUMMARY_LINES } from '../src/normalize.js';
 import { runEngines } from '../src/analyzer.js';
 
 const finding = (domain, outcome, technique = 'Spatial', calibration = 'UNCALIBRATED') => ({
@@ -95,7 +95,7 @@ test('one failing or slow engine does not fail the others', async () => {
 });
 
 test('report exposes summary and groups', () => {
-  const report = buildReport({ engines: [{ engine_id: 'layer1_clip', execution_status: 'UNAVAILABLE' }] });
+  const report = buildReport({ engines: [{ engine_id: 'deepfakebench', execution_status: 'UNAVAILABLE' }] });
   assert.equal(report.summary.line, SUMMARY_LINES.INSUFFICIENT);
   assert.equal(report.summary.mostly_inconclusive, true);
   assert.equal(report.groups[0].domain, 'Face');
@@ -117,21 +117,17 @@ test('an uncalibrated UNFAMILIAR open-set state does not set the summary line', 
 });
 
 test('opposite outcomes in the same domain produce a disagreement note', () => {
-  const report = buildReport({
-    engines: [
-      { engine_id: 'layer1_clip', execution_status: 'COMPLETED', response: { decision: 'FAKE', decision_confidence: 0.9 } },
-      { engine_id: 'deepfakebench', execution_status: 'COMPLETED', response: { outcome: 'NOT_DETECTED' } },
-      { engine_id: 'aasist', execution_status: 'COMPLETED', response: { outcome: 'DETECTED', confidence: 0.9 } },
-    ],
-  });
-  assert.equal(report.disagreements.length, 1);
-  assert.deepEqual(report.disagreements[0], {
-    domain: 'Face',
-    note: DISAGREEMENT_NOTE,
-    detected: ['face.spatial.layer1'],
-    not_detected: ['face.spatial.deepfakebench'],
-  });
-  assert.equal(report.groups.find((g) => g.domain === 'Face').disagreement.note, DISAGREEMENT_NOTE);
-  assert.equal(report.groups.find((g) => g.domain === 'Audio').disagreement, null);
+  const findings = [
+    { engine_id: 'face.a', domain: 'Face', technique: 'Spatial', outcome: 'DETECTED' },
+    { engine_id: 'face.b', domain: 'Face', technique: 'Spatial', outcome: 'NOT_DETECTED' },
+    { engine_id: 'audio.c', domain: 'Audio', technique: 'Frequency', outcome: 'DETECTED' },
+  ];
+  const disagreements = findDisagreements(findings);
+  assert.deepEqual(disagreements, [
+    { domain: 'Face', note: DISAGREEMENT_NOTE, detected: ['face.a'], not_detected: ['face.b'] },
+  ]);
+  const groups = groupFindings(findings);
+  assert.equal(groups.find((g) => g.domain === 'Face').disagreement.note, DISAGREEMENT_NOTE);
+  assert.equal(groups.find((g) => g.domain === 'Audio').disagreement, null);
   assert.equal(DISAGREEMENT_NOTE, 'Engines disagree in this domain: see both results');
 });
