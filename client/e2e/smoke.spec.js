@@ -121,3 +121,24 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+test('recorded sample replays a saved real run and is always labelled as one', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  await page.goto('/#analyze');
+  await page.waitForTimeout(2500);
+  await page.getByRole('button', { name: /Recorded sample/ }).click();
+  await expect(page.getByText('Report · recorded sample')).toBeVisible();
+  const rows = page.locator('ol.engines > li');
+  await expect(rows.first()).toBeVisible();
+  const layer1 = page.locator('ol.engines > li', { hasText: 'Layer 1 unified detector' });
+  await expect(layer1).toContainText('Limitations of this engine');
+  await expect(page.getByRole('region', { name: 'Unseen-content score' })).toContainText('RAW SCORE ONLY, NOT INTERPRETED');
+  await expect(page.getByRole('region', { name: 'Engine run status' })).toContainText('engines ran');
+  await expect(page.getByText('Server downloads are available for live analyses only.')).toBeVisible();
+  const text = await page.locator('body').innerText();
+  expect(text).not.toMatch(/overall (score|verdict)|fused score|authenticity score/i);
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: path.join(shots, '06-recorded-sample.png') });
+  expect(errors, errors.join('\n')).toEqual([]);
+});

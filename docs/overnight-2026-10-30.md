@@ -65,3 +65,12 @@ Known follow-up: the saved recorded sample still carries the old `open_set`; Pha
 - CLAUDE.md: client section rewritten for the React UI (files, no router, design CSS, brain, e2e + the `ol.engines > li` selector); new Layer 1 section (frozen tag, checkpoint hash, service and port, verdict mapping, limitations that must always be surfaced, encoder-build guard, unseen-content score); known-gaps updated; every existing reporting rule left intact.
 - README: Layer 1 section, port 9300, env table, engine table, front-end section, scripts, limitations.
 - The server-rendered PDF (`server/src/report.js`) now also carries each finding's warnings, limitations and raw-score label; a test records the text written to the PDF and asserts it. `docs/demo-script.md` got a staleness banner and an updated open-set bullet but was not rewritten (panel names in it are from the old UI).
+
+## Phase 6 — full verification (22:41-22:48, machine clock)
+- 6.1 Clean stop of all six ports, `npm run demo` (starts API+client, Whisper, AASIST, DeepFakeBench, Layer 1), `npm run preflight`: **READY, 0 failing, 0 warnings**. Offline-as-expected: SyncNet, C2PA placeholder, Fact Check key.
+- 6.2 `npm test`: **70 pass, 0 fail, 0 skipped** (includes the live Layer 1 `/health` check, the PDF-text assertions and the engine-timing tests).
+- 6.3 `npm run demo:clips` (idempotent, clips already present) then all three clips through the real API: results in `docs/layer1-demo-clips-final-2026-10-30.json`. Layer 1 logits are identical to the earlier run (-2.29 / -2.62 / -1.84): deterministic on this build.
+- Extra, live: with the Layer 1 service killed, a real analysis still completed with `called_via: subprocess` (6.6 s, same logit 0.156, encoder matches reference); service restarted afterwards.
+- 6.4 `npm run record-sample` from the fresh run of `2_deepfake_face.webm`: the recorded sample now includes Layer 1 (with limitations), the new open-set card and `execution` data.
+- 6.5 Playwright: 2 tests pass (live flow; recorded sample, which must stay labelled). Fresh screenshots in `docs/screenshots/2026-10-30/final/`.
+- 6.6 `vite build` succeeds. (Bundle is ~1.1 MB because of three.js + jsPDF; not split.)
