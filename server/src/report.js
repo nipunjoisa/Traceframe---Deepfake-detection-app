@@ -5,7 +5,7 @@ import PDFDocument from 'pdfkit';
 function scoreText(finding) {
   if (finding.confidence !== null) return `calibrated confidence: ${finding.confidence.toFixed(2)}`;
   if (finding.raw_score !== null && finding.raw_score !== undefined) {
-    return `raw model score (uncalibrated): ${finding.raw_score.toFixed(2)}`;
+    return `raw model score (uncalibrated${finding.raw_score_label ? `; ${finding.raw_score_label}` : ''}): ${finding.raw_score.toFixed(2)}`;
   }
   return 'confidence: none';
 }
@@ -52,6 +52,11 @@ export function renderPdf(report, stream) {
         pdf.fontSize(10).text(`  ${findingLine(finding)}`);
         pdf.fontSize(9).text(`    ${finding.notes}`);
         if (finding.caution) pdf.text(`    CAUTION: ${finding.caution}`);
+        for (const warning of finding.warnings ?? []) pdf.text(`    WARNING: ${warning}`);
+        if (finding.limitations?.length) {
+          pdf.text('    LIMITATIONS OF THIS ENGINE:');
+          for (const limitation of finding.limitations) pdf.text(`      - ${limitation}`);
+        }
         const transcript = finding.evidence.transcript;
         if (transcript) {
           pdf.text(`    Language: ${transcript.language ?? 'unknown'}`);

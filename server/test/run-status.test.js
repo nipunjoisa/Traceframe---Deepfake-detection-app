@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PassThrough } from 'node:stream';
+import PDFDocument from 'pdfkit';
 import { runEngines } from '../src/analyzer.js';
 import { buildReport } from '../src/normalize.js';
 
@@ -31,4 +33,38 @@ test('findings expose what actually happened: execution status and duration', ()
   assert.deepEqual(byId['audio.frequency.aasist'].execution, { status: 'FAILED', duration_ms: 60001 });
   assert.equal(byId['av.temporal.syncnet'].execution.status, 'UNAVAILABLE');
   assert.equal(byId['audio.frequency.aasist'].outcome, 'INCONCLUSIVE');
+});
+
+test('the server PDF carries Layer 1 warnings, limitations and the raw-score label', async () => {
+  const { renderPdf } = await import('../src/report.js');
+  const { toAdapterResponse, LAYER1_FROZEN } = await import('../src/layer1.js');
+  const response = toAdapterResponse({
+    schema_version: 'layer1.infer/2', provenance: { ffmpeg: 'ffmpeg version 7.1.1', libx264: 'core 164 r3204 373697b' }, checkpoint_sha256: LAYER1_FROZEN.checkpoint_sha256, calibrated: true, device: 'cpu', recipe: 'r2',
+    results: [{ status: 'ok', decision: 'real', logit: -1, p_fake: 0.2, confidence: 0.8, threshold_logit: 1.963, temperature: 1.354, ood_score: 900, model_version: 'm', warnings: [] }],
+  });
+  const report = buildReport({ engines: [{ engine_id: 'layer1_clip', execution_status: 'COMPLETED', duration_ms: 900, response }] });
+  // PDF streams are compressed, so record every string handed to the PDF writer instead.
+  const written = [];
+  const originalText = PDFDocument.prototype.text;
+  PDFDocument.prototype.text = function (value, ...rest) { written.push(String(value)); return originalText.call(this, value, ...rest); };
+  const chunks = [];
+  await new Promise((resolve) => {
+    const stream = new PassThrough();
+    stream.on('data', (c) => chunks.push(c)).on('end', resolve);
+    renderPdf(report, stream);
+  });
+  PDFDocument.prototype.text = originalText;
+  const pdf = Buffer.concat(chunks);
+  assert.ok(pdf.length > 1000 && pdf.subarray(0, 4).toString() === '%PDF');
+  const text = written.join('\n');
+  assert.match(text, /WARNING: Scores may shift by ~0\.39 logit/);
+  assert.match(text, /LIMITATIONS OF THIS ENGINE/);
+  assert.match(text, /weak evidence/);
+  assert.match(text, /0\.483/);
+  assert.match(text, /RAW SCORE ONLY, NOT INTERPRETED/);
+  assert.doesNotMatch(text, /YET TO BE FINISHED/);
+  const finding = report.findings[0];
+  assert.match(finding.warnings[0], /Scores may shift by ~0\.39 logit/);
+  assert.ok(finding.limitations.length >= 5);
+  assert.match(finding.raw_score_label, /temperature scaling/);
 });

@@ -60,3 +60,8 @@ Known follow-up: the saved recorded sample still carries the old `open_set`; Pha
 - Smoke test extended (run status, audit, JSON and PDF downloads); screenshots `04d-run-status.png`, `04e-audit.png`.
 - Old recorded sample predates `execution`, so the panel labels it "status not recorded" until Phase 6 refreshes it.
 - (d) frame strip and (e) waveform restored (`client/src/Media.jsx`), committed together. Smoke test asserts every thumbnail loads and the waveform renders; screenshots `04f-frames.png`, `04g-waveform.png`. Per-frame values are labelled raw and uncalibrated, never combined.
+
+## Phase 5 — docs (22:45-22:55, machine clock)
+- CLAUDE.md: client section rewritten for the React UI (files, no router, design CSS, brain, e2e + the `ol.engines > li` selector); new Layer 1 section (frozen tag, checkpoint hash, service and port, verdict mapping, limitations that must always be surfaced, encoder-build guard, unseen-content score); known-gaps updated; every existing reporting rule left intact.
+- README: Layer 1 section, port 9300, env table, engine table, front-end section, scripts, limitations.
+- The server-rendered PDF (`server/src/report.js`) now also carries each finding's warnings, limitations and raw-score label; a test records the text written to the PDF and asserts it. `docs/demo-script.md` got a staleness banner and an updated open-set bullet but was not rewritten (panel names in it are from the old UI).

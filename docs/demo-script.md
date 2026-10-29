@@ -1,3 +1,5 @@
+> **Note (2026-10-30):** this script predates the new UI and Layer 1. Panel names (signal meter, engine cards) have changed; see README "The front end" and the Layer 1 section. Clip 2 now shows Layer 1 NOT_DETECTED while DeepFakeBench and AASIST DETECT: use it to demonstrate disagreement and why Layer 1 is weak evidence.
+
 # TraceFrame demo script (8 minutes)
 
 **Before you present:** run `npm run demo`, then `npm run preflight` (it must print **READY**). Have the three clips from `npm run demo:clips` ready in `demo-clips/`. Each analysis takes about 15–20 s once the services are warm. To show news search, run the query below once beforehand so GDELT's answer is cached; GDELT rate-limits heavily.
@@ -28,7 +30,8 @@ Drag it onto the upload box, optionally with the news query `Nancy Reagan`, and 
 - **Face forensics → DeepfakeBench:** NOT_DETECTED, UNCALIBRATED. Mean fake probability ≈ 0.04, per-frame range 0.005–0.15, face found in 26 of 32 sampled frames.
 - **Audio forensics → AASIST:** NOT_DETECTED, UNCALIBRATED (bona fide scored higher).
 - **Context → Whisper:** TRANSCRIBED. "Hello everybody. This past week we lost an American icon… former first lady Nancy Reagan…". It is informational and never a detection.
-- **Open-set status:** *YET TO BE FINISHED*: "Awaiting trained Layer 1 checkpoint; open-set scoring not yet available."
+- **Layer 1 (frozen `layer1_v1`):** NOT_DETECTED, UNCALIBRATED, with its limitations on the card. Say it plainly: a Layer 1 NOT_DETECTED is weak evidence; on commercial generators it is at chance.
+- **Open-set card:** *RAW SCORE ONLY, NOT INTERPRETED*. The unseen-content score tracks dataset identity, not generator novelty, so it is shown for transparency and is not evidence of an unseen generator.
 - Point at the standing note: **NOT_DETECTED is not evidence of authenticity.**
 
 ## 3:00–5:00 · Clip 2: known face deepfake (`2_deepfake_face.webm`)
