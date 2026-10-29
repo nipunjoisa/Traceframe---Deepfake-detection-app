@@ -1,6 +1,69 @@
-# Overnight session 2026-10-30 (unattended)
+# Overnight handover — TraceFrame Layer 2, 2026-10-30
 
-Branch: `layer2-overnight-2026-10-30`. Started 2026-10-29 22:05 IST.
+Branch: `layer2-overnight-2026-10-30` (not merged, no PR). Session ran unattended from 22:05 to about 22:50 on the machine clock (the clock, not my estimate; the brief's 06:00 deadline was never close). Every step below was verified by running it; where something could not be verified, it says so.
+
+## What works now that did not at 22:00
+- **The ported UI was never looked at before; now it is tested.** A Playwright suite (`cd client && npx playwright test`, 3 tests) drives the real UI against the real API: upload, loading, results, theme toggle, PDF download, no console errors, every engine row shows an allowed verdict, no fused score and no REAL/FAKE text anywhere, the ingestion SHA-256 shown equals the SHA-256 of the file uploaded, frame thumbnails load, the recorded sample is labelled, a corrupt upload ends on the upload slide with a readable reason. Screenshots: `docs/screenshots/2026-10-30/` (and `final/`).
+- **Layer 1 v1 (frozen, tag `layer1-v1.1`) is a real engine.** Checkpoint hash verified (5b561418…d50c8) at service start, in preflight, and on every result. `npm run layer1` (port 9300) keeps it warm; if the service is down the API runs `python -m dfd.infer` once (tested live: same score, 6.6 s). Failures, timeouts and schema rejects are INCONCLUSIVE with a reason. `npm run demo` and `npm run preflight` include it.
+- **Layer 1's limitations travel with every result** (structured `limitations`, always visible on its card, in the client PDF and in the server PDF), including the closed-source result (AUC 0.483), the 0.01 to 0.28 false-positive spread, single seed, and "NOT_DETECTED is weak evidence".
+- **Encoder-build guard**: compares the ffmpeg / libx264 Layer 1 actually used with the reference (9.0.2 / core 165) and attaches the ~0.39 logit warning on a mismatch; warns, never blocks. The audit panel shows used vs reference.
+- **The open-set card is honest**: `YET TO BE FINISHED` is gone; the raw unseen-content score is shown as `RAW SCORE ONLY, NOT INTERPRETED` with the statement that it tracks dataset identity, not generator novelty.
+- **Restored UI pieces** (new design): engine run-status panel (ran / unavailable / failed / skipped, wall-clock time per engine), JSON and server-PDF download links, audit panel (hash, ffprobe facts, versions, checkpoint and sidecar hashes, encoder build, latency), frame strip, waveform, and the engine-disagreement notice.
+- **Server data that did not exist**: per-engine `execution` (status, duration) on every finding.
+- **Docs**: CLAUDE.md (client section rewritten, new Layer 1 section, every reporting rule kept), README, `services/layer1/README.md`.
+- **Verification** (all after the last code change): 75 server tests pass (0 fail, 0 skipped), 3 Playwright tests pass, `vite build` succeeds, `npm run preflight` READY with 0 failing and 0 warnings, all three demo clips analysed end to end, recorded sample refreshed with Layer 1.
+
+## Layer 1's measured output on the three demo clips (real API, device mps, encoder matches reference)
+| clip | Layer 1 | logit | p_fake (T-scaled) | ood_score (raw) | what the other engines said |
+|---|---|---|---|---|---|
+| 1_real_face.mp4 (White House address) | NOT_DETECTED | -2.29 | 0.156 | 1344.0 | DeepFakeBench NOT_DETECTED, AASIST NOT_DETECTED |
+| 2_deepfake_face.webm (RepresentUs "Putin" ad, disclosed as not real) | **NOT_DETECTED** | -2.62 | 0.127 | 1398.6 | DeepFakeBench DETECTED, AASIST DETECTED |
+| 3_tts_no_face.mp4 (macOS TTS over a plain background) | NOT_DETECTED | -1.84 | 0.205 | 2028.2 | DeepFakeBench INCONCLUSIVE (no face), AASIST DETECTED |
+
+Operating threshold logit 1.963, temperature 1.354. Identical logits on two separate runs (deterministic on this build). Full findings: `docs/layer1-demo-clips-2026-10-30.json` and `docs/layer1-demo-clips-final-2026-10-30.json`. **Layer 1 did not flag the known deepfake.** That is consistent with its documented weakness, and it is the reason its NOT_DETECTED is displayed as weak evidence. All three ood_scores exceed the in-sample p95 reference (883.9), including the real clip, which fits the finding that the score tracks dataset identity.
+
+## Decisions I took on my own, and why
+All are also listed under "Decisions taken" in the session log below. The ones most worth your review:
+1. **Port 9300, not 9100**: AASIST already owns 9100.
+2. **Standard-library HTTP service, not FastAPI**: the dfd-v2 venv has no FastAPI and installing would modify a frozen environment.
+3. **Layer 1 uses an explicit `outcome`; its `confidence` is not fed to the generic `ENGINE_MIN_CONFIDENCE=0.6` gate.** At the 95%-real-TPR operating point a real call near the threshold has confidence 0.19 and would otherwise become INCONCLUSIVE, contradicting your mapping. This is a deliberate exception to a platform rule; revisit if you disagree.
+4. **Layer 1 stays UNCALIBRATED on the platform** (registry empty); its p(fake) is shown as a labelled raw score and `confidence` stays null.
+5. **`OOD_THRESHOLD` is now ignored** and there is no FAMILIAR/UNFAMILIAR state at all (summary logic for a future calibrated one is kept but inert).
+6. **Numbers from the repo, not the brief, where they differ**: Wan 2.6 is flagged ~12% (m40, 12k checkpoint; the brief's 14% is the 6k candidate), false-positive range 0.01 to 0.28 (not 0.04). The brief's ~0.39 logit encoder shift is confirmed by `reports/m44-encoder-build-effect.md`; `docs/LAYER1_USAGE.md` still says <=0.027 and is out of date.
+7. **Removed the words REAL / FAKE / AUTHENTIC / SYNTHETIC from the decorative particle field** (it looked like a REAL/FAKE verdict cloud); replaced with FRAMES / AUDIO / MOTION / METADATA.
+8. **Relabelled the "raw score"**: for DeepFakeBench and AASIST the stored `raw_score` is the engine's certainty in its own outcome (max(p, 1-p)), so "0.96" beside NOT DETECTED looked like a high fake score. The UI and PDFs now say what it is. The server field name `raw_score` is unchanged.
+9. **Sanitised the ffprobe error** shown for corrupt uploads (it exposed the server's absolute upload path and command line).
+10. Layer 1 service also accepts `{video_path}` JSON as specified, in addition to the streamed body the other engines use.
+11. Used `git diff layer1-v1.1 HEAD -- src` (empty) rather than checking out the tag; dfd-v2 HEAD is 13 commits past the tag but its inference code is identical. Nothing in dfd-v2 or the data root was modified (dfd-v2 `git status` shows only a pre-existing untracked .DS_Store).
+
+## What failed, with the error
+- Playwright hung twice for 5 to 10 minutes: (a) the first time, `ol.engines li` also matched the new nested limitation `<li>`s and a locator waited forever (the config had no action timeout); fixed with `ol.engines > li` and a 30 s action timeout. (b) once the API was restarting (`node --watch`) mid-upload right after I edited server code. No product defect.
+- A test I wrote used `openSet` before declaring it, and another used `await` in a non-async callback; both fixed.
+- My own log: I first wrote guessed time ranges and duplicated entries from a command run twice; corrected to real clock times.
+- Not attempted because nothing is installed and installing was out of scope: a real **C2PA** verifier (no `c2patool`, no `c2pa` Python module) and a real **SyncNet** (no weights). Both remain labelled placeholders / not configured.
+- No step failed twice; nothing in Layer 1 failed.
+
+## What is left, in priority order
+1. **Review this branch** and decide on merging. Check items 3, 4 and 5 under decisions in particular.
+2. **Decide whether Layer 1 should ever be CALIBRATED on the platform.** Its false-positive rate on real video varies from 0.01 to 0.28 by source, so a single registry mapping would overstate it. I would not register one yet.
+3. **Pin or recalibrate the encoder build** wherever this runs next: a different ffmpeg/libx264 flips ~8.5% of the real FF++ videos tested in m44. The guard warns; it does not fix.
+4. **Real SyncNet and C2PA engines** (need weights / `c2patool` or `c2pa-python`).
+5. **`raw_score` semantics**: the platform field means different things per engine (certainty in the outcome vs p(fake)). Consider per-engine labels set by the adapters (Layer 1 already does) or renaming the field.
+6. Rewrite `docs/demo-script.md` for the new UI (it has a staleness banner, but panel names are old).
+7. UI polish I did not do: the particle brain shows faintly behind text on the results page (legible, but busy in light mode); no mobile-viewport test; bundle is ~1.1 MB (three.js + jsPDF, unsplit); `prefers-reduced-motion` and keyboard paths were not tested.
+8. Known gaps unchanged: no auth or rate limiting, uploads never deleted (the Layer 1 service listens on 127.0.0.1 only).
+
+## Things I think are wrong with the design but did not change
+- **Layer 1 is registered as Face / Spatial** (design doc 6.4) although it scores the whole clip (scene + face data). A clip with no face still gets a "Face" Layer 1 result, and it is grouped with DeepFakeBench, so the platform reports a same-domain "disagreement" between them on the deepfake clip. That is arguably correct (both claim to see the face forgery) but the label overstates Layer 1's face coverage. It also touches rule 5 (do not route on face presence).
+- **A bright green "NOT DETECTED" for Layer 1 reads as reassurance** even with limitations printed below it. The verdict colour is shared across engines; a weak-evidence engine may deserve a visually muted NOT DETECTED.
+- **The summary line is driven by uncalibrated engines**: "Multiple independent signals detected" on the deepfake clip counts DeepFakeBench and AASIST, while Layer 1 (a third engine) disagrees. The disagreement notice is shown, but the summary does not mention it.
+- **The platform's generic low-confidence gate (`ENGINE_MIN_CONFIDENCE`) means different things for different engines**; it is only meaningful where `confidence` is the engine's certainty in its own call.
+- Layer 1's `ood_score` is still stored, shown and exported for every result even though it should not be interpreted. I kept it for transparency as the brief asks, but it invites misreading.
+
+---
+
+## Session log (chronological, as written during the run)
+
 
 ## Decisions taken
 - Layer 1 service port: the brief says 9100, but AASIST already owns 9100 (`npm run aasist`). Layer 1 uses **9300** instead.
@@ -74,3 +137,10 @@ Known follow-up: the saved recorded sample still carries the old `open_set`; Pha
 - 6.4 `npm run record-sample` from the fresh run of `2_deepfake_face.webm`: the recorded sample now includes Layer 1 (with limitations), the new open-set card and `execution` data.
 - 6.5 Playwright: 2 tests pass (live flow; recorded sample, which must stay labelled). Fresh screenshots in `docs/screenshots/2026-10-30/final/`.
 - 6.6 `vite build` succeeds. (Bundle is ~1.1 MB because of three.js + jsPDF; not split.)
+
+## Extras after Phase 6 ("if you finish early")
+- Error-path tests against the running API (`server/test/error-paths.live.test.js`, skipped when the API is down): oversize upload (413, clear message, no partial file left), wrong extension, over-long query, corrupt video (job FAILED with a readable reason, results 409), unknown ids 404. All pass. They exposed one defect: the corrupt-file error leaked the server path and the ffprobe command line; now sanitised (`probe()` in `analyzer.js`), asserted in the test, and covered by a UI test.
+- Per-engine latency in the audit panel.
+- The engine-disagreement notice (the platform already computes `report.disagreements`) was missing from the new UI; added to the results page and the client PDF.
+- Skipped: SyncNet and C2PA beyond placeholder (no weights / no `c2patool` or `c2pa` module on the machine; installing is outside the brief).
+- Frame strip and waveform were done in Phase 4, so they did not need the early-finish slot.

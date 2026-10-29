@@ -48,6 +48,30 @@ function Row({ en, i }) {
   );
 }
 
+export function disagreementTexts(report) {
+  const label = (id) => report.findings.find((f) => f.engine_id === id)?.label ?? id;
+  return (report.disagreements ?? []).map(
+    (d) => `${d.note} (${d.domain}). DETECTED: ${d.detected.map(label).join(', ')}. NOT DETECTED: ${d.not_detected.map(label).join(', ')}. No engine overrules another and nothing is averaged.`,
+  );
+}
+
+// Same-domain engines that reached opposite outcomes: stated, never resolved or averaged.
+function Disagreements({ report }) {
+  const items = report.disagreements ?? [];
+  if (!items.length) return null;
+  const label = (id) => report.findings.find((f) => f.engine_id === id)?.label ?? id;
+  return (
+    <div role="note" aria-label="Engine disagreement" style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 6, marginBottom: 'var(--spacing-36)' }}>
+      {items.map((d) => (
+        <p key={d.domain} className="t-caption">
+          <b>{d.note}</b> ({d.domain}). DETECTED: {d.detected.map(label).join(', ')}. NOT DETECTED: {d.not_detected.map(label).join(', ')}.
+          No engine overrules another and nothing is averaged.
+        </p>
+      ))}
+    </div>
+  );
+}
+
 // Raw unseen-content score from Layer 1: reported for transparency, never interpreted, never a verdict.
 function OpenSetCard({ openSet }) {
   if (!openSet) return null;
@@ -95,7 +119,7 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
             </p>
             <div className="report-actions">
               <button type="button" className="btn-primary"
-                onClick={() => downloadPdf({ rows, filename, durationS, video: video.current, summary })}>
+                onClick={() => downloadPdf({ rows, filename, durationS, video: video.current, summary, disagreements: disagreementTexts(report) })}>
                 <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 Download PDF report
               </button>
@@ -104,6 +128,7 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
             <DownloadLinks report={report} recorded={recorded} />
           </aside>
           <section aria-live="polite">
+            <Disagreements report={report} />
             <ol className="engines">{rows.map((en, i) => <Row key={en.engine + i} en={en} i={i} />)}</ol>
             <OpenSetCard openSet={openSet} />
             <FrameStrip frames={frames} srcFor={frameSrc} />

@@ -18,7 +18,7 @@ function frameJpeg(video) {
   } catch (e) { return null; }
 }
 
-export function downloadPdf({ rows, filename, durationS, video, summary }) {
+export function downloadPdf({ rows, filename, durationS, video, summary, disagreements = [] }) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 48;
   let y = M;
@@ -53,7 +53,7 @@ export function downloadPdf({ rows, filename, durationS, video, summary }) {
   }
   y = my + 10;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...MUTED);
-  const intro = [summary, 'Each engine reports independently. This report intentionally contains no combined real/fake score; read each verdict on its own.'].filter(Boolean).join(' ');
+  const intro = [summary, ...disagreements, 'Each engine reports independently. This report intentionally contains no combined real/fake score; read each verdict on its own.'].filter(Boolean).join(' ');
   const note = doc.splitTextToSize(intro, W - 2 * M);
   doc.text(note, M, y); y += note.length * 13 + 22;
 

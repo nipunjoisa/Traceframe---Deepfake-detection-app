@@ -136,6 +136,10 @@ test('recorded sample replays a saved real run and is always labelled as one', a
   const layer1 = page.locator('ol.engines > li', { hasText: 'Layer 1 unified detector' });
   await expect(layer1).toContainText('Limitations of this engine');
   await expect(page.getByRole('region', { name: 'Unseen-content score' })).toContainText('RAW SCORE ONLY, NOT INTERPRETED');
+  // DeepFakeBench DETECTED vs Layer 1 NOT_DETECTED on this clip: the disagreement is stated, not resolved
+  const disagreement = page.getByRole('note', { name: 'Engine disagreement' });
+  await expect(disagreement).toContainText('Engines disagree in this domain');
+  await expect(disagreement).toContainText('nothing is averaged');
   await expect(page.getByRole('region', { name: 'Engine run status' })).toContainText('engines ran');
   await expect(page.getByText('Server downloads are available for live analyses only.')).toBeVisible();
   const text = await page.locator('body').innerText();
