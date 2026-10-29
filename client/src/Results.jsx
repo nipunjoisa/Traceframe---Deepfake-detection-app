@@ -26,7 +26,7 @@ function Row({ en, i }) {
       </div>
       {en.note && <p className="t-body c-mist">{en.note}</p>}
       {en.raw !== null && (
-        <p className="t-caption c-ash">Raw model score {en.raw.toFixed(2)} · uncalibrated, not a probability or a confidence.</p>
+        <p className="t-caption c-ash">Raw engine output {en.raw.toFixed(2)}: the engine’s own certainty in the outcome shown above, uncalibrated. It is not a probability that the clip is fake.</p>
       )}
       {en.caution && <p className="t-caption c-amber">⚠ {en.caution}</p>}
       {en.transcript && <p className="t-body c-mist" style={{ fontStyle: 'italic' }}>“{typeof en.transcript === 'string' ? en.transcript : en.transcript.text || JSON.stringify(en.transcript)}”</p>}

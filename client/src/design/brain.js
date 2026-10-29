@@ -67,7 +67,7 @@ function stemPoint() {
 const VERT = /* glsl */`
   attribute vec3 aTarget; attribute vec3 aStart; attribute vec3 aColor; attribute vec3 aNormal; attribute vec3 aBurst;
   attribute vec4 aMisc;        // size, seed, delay, kind(0 shell,1 inner,2 ambient)
-  attribute float aWord;       // 0 REAL, 1 FAKE, 2 SYNTHETIC, 3 AUTHENTIC
+  attribute float aWord;       // index into WORDS
   uniform vec4 uWA;            // atlas cell aspect (w/h) per word
   uniform float uLight;
   uniform float uTime, uAssemble, uRes, uPx, uDim, uScan, uScanOn, uBeat, uExplode, uAspect;
@@ -169,7 +169,8 @@ const FRAG = /* glsl */`
   }`;
 
 /* ---------- word atlas: one row per word, white text on transparent ---------- */
-const WORDS = ['REAL', 'FAKE', 'SYNTHETIC', 'AUTHENTIC'];
+// Decorative only. Verdict-like words (REAL, FAKE, AUTHENTIC, SYNTHETIC) are deliberately not used: the product never shows a REAL/FAKE verdict.
+const WORDS = ['FRAMES', 'AUDIO', 'MOTION', 'METADATA'];
 const ATLAS_W = 1024, ROW_H = 64;
 const atlasCanvas = document.createElement('canvas');
 atlasCanvas.width = ATLAS_W; atlasCanvas.height = ROW_H * 4;

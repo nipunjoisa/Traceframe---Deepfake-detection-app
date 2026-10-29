@@ -61,7 +61,7 @@ export function downloadPdf({ rows, filename, durationS, video, summary }) {
   doc.text('ENGINE FINDINGS', M, y, { charSpace: 1.2 }); y += 10; doc.setDrawColor(...LINE); doc.line(M, y, W - M, y); y += 22;
 
   rows.forEach((en) => {
-    const text = [en.note, en.raw !== null ? `Raw model score ${en.raw.toFixed(2)} (uncalibrated, not a probability).` : '', en.caution || ''].filter(Boolean).join(' ');
+    const text = [en.note, en.raw !== null ? `Raw engine output ${en.raw.toFixed(2)}: the engine's own certainty in the outcome shown, uncalibrated; not a probability that the clip is fake.` : '', en.caution || ''].filter(Boolean).join(' ');
     const noteLines = text ? doc.splitTextToSize(text, W - 2 * M) : [];
     const need = 14 + 16 + 22 + noteLines.length * 13 + 26;
     if (y + need > H - 60) { doc.addPage(); y = M; }
