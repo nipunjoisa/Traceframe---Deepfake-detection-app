@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -62,6 +63,31 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await openSet.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await page.waitForTimeout(500);
   await shot(page, '04c-open-set-card');
+
+  // run status, audit and downloads (restored from the old UI)
+  const runStatus = page.getByRole('region', { name: 'Engine run status' });
+  await expect(runStatus).toContainText('engines ran');
+  await expect(runStatus).toContainText('Layer 1 unified detector');
+  await expect(runStatus).toContainText('Unavailable'); // SyncNet is not configured
+  await expect(runStatus).toContainText('Placeholder, not run'); // C2PA
+  await runStatus.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await page.waitForTimeout(400);
+  await shot(page, '04d-run-status');
+  const audit = page.getByRole('region', { name: 'Audit' });
+  const expectedSha = crypto.createHash('sha256').update(fs.readFileSync(clip)).digest('hex');
+  await expect(audit).toContainText(expectedSha); // the ingestion hash is the real hash of the uploaded file
+  await expect(audit).toContainText('Matches the reference build');
+  await expect(audit).toContainText('5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8');
+  await audit.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await page.waitForTimeout(400);
+  await shot(page, '04e-audit');
+  const jsonHref = await page.getByRole('link', { name: 'Download JSON report' }).getAttribute('href');
+  const jsonResponse = await page.request.get(jsonHref);
+  expect(jsonResponse.ok()).toBeTruthy();
+  expect((await jsonResponse.json()).findings.length).toBeGreaterThan(0);
+  const pdfResponse = await page.request.get(await page.getByRole('link', { name: /Download PDF \(server copy\)/ }).getAttribute('href'));
+  expect(pdfResponse.ok()).toBeTruthy();
+  expect(pdfResponse.headers()['content-type']).toContain('application/pdf');
 
   // no fused score / bare REAL-FAKE verdict anywhere on the page
   const text = await page.locator('body').innerText();

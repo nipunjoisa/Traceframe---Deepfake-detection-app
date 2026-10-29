@@ -116,8 +116,10 @@ async function truncateMedia(file, seconds) {
 export const PROGRESS_STATE = { COMPLETED: 'done', UNAVAILABLE: 'unavailable', SKIPPED: 'skipped', FAILED: 'failed' };
 
 export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = () => {}) {
+  const durations = [];
   const settled = await Promise.allSettled(
-    tasks.map(async (task) => {
+    tasks.map(async (task, i) => {
+      const started = Date.now();
       onProgress(task.name, 'running');
       try {
         const value = await withTimeout(Promise.resolve().then(task.run), task.timeoutMs ?? defaultTimeoutMs, task.name);
@@ -126,14 +128,17 @@ export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = 
       } catch (error) {
         onProgress(task.name, 'failed');
         throw error;
+      } finally {
+        durations[i] = Date.now() - started;
       }
     }),
   );
+  // Wall-clock time per engine (upload to the engine included), recorded on every result.
   return settled.map((outcome, i) => {
-    if (outcome.status === 'fulfilled') return outcome.value;
+    if (outcome.status === 'fulfilled') return { ...outcome.value, duration_ms: durations[i] };
     const { name, domain, technique } = tasks[i];
     const reason = String(outcome.reason?.message ?? outcome.reason).slice(0, 180);
-    return result(name, domain, technique, { execution_status: 'FAILED', finding: `Engine failed: ${reason}` });
+    return { ...result(name, domain, technique, { execution_status: 'FAILED', finding: `Engine failed: ${reason}` }), duration_ms: durations[i] };
   });
 }
 

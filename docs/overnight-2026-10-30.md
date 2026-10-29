@@ -52,3 +52,10 @@ Reading: Layer 1 does NOT flag the disclosed deepfake (clip 2) while DeepFakeBen
 ## Phase 3 — open-set card, honestly (22:34-22:37, machine clock)
 `YET TO BE FINISHED` is gone from the server, the UI and the PDF. The card states that Layer 1 is wired in, shows the raw ood_score and the in-sample p95 reference, and says plainly that the score was validated and found to track dataset identity, not generator novelty (AUROC 0.64 closed-source fakes / 0.63 open-weight fakes / 0.63 reals; held-out generator 0.25), so it is reported for transparency and must not be read as evidence of an unseen generator. It never reaches an outcome, a count or the summary line (tested with ood 10 vs 99999). Tests 67/67; smoke test asserts the card text and screenshots it (`04c-open-set-card.png`). `client/test-results/` removed from git and ignored. README/CLAUDE.md still describe the old state: Phase 5.
 Known follow-up: the saved recorded sample still carries the old `open_set`; Phase 6 refreshes it with `npm run record-sample`.
+
+## Phase 4 — restore dropped UI pieces (22:37-22:45, machine clock)
+- (a) engine run-status panel, (b) JSON + server-PDF download links, (c) audit panel restored in the new design (`client/src/Panels.jsx`). They were built and committed together in one commit rather than three (they share the same file and data change), a small deviation from "commit separately".
+- (a) needed server data that did not exist: wall-clock per-engine duration (`runEngines`) and the engine's real execution status (COMPLETED / UNAVAILABLE / FAILED) are now on every finding as `execution`. Tests: `server/test/run-status.test.js`.
+- (c) shows the ingestion SHA-256 (the smoke test asserts it equals the SHA-256 of the file it uploaded), ffprobe facts, per-engine versions, checkpoint SHA-256, and for Layer 1 the encoder build used vs the reference, device, torch / open_clip, and the calibration sidecar SHA-256.
+- Smoke test extended (run status, audit, JSON and PDF downloads); screenshots `04d-run-status.png`, `04e-audit.png`.
+- Old recorded sample predates `execution`, so the panel labels it "status not recorded" until Phase 6 refreshes it.

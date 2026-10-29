@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { useBrain } from './useBrain.js';
 import { downloadPdf } from './reportPdf.js';
+import { AuditPanel, DownloadLinks, RunStatus, StandingNote } from './Panels.jsx';
 
 // Shape + colour, so colour is never the only cue. Labels are verbatim.
 const VERDICTS = {
@@ -65,7 +66,7 @@ function OpenSetCard({ openSet }) {
   );
 }
 
-export function Results({ rows, openSet, summary, filename, durationS, videoUrl, recorded, onRestart }) {
+export function Results({ report, rows, openSet, summary, filename, durationS, videoUrl, recorded, onRestart }) {
   const canvas = useRef(null);
   const video = useRef(null);
   useBrain(canvas, { spin: 0.08, frames: [{ x: 0.1, y: 0, scale: 1.1, dim: 0.22 }] });
@@ -99,10 +100,14 @@ export function Results({ rows, openSet, summary, filename, durationS, videoUrl,
               </button>
               <a href="/" className="btn-outline" onClick={(e) => { e.preventDefault(); onRestart(); }}>Analyze another clip</a>
             </div>
+            <DownloadLinks report={report} recorded={recorded} />
           </aside>
           <section aria-live="polite">
             <ol className="engines">{rows.map((en, i) => <Row key={en.engine + i} en={en} i={i} />)}</ol>
             <OpenSetCard openSet={openSet} />
+            <RunStatus report={report} />
+            <AuditPanel report={report} />
+            <StandingNote report={report} />
           </section>
         </main>
       </div>

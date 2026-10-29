@@ -248,6 +248,8 @@ export function normalizeFinding(raw) {
     // Limitations and warnings travel with the result so the report and UI always show them.
     limitations: ran ? stringList(response.limitations) : [],
     warnings: ran ? stringList(response.warnings, 10, 400) : [],
+    // What actually happened when the engine was called (COMPLETED / UNAVAILABLE / FAILED), and how long it took.
+    execution: { status: raw.execution_status ?? null, duration_ms: asConfidence(raw.duration_ms) },
     raw_score_label: ran && typeof response.raw_score_label === 'string' ? response.raw_score_label.trim().slice(0, 400) || null : null,
     runtime: ran ? summarizeRuntime(response.runtime) : null,
   };
