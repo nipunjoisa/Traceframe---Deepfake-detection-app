@@ -59,3 +59,4 @@ Known follow-up: the saved recorded sample still carries the old `open_set`; Pha
 - (c) shows the ingestion SHA-256 (the smoke test asserts it equals the SHA-256 of the file it uploaded), ffprobe facts, per-engine versions, checkpoint SHA-256, and for Layer 1 the encoder build used vs the reference, device, torch / open_clip, and the calibration sidecar SHA-256.
 - Smoke test extended (run status, audit, JSON and PDF downloads); screenshots `04d-run-status.png`, `04e-audit.png`.
 - Old recorded sample predates `execution`, so the panel labels it "status not recorded" until Phase 6 refreshes it.
+- (d) frame strip and (e) waveform restored (`client/src/Media.jsx`), committed together. Smoke test asserts every thumbnail loads and the waveform renders; screenshots `04f-frames.png`, `04g-waveform.png`. Per-frame values are labelled raw and uncalibrated, never combined.

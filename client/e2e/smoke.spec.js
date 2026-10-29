@@ -73,6 +73,19 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await runStatus.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.waitForTimeout(400);
   await shot(page, '04d-run-status');
+  const frames = page.getByRole('region', { name: 'Sampled frames' });
+  await expect(frames).toBeVisible();
+  await expect(frames.locator('img').first()).toBeVisible();
+  const loaded = await frames.locator('img').evaluateAll((imgs) => imgs.every((img) => img.complete && img.naturalWidth > 0));
+  expect(loaded, 'every frame thumbnail loads').toBeTruthy();
+  await frames.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await page.waitForTimeout(600);
+  await shot(page, '04f-frames');
+  const wave = page.getByRole('region', { name: 'Audio waveform' });
+  await expect(wave).toBeVisible();
+  await wave.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(400);
+  await shot(page, '04g-waveform');
   const audit = page.getByRole('region', { name: 'Audit' });
   const expectedSha = crypto.createHash('sha256').update(fs.readFileSync(clip)).digest('hex');
   await expect(audit).toContainText(expectedSha); // the ingestion hash is the real hash of the uploaded file

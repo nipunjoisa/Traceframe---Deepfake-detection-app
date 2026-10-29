@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { getLimits, getResults, getStatus, pollUntilDone, uploadVideo } from './api.js';
+import { frameUrl, getFrames, getLimits, getResults, getWaveform, pollUntilDone, uploadVideo } from './api.js';
 import { Header } from './Header.jsx';
 import { Home } from './Home.jsx';
 import { Loading } from './Loading.jsx';
@@ -35,7 +35,9 @@ export default function App() {
         setRun((r) => ({ ...r, stages: s.progress || [], status: s.status.toLowerCase() })));
       setRun((r) => ({ ...r, stages: final.progress || r.stages }));
       const report = await getResults(job.id);
-      setResult({ report, filename: file.name, videoUrl, recorded: false });
+      // Frames and waveform are extracted by the server on request; the report renders without them.
+      const [frames, wave] = await Promise.all([getFrames(job.id).catch(() => null), getWaveform(job.id).catch(() => null)]);
+      setResult({ report, frames, wave, frameSrc: (f) => frameUrl(job.id, f.index), filename: file.name, videoUrl, recorded: false });
       setView('results');
     } catch (e) {
       setError(e.message);
@@ -45,7 +47,7 @@ export default function App() {
 
   function playSample() {
     setError(null);
-    setResult({ report: recordedSample.report, filename: recordedSample.sample.clip, videoUrl: null, recorded: true });
+    setResult({ report: recordedSample.report, frames: recordedSample.frames, wave: recordedSample.waveform, frameSrc: (f) => recordedSample.thumbnails[f.index], filename: recordedSample.sample.clip, videoUrl: null, recorded: true });
     setView('results');
   }
 
@@ -59,7 +61,7 @@ export default function App() {
       {view === 'home' && <Home limits={limits} error={error} onAnalyze={analyze} onSample={playSample} goRef={goRef} />}
       {view === 'loading' && <Loading {...run} />}
       {view === 'results' && result && (
-        <Results report={result.report} rows={rows} openSet={result.report.open_set} summary={result.report.summary?.line} filename={result.filename} durationS={durationS}
+        <Results report={result.report} frames={result.frames} frameSrc={result.frameSrc} wave={result.wave} rows={rows} openSet={result.report.open_set} summary={result.report.summary?.line} filename={result.filename} durationS={durationS}
           videoUrl={result.videoUrl} recorded={result.recorded} onRestart={home} />
       )}
     </>
