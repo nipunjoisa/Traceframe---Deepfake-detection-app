@@ -44,6 +44,7 @@ npm run preflight     # 2. in a second terminal: must print READY
 | Whisper | http://127.0.0.1:9000 | `/health` |
 | AASIST | http://127.0.0.1:9100 | `/health` |
 | DeepfakeBench | http://127.0.0.1:9200 | `/health` |
+| Layer 1 (frozen `layer1_v1`) | http://127.0.0.1:9300 | `/health` |
 | MongoDB | 127.0.0.1:27017 | — |
 
 ### Environment (`server/.env`)
@@ -53,11 +54,12 @@ npm run preflight     # 2. in a second terminal: must print READY
 | `WHISPER_API_URL` | `http://127.0.0.1:9000/transcribe` | unset → engine offline (expected) |
 | `AASIST_API_URL` | `http://127.0.0.1:9100/score` | |
 | `DEEPFAKEBENCH_API_URL` | `http://127.0.0.1:9200/score` | |
-| `LAYER1_API_URL`, `SYNCNET_API_URL` | empty | no model yet; shown as *Awaiting model/SDK* |
-| `OOD_THRESHOLD` | empty | open-set state stays *YET TO BE FINISHED* until Layer 1 exists |
+| `LAYER1_API_URL` | `http://127.0.0.1:9300/analyse` | warm Layer 1 service; if unreachable the API runs `python -m dfd.infer` once (disable with `LAYER1_SUBPROCESS=off`; overrides `LAYER1_PYTHON`, `LAYER1_REPO`, `LAYER1_CHECKPOINT`) |
+| `SYNCNET_API_URL` | empty | no model yet; shown as *Awaiting model/SDK* |
+| `OOD_THRESHOLD` | empty | ignored: Layer 1's unseen-content score is reported raw and never interpreted |
 | `MAX_UPLOAD_MB` | `100` | |
 | `AUDIO_MAX_SECONDS` | `120` | audio engines analyse only the first N seconds of longer videos |
-| `<ENGINE>_TIMEOUT_MS`, `ENGINE_TIMEOUT_MS` | defaults | Whisper 180 s, AASIST 60 s, DeepfakeBench 180 s |
+| `<ENGINE>_TIMEOUT_MS`, `ENGINE_TIMEOUT_MS` | defaults | Whisper 180 s, AASIST 60 s, DeepfakeBench 180 s, Layer 1 120 s |
 | `GDELT_CACHE_TTL_HOURS`, `GDELT_RETRY_DELAY_MS`, `GDELT_TIMEOUT_MS` | 24 / 5000 / 20000 | news search cache and retry |
 | `GOOGLE_FACTCHECK_API_KEY` | empty | optional |
 
@@ -69,7 +71,7 @@ The in-app **Engine status** panel and `GET /api/v1/engines` report each engine 
 
 | Engine | ID | Status at demo |
 |---|---|---|
-| Layer 1 unified detector (CLIP) | `face.spatial.layer1` | Awaiting model/SDK (no trained checkpoint) |
+| Layer 1 unified detector (CLIP ViT-B/16, frozen `layer1_v1`) | `face.spatial.layer1` | Live (`npm run layer1`); weak on commercial generators, see below |
 | DeepfakeBench face-forgery (Xception, FF++) | `face.spatial.deepfakebench` | Live |
 | AASIST synthetic speech (ASVspoof2019 LA) | `audio.frequency.aasist` | Live |
 | Whisper transcription (context, not detection) | `context.semantic.whisper` | Live |
@@ -78,23 +80,33 @@ The in-app **Engine status** panel and `GET /api/v1/engines` report each engine 
 
 *Adapter ready, service offline* means the URL is set but the service is not answering. Start it, or unset the URL.
 
+### Layer 1
+
+Layer 1 (the CLIP research model from dfd-v2, frozen at tag `layer1-v1.1`, checkpoint SHA-256 `5b561418…d50c8`) is a real engine. `npm run layer1` serves it from `services/layer1/` on port **9300** (it runs in `~/.venvs/dfd-v2`; nothing is installed into this repo, and dfd-v2 and `~/dfd-data` are never written to). `npm run demo` starts it with everything else and `npm run preflight` checks its checkpoint hash and health. Details and the rules for surfacing its limitations are in [services/layer1/README.md](services/layer1/README.md) and CLAUDE.md.
+
+- Results: fake → DETECTED, real → NOT_DETECTED, error / timeout / schema reject → INCONCLUSIVE. It stays UNCALIBRATED here; its score is shown as a labelled raw number.
+- Every Layer 1 result carries its measured limitations (at chance on Grok Imagine, Kling 3.0, Veo 3.1, Wan 2.6; false-positive rate 0.01 to 0.28 by source; single seed). **NOT_DETECTED from Layer 1 is weak evidence, not a clearance.**
+- Encoder-build guard: if the ffmpeg / libx264 build in use differs from the reference (ffmpeg 9.0.2, libx264 core 165), the result carries a warning that scores may shift by ~0.39 logit.
+- The unseen-content score is shown raw on the open-set card and is not interpreted: it tracks dataset identity, not generator novelty.
+
 ### The front end
 
-`client/` is one Vite + React app (plan: [docs/ui-integration.md](docs/ui-integration.md)). Everything shown as an analysis result comes from the API:
+`client/` is a Vite + React app implementing the Flask-template design (hero / how it works / upload slides, live loading page, report). Everything shown as an analysis result comes from the API:
 
-- **Hero:** the live engine count comes from health checks, the upload limit from `/api/v1/limits`, and unfinished modules are tagged *Planned*.
-- **Engine status panel:** `/api/v1/engines`, refreshed every 30 s.
-- **Live pipeline:** real per-engine states (queued → running → done / unavailable / skipped / failed) from the job's `progress`.
-- **Results:** a summary line and a signal meter (flagged / not flagged / inconclusive, taken from the report counts), the open-set card, and engine cards with UNCALIBRATED, placeholder and window chips, transcript, external context, skipped engines, diagnostics, audit, and PDF/JSON downloads.
-- **Sampled frames:** FFmpeg thumbnails at DeepfakeBench's sampled times, each with that engine's real per-frame score (`/frames`, `/frames/:i.jpg`).
-- **Waveform:** an FFmpeg peak envelope (`/waveform`) with Whisper's transcript segments shaded.
-- **▶ Play recorded sample:** replays `client/src/samples/recorded-sample.json`, a snapshot of a **real** earlier run, labelled *Recorded sample* everywhere. It is the fallback if a service is down on the day. Regenerate it from any completed analysis with `npm run record-sample -- <analysisId> "<clip description>"`.
+- **Loading:** real per-engine pipeline states from the job's `progress`; the percentage is settled stages over total.
+- **Results:** one row per engine (verdict label, raw output labelled as such, caution, warnings, limitations, transcript), the open-set card, the **frame strip** (FFmpeg thumbnails at DeepFakeBench's sampled times with its per-frame scores), the **waveform** (Whisper segments shaded), the **run-status** panel (which engines ran, were unavailable or failed, with wall-clock time), the **audit** panel (ingestion SHA-256, ffprobe facts, engine / model versions, Layer 1 encoder build), and JSON and server-PDF downloads. A client-side PDF is built from the same rows.
+- **▶ Recorded sample:** replays `client/src/samples/recorded-sample.json`, a snapshot of a **real** earlier run, labelled *Recorded sample*. Regenerate it with `npm run record-sample -- <analysisId> "<clip description>"`.
+- **No fused score, no REAL/FAKE label** anywhere; the smoke test asserts it.
+
+### Scripts
+
+`npm run demo` (start everything), `npm run preflight`, `npm run layer1|whisper|aasist|deepfakebench` (one service), `npm run demo:clips`, `npm run record-sample`, `node scripts/analyse-clips.mjs [--out file.json]` (run every demo clip through the real API), `npm test` (server), `cd client && npx playwright test` (UI smoke test against the running stack).
 
 ### Troubleshooting
 
 - **Preflight says NOT READY.** Fix the rows marked FAIL. "offline (expected)" rows are fine.
-- **An engine shows *Adapter ready, service offline*.** Run its npm script (`npm run whisper|aasist|deepfakebench`) and refresh the panel. The analysis still completes; that engine is reported INCONCLUSIVE with the connection error.
-- **Port already in use.** `lsof -iTCP:8000 -sTCP:LISTEN` (or 5173/9000/9100/9200) shows the process. `npm run demo` reuses services that are already healthy.
+- **An engine shows *Adapter ready, service offline*.** Run its npm script (`npm run whisper|aasist|deepfakebench|layer1`) and refresh the panel. The analysis still completes; that engine is reported INCONCLUSIVE with the connection error.
+- **Port already in use.** `lsof -iTCP:8000 -sTCP:LISTEN` (or 5173/9000/9100/9200/9300) shows the process. `npm run demo` reuses services that are already healthy.
 - **MongoDB will not start.** `brew services restart mongodb-community`, then check `brew services list`.
 - **External context says RATE_LIMITED.** GDELT throttles to about one request per 5 s and can block for a while. Results for a query are cached for 24 h, so run the demo query once beforehand. Cached results are labelled with their original retrieval time.
 - **A model service is down mid-demo.** Use **▶ Play recorded sample**, and say it is a recording.
@@ -105,7 +117,7 @@ The demo flow is in [docs/demo-script.md](docs/demo-script.md).
 
 ## Known limitations
 
-- **No Layer 1 checkpoint.** The CLIP detector and its open-set (OOD) layer report "awaiting trained checkpoint" / *YET TO BE FINISHED*.
+- **Layer 1 is a preliminary research model.** At chance on commercial closed-source generators and it missed the disclosed deepfake demo clip; false positives on real video vary by source. Its unseen-content score tracks dataset identity, not generator novelty, so it is displayed raw and not interpreted.
 - **No calibration.** Every engine is UNCALIBRATED, so scores are raw model outputs and "No signals detected within validated ranges" cannot appear. The engines are also out of domain on real-world media: AASIST is validated only on ASVspoof2019 LA and flags some real speech, and DeepfakeBench is trained only on FaceForensics++ and missed one of two known deepfakes in testing.
 - **SyncNet and C2PA are not integrated.** C2PA is a labelled placeholder.
 - **Claim adjudication is a placeholder.** It is always UNVERIFIABLE.
