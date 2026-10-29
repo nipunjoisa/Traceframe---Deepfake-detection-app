@@ -16,7 +16,14 @@ const allowed = new Set(['.mp4', '.mov', '.mkv', '.webm', '.avi']);
 const result = (engine_id, domain, technique, extras = {}) => ({ engine_id, engine_version: '2.0.0', domain, technique, execution_status: 'COMPLETED', outcome: 'INCONCLUSIVE', finding: '', raw_score: null, calibrated_confidence: null, calibration_status: 'NOT_CALIBRATED', evidence: [], limitations: [], ...extras });
 
 export async function probe(file) {
-  const { stdout } = await exec('ffprobe', ['-v', 'error', '-show_format', '-show_streams', '-of', 'json', file]);
+  let stdout;
+  try {
+    ({ stdout } = await exec('ffprobe', ['-v', 'error', '-show_format', '-show_streams', '-of', 'json', file]));
+  } catch (error) {
+    // FFprobe's own message names the stored file and the command line; neither belongs in a user-facing error.
+    const detail = String(error.stderr || '').split(file).join('the file').split('\n').map((line) => line.trim()).filter(Boolean).pop();
+    throw new Error(`This file could not be read as a video${detail ? ` (FFprobe: ${detail.slice(0, 160)})` : ''}.`);
+  }
   const data = JSON.parse(stdout), streams = data.streams || [], video = streams.find(s => s.codec_type === 'video'), audio = streams.find(s => s.codec_type === 'audio');
   if (!video) throw new Error('No video stream detected');
   const [n, d] = String(video.avg_frame_rate || '0/0').split('/').map(Number);

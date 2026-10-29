@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -90,6 +91,7 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   const expectedSha = crypto.createHash('sha256').update(fs.readFileSync(clip)).digest('hex');
   await expect(audit).toContainText(expectedSha); // the ingestion hash is the real hash of the uploaded file
   await expect(audit).toContainText('Matches the reference build');
+  await expect(audit).toContainText('latency');
   await expect(audit).toContainText('5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8');
   await audit.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.waitForTimeout(400);
@@ -141,4 +143,22 @@ test('recorded sample replays a saved real run and is always labelled as one', a
   await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(shots, '06-recorded-sample.png') });
   expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('a corrupt upload ends back on the upload slide with the reason visible', async ({ page }) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'traceframe-e2e-'));
+  const corrupt = path.join(dir, 'corrupt.mp4');
+  fs.writeFileSync(corrupt, crypto.randomBytes(50_000));
+  await page.goto('/#analyze');
+  await page.waitForTimeout(2500);
+  await page.setInputFiles('input[type=file]', corrupt);
+  await page.getByRole('button', { name: /Analyze clip/ }).click();
+  const message = page.locator('.toast-error');
+  await expect(message).not.toBeEmpty({ timeout: 90000 });
+  await expect(page.getByRole('heading', { name: 'Check a clip.' })).toBeInViewport();
+  await expect(message).toBeInViewport();
+  await expect(message).toContainText('could not be read as a video');
+  await expect(message).not.toContainText('/Users/');
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: path.join(shots, '07-corrupt-upload-error.png') });
 });

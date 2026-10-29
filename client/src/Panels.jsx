@@ -104,7 +104,7 @@ export function AuditPanel({ report }) {
           <div key={f.engine_id} style={{ ...rule, padding: '10px 0' }}>
             <p className="t-caption">{f.label}</p>
             <p className="t-caption c-ash" style={{ overflowWrap: 'anywhere' }}>
-              {f.provenance.engine_version} · {f.calibration} · wrapper {f.provenance.wrapper_version}
+              {f.provenance.engine_version} · {f.calibration} · wrapper {f.provenance.wrapper_version}{f.execution?.duration_ms != null ? ` · latency ${seconds(f.execution.duration_ms)}` : ''}
               {f.provenance.model_hash ? <> · checkpoint SHA-256 <span style={{ fontFamily: 'ui-monospace, Menlo, monospace' }}>{f.provenance.model_hash}</span></> : null}
             </p>
           </div>
