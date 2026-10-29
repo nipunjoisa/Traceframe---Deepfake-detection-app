@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { searchGdelt } from './gdelt.js';
 import { ENGINE_REGISTRY } from './registry.js';
+import { analyseLayer1, layer1Configured } from './layer1.js';
 const exec = promisify(execFile);
 
 const env = process.env;
@@ -60,6 +61,19 @@ async function contextualSearch(query) {
     // Where the news results came from: live, cache or stale-cache, with their retrieval time.
     news_source: gdelt.source, news_retrieved_at: gdelt.retrieved_at, rate_limited: gdelt.rate_limited,
   };
+}
+
+// Layer 1: warm service first, one-shot subprocess if the service is unreachable. Any failure
+// (timeout, schema reject, both routes down) is reported as a FAILED run, which normalizes to INCONCLUSIVE.
+async function layer1Engine(file) {
+  const name = 'layer1_clip', domain = 'visual', technique = 'unified_synthetic_detection';
+  if (!(await layer1Configured())) return unavailable('LAYER1_API_URL', name, domain, technique);
+  try {
+    const { response, via } = await analyseLayer1(file, { timeoutMs: engineTimeoutMs(name) - 5000 });
+    return result(name, domain, technique, { response, outcome: response.outcome, finding: response.finding, raw_score: response.raw_score, evidence: response.evidence, engine_version: response.model_version, calibration_status: 'NOT_CALIBRATED', via });
+  } catch (error) {
+    return result(name, domain, technique, { execution_status: 'FAILED', finding: String(error.message).slice(0, 220) });
+  }
 }
 
 // Streams the file through SHA-256 so large uploads are not held in memory.
@@ -182,7 +196,7 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
     {
       name: 'layer1_clip', domain: 'visual', technique: 'unified_synthetic_detection',
       timeoutMs: engineTimeoutMs('layer1_clip'),
-      run: () => remoteAdapter('LAYER1_API_URL', 'layer1_clip', 'visual', 'unified_synthetic_detection', file, engineTimeoutMs('layer1_clip')),
+      run: () => layer1Engine(file),
     },
     {
       name: 'deepfakebench', domain: 'face', technique: 'face_manipulation',

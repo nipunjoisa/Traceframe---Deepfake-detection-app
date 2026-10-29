@@ -26,9 +26,21 @@ function Row({ en, i }) {
       </div>
       {en.note && <p className="t-body c-mist">{en.note}</p>}
       {en.raw !== null && (
-        <p className="t-caption c-ash">Raw engine output {en.raw.toFixed(2)}: the engine’s own certainty in the outcome shown above, uncalibrated. It is not a probability that the clip is fake.</p>
+        <p className="t-caption c-ash">
+          Raw engine output {en.raw.toFixed(2)}:{' '}
+          {en.rawLabel || 'the engine’s own certainty in the outcome shown above, uncalibrated. It is not a probability that the clip is fake.'}
+        </p>
       )}
       {en.caution && <p className="t-caption c-amber">⚠ {en.caution}</p>}
+      {en.warnings.map((w) => <p key={w} className="t-caption c-amber">⚠ {w}</p>)}
+      {en.limitations.length > 0 && (
+        <div style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 8, marginTop: 6 }}>
+          <p className="t-label-sm c-ash">Limitations of this engine</p>
+          <ul className="t-caption c-mist" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
+            {en.limitations.map((l) => <li key={l}>{l}</li>)}
+          </ul>
+        </div>
+      )}
       {en.transcript && <p className="t-body c-mist" style={{ fontStyle: 'italic' }}>“{typeof en.transcript === 'string' ? en.transcript : en.transcript.text || JSON.stringify(en.transcript)}”</p>}
     </li>
   );

@@ -10,10 +10,11 @@ export const ENGINE_REGISTRY = {
     label: 'Layer 1 unified detector (CLIP ViT-B/16)',
     env: 'LAYER1_API_URL',
     layer1: true,
+    // Frozen layer1_v1 (tag layer1-v1.1) via services/layer1, with a one-shot subprocess fallback (server/src/layer1.js).
     timeout_ms: 120000,
-    // Still under development: never dispatched and never shown in results or reports.
-    under_development: true,
-    awaiting: 'Under development: not run in analyses',
+    validated_on: ['GenVidBench', 'CoCoVideo', 'FF++ / DF40 faces (single face source)'],
+    validation_note:
+      'Preliminary research model: near chance on commercial closed-source generators, and false-positive rate on real video varies by source (0.01 to 0.28).',
   },
   deepfakebench: {
     engine_id: 'face.spatial.deepfakebench',

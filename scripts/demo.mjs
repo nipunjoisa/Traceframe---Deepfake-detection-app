@@ -4,6 +4,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -79,6 +80,13 @@ if (!(await tcpUp(mongo.hostname, mongoPort))) {
   }
 }
 
+function layer1Installed() {
+  const home = os.homedir();
+  const python = env.LAYER1_PYTHON || path.join(home, '.venvs', 'dfd-v2', 'bin', 'python');
+  const checkpoint = env.LAYER1_CHECKPOINT || path.join(home, 'dfd-data', 'frozen', 'layer1_v1', 'best.pt');
+  return fs.existsSync(python) && fs.existsSync(checkpoint);
+}
+
 // 2. Services: [name, npm script, health URL, install marker]
 const port = env.PORT || 8000;
 const healthOf = (key) => (env[key] ? `${new URL(env[key]).origin}/health` : null);
@@ -87,12 +95,18 @@ const services = [
   { name: 'whisper', script: 'whisper', health: healthOf('WHISPER_API_URL'), dir: 'whisper-service' },
   { name: 'aasist', script: 'aasist', health: healthOf('AASIST_API_URL'), dir: 'aasist-service' },
   { name: 'deepfakebench', script: 'deepfakebench', health: healthOf('DEEPFAKEBENCH_API_URL'), dir: 'deepfakebench-service' },
+  // Layer 1 runs in the dfd-v2 venv (not a .venv here); `installed` replaces the uvicorn check.
+  { name: 'layer1', script: 'layer1', health: healthOf('LAYER1_API_URL'), installed: layer1Installed, notInstalled: 'dfd-v2 venv or frozen checkpoint not found: see services/layer1/README.md', model: true },
 ];
 
 const summary = [['MongoDB', `${mongo.hostname}:${mongoPort}`, 'running']];
 for (const service of services) {
   if (!service.health) {
     summary.push([service.name, '-', 'offline (expected: URL not set in server/.env)']);
+    continue;
+  }
+  if (service.installed && !service.installed()) {
+    summary.push([service.name, service.health, service.notInstalled]);
     continue;
   }
   if (service.dir && !fs.existsSync(path.join(root, service.dir, '.venv', 'bin', 'uvicorn'))) {
@@ -105,7 +119,7 @@ for (const service of services) {
   }
   start(service.name, service.script);
   // Model services may download weights on first start.
-  const up = await waitFor(() => httpUp(service.health), service.dir ? 180 : 60);
+  const up = await waitFor(() => httpUp(service.health), service.dir || service.model ? 180 : 60);
   summary.push([service.name, service.url ?? service.health.replace('/health', ''), up ? 'started' : 'FAILED to start (see log above)']);
 }
 if (!(await waitFor(() => httpUp('http://localhost:5173'), 30))) summary.push(['client', 'http://localhost:5173', 'not responding']);

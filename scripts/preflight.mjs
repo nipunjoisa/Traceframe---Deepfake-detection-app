@@ -2,8 +2,10 @@
 // table. Run it after `npm run demo` so the model services can be health-checked.
 // Exit code 0 when READY, 1 when NOT READY.
 import { execFile } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -110,6 +112,20 @@ for (const [name, dir, extra] of [
   const venv = fs.existsSync(path.join(serviceDir, '.venv', 'bin', 'uvicorn'));
   const weights = !extra || fs.existsSync(path.join(serviceDir, extra));
   add(name, venv && weights ? 'OK' : 'WARN', venv && weights ? '.venv ready' : `not set up: see ${dir}/README.md`);
+}
+
+// Layer 1 (frozen layer1_v1): interpreter and checkpoint present, and the checkpoint is the frozen one.
+{
+  const home = os.homedir();
+  const python = env.LAYER1_PYTHON || path.join(home, '.venvs', 'dfd-v2', 'bin', 'python');
+  const checkpoint = env.LAYER1_CHECKPOINT || path.join(home, 'dfd-data', 'frozen', 'layer1_v1', 'best.pt');
+  const FROZEN = '5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8';
+  if (!fs.existsSync(python) || !fs.existsSync(checkpoint)) {
+    add('Layer 1 install', env.LAYER1_API_URL ? 'FAIL' : 'offline (expected)', `dfd-v2 venv or frozen checkpoint missing (${python}, ${checkpoint})`);
+  } else {
+    const digest = crypto.createHash('sha256').update(fs.readFileSync(checkpoint)).digest('hex');
+    add('Layer 1 checkpoint SHA-256', digest === FROZEN ? 'OK' : 'FAIL', digest === FROZEN ? `frozen layer1_v1 (${FROZEN.slice(0, 12)}…)` : `MISMATCH: ${digest.slice(0, 12)}… is not the frozen layer1_v1 checkpoint`);
+  }
 }
 
 // Engines, from the same real health checks the app uses

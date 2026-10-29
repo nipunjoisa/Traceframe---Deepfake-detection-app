@@ -28,13 +28,13 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await page.waitForTimeout(1500);
   await shot(page, '03-loading');
 
-  await expect(page.locator('ol.engines li').first()).toBeVisible({ timeout: 10 * 60 * 1000 });
+  await expect(page.locator('ol.engines > li').first()).toBeVisible({ timeout: 10 * 60 * 1000 });
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(shots, '04-results-dark-full.png'), fullPage: true });
   await shot(page, '04-results-dark');
 
   // every engine row shows one of the allowed verdict labels
-  const rows = page.locator('ol.engines li');
+  const rows = page.locator('ol.engines > li');
   const count = await rows.count();
   expect(count).toBeGreaterThan(0);
   const allowed = ['DETECTED', 'NOT DETECTED', 'INCONCLUSIVE', 'N/A', 'UNVERIFIABLE'];
@@ -42,6 +42,16 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
     const verdict = (await rows.nth(i).locator('.verdict').innerText()).trim();
     expect(allowed, `row ${i} verdict "${verdict}"`).toContain(verdict);
   }
+
+  // Layer 1 is a real engine and its limitations are visible on its card
+  const layer1 = page.locator('ol.engines > li', { hasText: 'Layer 1 unified detector' });
+  await expect(layer1).toHaveCount(1);
+  await expect(layer1.getByText('Limitations of this engine')).toBeVisible();
+  await expect(layer1).toContainText('weak evidence');
+  await expect(layer1).toContainText('0.483');
+  await layer1.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(500);
+  await shot(page, '04b-layer1-card');
 
   // no fused score / bare REAL-FAKE verdict anywhere on the page
   const text = await page.locator('body').innerText();

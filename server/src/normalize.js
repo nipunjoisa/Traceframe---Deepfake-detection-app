@@ -15,9 +15,9 @@ export const DISCLAIMER =
   'No fused verdict. Findings are itemized per engine and are not combined into a score. ' +
   'Engines reported as INCONCLUSIVE did not reach a conclusion.';
 
-const AWAITING_CHECKPOINT =
-  'Awaiting trained checkpoint: Layer 1 has no frozen checkpoint yet, so it did not run. ' +
-  'No score is inferred.';
+const LAYER1_NOT_CONFIGURED =
+  'Layer 1 is not configured: set LAYER1_API_URL (services/layer1) or install the dfd-v2 venv for the ' +
+  'subprocess fallback. The engine did not run; no score is inferred.';
 
 // Accepts the spellings adapters may use and returns one of OUTCOMES, or null.
 export function normalizeOutcome(value) {
@@ -100,6 +100,21 @@ export function summarizeTranscript(response) {
   };
 }
 
+// Short list of plain strings (limitations, warnings), capped.
+function stringList(value, max = 10, length = 600) {
+  return Array.isArray(value) ? value.filter((v) => typeof v === 'string' && v.trim()).slice(0, max).map((v) => v.trim().slice(0, length)) : [];
+}
+
+// Runtime/provenance details of an engine: scalar strings, numbers and booleans only.
+function summarizeRuntime(value) {
+  if (!value || typeof value !== 'object') return null;
+  const kept = {};
+  for (const [key, item] of Object.entries(value).slice(0, 20)) {
+    if (['string', 'number', 'boolean'].includes(typeof item)) kept[key] = typeof item === 'string' ? item.slice(0, 200) : item;
+  }
+  return Object.keys(kept).length ? kept : null;
+}
+
 function shortString(value) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : null;
 }
@@ -147,7 +162,7 @@ export function normalizeFinding(raw) {
   if (entry.unregistered) {
     notes = 'Engine is not in the engine registry; its output is not accepted.';
   } else if (raw.execution_status === 'UNAVAILABLE') {
-    if (entry.layer1) notes = AWAITING_CHECKPOINT;
+    if (entry.layer1) notes = LAYER1_NOT_CONFIGURED;
     else if (entry.unavailable_note) notes = entry.unavailable_note;
     else notes = `Not configured: set ${entry.env} to a trusted adapter endpoint. The engine did not run.`;
   } else if (raw.execution_status === 'FAILED') {
@@ -230,6 +245,11 @@ export function normalizeFinding(raw) {
     },
     notes: placeholder ? `PLACEHOLDER: ${notes}` : notes,
     placeholder,
+    // Limitations and warnings travel with the result so the report and UI always show them.
+    limitations: ran ? stringList(response.limitations) : [],
+    warnings: ran ? stringList(response.warnings, 10, 400) : [],
+    raw_score_label: ran && typeof response.raw_score_label === 'string' ? response.raw_score_label.trim().slice(0, 400) || null : null,
+    runtime: ran ? summarizeRuntime(response.runtime) : null,
   };
 }
 

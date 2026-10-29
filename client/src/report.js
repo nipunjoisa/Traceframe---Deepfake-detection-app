@@ -15,5 +15,9 @@ export function engineRows(report) {
     caution: f.caution || null,
     note: f.notes,
     transcript: f.evidence?.transcript || null,
+    rawLabel: f.raw_score_label || null,
+    limitations: f.limitations || [],
+    warnings: f.warnings || [],
+    runtime: f.runtime || null,
   }));
 }

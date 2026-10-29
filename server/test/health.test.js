@@ -24,7 +24,7 @@ test('engine statuses come from real health checks', async () => {
     assert.equal(byId['context.semantic.whisper'].detail, 'test-model');
     assert.equal(byId['audio.frequency.aasist'].status, ENGINE_STATUS.OFFLINE);
     assert.equal(byId['face.spatial.deepfakebench'].status, ENGINE_STATUS.OFFLINE);
-    assert.equal(byId['face.spatial.layer1'].status, ENGINE_STATUS.AWAITING);
+    assert.equal(byId['face.spatial.layer1'].status, ENGINE_STATUS.OFFLINE); // LAYER1_API_URL not set in this test
     assert.equal(byId['provenance.semantic.c2pa'].status, ENGINE_STATUS.AWAITING);
     assert.equal(byId['av.temporal.syncnet'].status, ENGINE_STATUS.AWAITING);
   } finally {

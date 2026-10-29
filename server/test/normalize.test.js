@@ -42,7 +42,7 @@ test('unconfigured engines are INCONCLUSIVE, never NOT_DETECTED', () => {
     assert.ok(finding.notes.length > 0);
   }
   const layer1 = normalizeFinding(adapterResult({ engine_id: 'layer1_clip', execution_status: 'UNAVAILABLE' }));
-  assert.match(layer1.notes, /awaiting trained checkpoint/i);
+  assert.match(layer1.notes, /not configured/i);
 });
 
 test('calibration is UNCALIBRATED even when the model claims calibrated: true', () => {
