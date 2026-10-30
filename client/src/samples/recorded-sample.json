@@ -1,15 +1,21 @@
 {
  "sample": {
   "label": "Recorded sample",
-  "analysis_id": "6ae37e935a6a18cd8d407bba",
-  "clip": "2_deepfake_face.webm: RepresentUs 'Putin' ad (2020, CC BY 3.0, disclosed by its makers as not real)",
-  "recorded_at": "2026-10-29T17:13:05.618Z",
+  "analysis_id": "6ae4c5bbf5d1681ec695b0e3",
+  "clip": "2_deepfake_face.webm (RepresentUs \"Putin\" ad, disclosed as not real)",
+  "recorded_at": "2026-10-30T16:29:00.013Z",
   "note": "Saved output of a real engine run, replayed without contacting the engines."
  },
  "progress": [
   {
    "key": "probe",
    "label": "Media probe (FFprobe)",
+   "state": "done"
+  },
+  {
+   "key": "metadata_forensics",
+   "label": "Container / metadata forensics",
+   "engine_id": "metadata.container.forensics",
    "state": "done"
   },
   {
@@ -22,6 +28,24 @@
    "key": "deepfakebench",
    "label": "DeepFakeBench face-forgery detector",
    "engine_id": "face.spatial.deepfakebench",
+   "state": "done"
+  },
+  {
+   "key": "deepfakebench_effnb4",
+   "label": "DeepFakeBench EfficientNet-B4",
+   "engine_id": "face.spatial.deepfakebench_effnb4",
+   "state": "done"
+  },
+  {
+   "key": "deepfakebench_ucf",
+   "label": "DeepFakeBench UCF (common forgery features)",
+   "engine_id": "face.spatial.deepfakebench_ucf",
+   "state": "done"
+  },
+  {
+   "key": "deepfakebench_spsl",
+   "label": "DeepFakeBench SPSL (spatial-phase)",
+   "engine_id": "face.frequency.deepfakebench_spsl",
    "state": "done"
   },
   {
@@ -44,9 +68,9 @@
   },
   {
    "key": "c2pa",
-   "label": "C2PA manifest verifier",
+   "label": "C2PA Content Credentials verifier",
    "engine_id": "provenance.semantic.c2pa",
-   "state": "unavailable"
+   "state": "done"
   },
   {
    "key": "context",
@@ -56,17 +80,17 @@
  ],
  "report": {
   "schema_version": "3.0",
-  "analysis_id": "6ae37e935a6a18cd8d407bba",
-  "analyzed_at": "2026-10-29T17:13:05.618Z",
+  "analysis_id": "6ae4c5bbf5d1681ec695b0e3",
+  "analyzed_at": "2026-10-30T16:29:00.013Z",
   "summary": {
    "line": "Multiple independent signals detected",
-   "coverage_note": "2 of 5 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 3 of 3 reported outcome(s) come from uncalibrated engines.",
+   "coverage_note": "1 of 7 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 6 of 6 reported outcome(s) come from uncalibrated engines.",
    "mostly_inconclusive": false,
    "counts": {
-    "detected": 2,
-    "not_detected": 1,
-    "inconclusive": 2,
-    "total": 5
+    "detected": 4,
+    "not_detected": 2,
+    "inconclusive": 1,
+    "total": 7
    }
   },
   "open_set": {
@@ -106,37 +130,49 @@
   "findings": [
    {
     "engine_id": "provenance.semantic.c2pa",
-    "label": "C2PA manifest verifier",
+    "label": "C2PA Content Credentials verifier",
     "domain": "Provenance",
     "technique": "Semantic",
     "outcome": "INCONCLUSIVE",
     "confidence": null,
     "raw_score": null,
     "calibration": "UNCALIBRATED",
-    "caution": null,
+    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
     "informational": false,
+    "summary_excluded": true,
     "status": "INCONCLUSIVE",
     "analysis_window": null,
     "applicability": "APPLICABLE",
     "evidence": {
-     "items": []
+     "items": [
+      {
+       "metric": "c2pa manifest",
+       "value": "unverifiable: unsupported format"
+      }
+     ]
     },
     "attribution": null,
     "ood_score": null,
     "provenance": {
-     "engine_version": "not run",
+     "engine_version": "c2patool (C2PA Content Credentials)",
      "model_hash": null,
-     "source": "placeholder",
+     "source": "built-in",
      "validated_on": [],
      "wrapper_version": "3.0.0"
     },
-    "notes": "PLACEHOLDER: C2PA verification SDK is not installed; no provenance check was performed. A missing manifest is not evidence of manipulation.",
-    "placeholder": true,
-    "limitations": [],
+    "notes": "This file format cannot be read by the C2PA verifier, so provenance could not be checked.",
+    "placeholder": false,
+    "limitations": [
+     "Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.",
+     "NOT_DETECTED here means only that a manifest is present and its signature and hashes verify. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful.",
+     "No trust list is configured, so a signer is reported as \"valid but not on a trust list\" unless c2patool reports it as trusted. An untrusted signer proves integrity since signing, not the signer's identity.",
+     "This engine cannot report DETECTED. A manifest that fails verification is reported as unverifiable, not as a forgery.",
+     "Formats c2patool cannot read (for example WebM) are reported as unverifiable."
+    ],
     "warnings": [],
     "execution": {
-     "status": "UNAVAILABLE",
-     "duration_ms": 0
+     "status": "COMPLETED",
+     "duration_ms": 10
     },
     "raw_score_label": null,
     "runtime": null
@@ -152,6 +188,7 @@
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
     "informational": false,
+    "summary_excluded": false,
     "status": "NOT_DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -210,7 +247,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 1480
+     "duration_ms": 1517
     },
     "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
     "runtime": {
@@ -226,7 +263,7 @@
      "encoder_matches_reference": true,
      "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
      "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-     "inference_seconds": 1.4732
+     "inference_seconds": 1.5056
     }
    },
    {
@@ -240,6 +277,7 @@
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
     "informational": false,
+    "summary_excluded": false,
     "status": "DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -382,11 +420,608 @@
     },
     "notes": "Face-manipulation signal present (mean fake probability above 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
     "placeholder": false,
-    "limitations": [],
+    "limitations": [
+     "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+     "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+     "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+     "NOT_DETECTED is weak evidence and never a clearance."
+    ],
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 14276
+     "duration_ms": 14938
+    },
+    "raw_score_label": null,
+    "runtime": null
+   },
+   {
+    "engine_id": "face.spatial.deepfakebench_effnb4",
+    "label": "DeepFakeBench EfficientNet-B4",
+    "domain": "Face",
+    "technique": "Spatial",
+    "outcome": "NOT_DETECTED",
+    "confidence": null,
+    "raw_score": 0.7762,
+    "calibration": "UNCALIBRATED",
+    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "informational": false,
+    "summary_excluded": false,
+    "status": "NOT_DETECTED",
+    "analysis_window": null,
+    "applicability": "APPLICABLE",
+    "evidence": {
+     "items": [
+      {
+       "metric": "frames_sampled",
+       "value": 31
+      },
+      {
+       "metric": "frames_with_face",
+       "value": 24
+      },
+      {
+       "metric": "mean_fake_probability_uncalibrated",
+       "value": 0.2238
+      },
+      {
+       "metric": "min_frame_fake_probability",
+       "value": 0.003
+      },
+      {
+       "metric": "max_frame_fake_probability",
+       "value": 0.7803
+      },
+      {
+       "metric": "frames_above_0_5",
+       "value": 3
+      }
+     ],
+     "frames": [
+      {
+       "time_s": 0,
+       "fake_probability": 0.1126
+      },
+      {
+       "time_s": 1.04,
+       "fake_probability": 0.337
+      },
+      {
+       "time_s": 2.13,
+       "fake_probability": 0.1377
+      },
+      {
+       "time_s": 3.21,
+       "fake_probability": 0.5102
+      },
+      {
+       "time_s": 4.3,
+       "fake_probability": 0.3703
+      },
+      {
+       "time_s": 5.38,
+       "fake_probability": 0.1352
+      },
+      {
+       "time_s": 6.42,
+       "fake_probability": 0.01
+      },
+      {
+       "time_s": 7.51,
+       "fake_probability": 0.2421
+      },
+      {
+       "time_s": 8.59,
+       "fake_probability": 0.02
+      },
+      {
+       "time_s": 9.68,
+       "fake_probability": 0.2591
+      },
+      {
+       "time_s": 10.76,
+       "fake_probability": 0.2049
+      },
+      {
+       "time_s": 11.8,
+       "fake_probability": 0.2396
+      },
+      {
+       "time_s": 12.89,
+       "fake_probability": 0.1333
+      },
+      {
+       "time_s": 13.97,
+       "fake_probability": 0.4112
+      },
+      {
+       "time_s": 15.06,
+       "fake_probability": 0.7803
+      },
+      {
+       "time_s": 16.14,
+       "fake_probability": 0.1938
+      },
+      {
+       "time_s": 17.18,
+       "fake_probability": 0.3496
+      },
+      {
+       "time_s": 18.27,
+       "fake_probability": 0.0931
+      },
+      {
+       "time_s": 19.35,
+       "fake_probability": 0.5665
+      },
+      {
+       "time_s": 20.44,
+       "fake_probability": 0.0199
+      },
+      {
+       "time_s": 21.52,
+       "fake_probability": 0.1898
+      },
+      {
+       "time_s": 22.56,
+       "fake_probability": 0.0407
+      },
+      {
+       "time_s": 23.65,
+       "fake_probability": 0.003
+      },
+      {
+       "time_s": 24.73,
+       "fake_probability": 0.0122
+      }
+     ]
+    },
+    "attribution": null,
+    "ood_score": null,
+    "provenance": {
+     "engine_version": "DeepfakeBench EfficientNet-B4 (Tan and Le 2019; SCLBD/DeepfakeBench v1.0.1 effnb4_best.pth, FF++ c23)",
+     "model_hash": null,
+     "source": "external adapter",
+     "validated_on": [
+      "FaceForensics++ (c23)"
+     ],
+     "wrapper_version": "3.0.0"
+    },
+    "notes": "No face-manipulation signal found (mean fake probability at or below 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+    "placeholder": false,
+    "limitations": [
+     "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+     "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+     "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+     "NOT_DETECTED is weak evidence and never a clearance."
+    ],
+    "warnings": [],
+    "execution": {
+     "status": "COMPLETED",
+     "duration_ms": 15992
+    },
+    "raw_score_label": null,
+    "runtime": null
+   },
+   {
+    "engine_id": "face.spatial.deepfakebench_ucf",
+    "label": "DeepFakeBench UCF (common forgery features)",
+    "domain": "Face",
+    "technique": "Spatial",
+    "outcome": "DETECTED",
+    "confidence": null,
+    "raw_score": 0.83,
+    "calibration": "UNCALIBRATED",
+    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "informational": false,
+    "summary_excluded": false,
+    "status": "DETECTED",
+    "analysis_window": null,
+    "applicability": "APPLICABLE",
+    "evidence": {
+     "items": [
+      {
+       "metric": "frames_sampled",
+       "value": 31
+      },
+      {
+       "metric": "frames_with_face",
+       "value": 24
+      },
+      {
+       "metric": "mean_fake_probability_uncalibrated",
+       "value": 0.83
+      },
+      {
+       "metric": "min_frame_fake_probability",
+       "value": 0.1354
+      },
+      {
+       "metric": "max_frame_fake_probability",
+       "value": 0.9973
+      },
+      {
+       "metric": "frames_above_0_5",
+       "value": 22
+      }
+     ],
+     "frames": [
+      {
+       "time_s": 0,
+       "fake_probability": 0.5459
+      },
+      {
+       "time_s": 1.04,
+       "fake_probability": 0.9912
+      },
+      {
+       "time_s": 2.13,
+       "fake_probability": 0.993
+      },
+      {
+       "time_s": 3.21,
+       "fake_probability": 0.9973
+      },
+      {
+       "time_s": 4.3,
+       "fake_probability": 0.9962
+      },
+      {
+       "time_s": 5.38,
+       "fake_probability": 0.9957
+      },
+      {
+       "time_s": 6.42,
+       "fake_probability": 0.6344
+      },
+      {
+       "time_s": 7.51,
+       "fake_probability": 0.9265
+      },
+      {
+       "time_s": 8.59,
+       "fake_probability": 0.5087
+      },
+      {
+       "time_s": 9.68,
+       "fake_probability": 0.9946
+      },
+      {
+       "time_s": 10.76,
+       "fake_probability": 0.9945
+      },
+      {
+       "time_s": 11.8,
+       "fake_probability": 0.9913
+      },
+      {
+       "time_s": 12.89,
+       "fake_probability": 0.9323
+      },
+      {
+       "time_s": 13.97,
+       "fake_probability": 0.997
+      },
+      {
+       "time_s": 15.06,
+       "fake_probability": 0.9973
+      },
+      {
+       "time_s": 16.14,
+       "fake_probability": 0.9892
+      },
+      {
+       "time_s": 17.18,
+       "fake_probability": 0.9856
+      },
+      {
+       "time_s": 18.27,
+       "fake_probability": 0.1354
+      },
+      {
+       "time_s": 19.35,
+       "fake_probability": 0.9919
+      },
+      {
+       "time_s": 20.44,
+       "fake_probability": 0.5017
+      },
+      {
+       "time_s": 21.52,
+       "fake_probability": 0.9614
+      },
+      {
+       "time_s": 22.56,
+       "fake_probability": 0.9881
+      },
+      {
+       "time_s": 23.65,
+       "fake_probability": 0.2471
+      },
+      {
+       "time_s": 24.73,
+       "fake_probability": 0.624
+      }
+     ]
+    },
+    "attribution": null,
+    "ood_score": null,
+    "provenance": {
+     "engine_version": "DeepfakeBench UCF (Yan et al. 2023, uncovering common features; SCLBD/DeepfakeBench v1.0.1 ucf_best.pth, FF++ c23)",
+     "model_hash": null,
+     "source": "external adapter",
+     "validated_on": [
+      "FaceForensics++ (c23)"
+     ],
+     "wrapper_version": "3.0.0"
+    },
+    "notes": "Face-manipulation signal present (mean fake probability above 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+    "placeholder": false,
+    "limitations": [
+     "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+     "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+     "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+     "NOT_DETECTED is weak evidence and never a clearance."
+    ],
+    "warnings": [],
+    "execution": {
+     "status": "COMPLETED",
+     "duration_ms": 15565
+    },
+    "raw_score_label": null,
+    "runtime": null
+   },
+   {
+    "engine_id": "face.frequency.deepfakebench_spsl",
+    "label": "DeepFakeBench SPSL (spatial-phase)",
+    "domain": "Face",
+    "technique": "Frequency",
+    "outcome": "DETECTED",
+    "confidence": null,
+    "raw_score": 0.6975,
+    "calibration": "UNCALIBRATED",
+    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "informational": false,
+    "summary_excluded": false,
+    "status": "DETECTED",
+    "analysis_window": null,
+    "applicability": "APPLICABLE",
+    "evidence": {
+     "items": [
+      {
+       "metric": "frames_sampled",
+       "value": 31
+      },
+      {
+       "metric": "frames_with_face",
+       "value": 24
+      },
+      {
+       "metric": "mean_fake_probability_uncalibrated",
+       "value": 0.6975
+      },
+      {
+       "metric": "min_frame_fake_probability",
+       "value": 0.4081
+      },
+      {
+       "metric": "max_frame_fake_probability",
+       "value": 0.9083
+      },
+      {
+       "metric": "frames_above_0_5",
+       "value": 21
+      }
+     ],
+     "frames": [
+      {
+       "time_s": 0,
+       "fake_probability": 0.6426
+      },
+      {
+       "time_s": 1.04,
+       "fake_probability": 0.8962
+      },
+      {
+       "time_s": 2.13,
+       "fake_probability": 0.7362
+      },
+      {
+       "time_s": 3.21,
+       "fake_probability": 0.8431
+      },
+      {
+       "time_s": 4.3,
+       "fake_probability": 0.8088
+      },
+      {
+       "time_s": 5.38,
+       "fake_probability": 0.7662
+      },
+      {
+       "time_s": 6.42,
+       "fake_probability": 0.4864
+      },
+      {
+       "time_s": 7.51,
+       "fake_probability": 0.5427
+      },
+      {
+       "time_s": 8.59,
+       "fake_probability": 0.4593
+      },
+      {
+       "time_s": 9.68,
+       "fake_probability": 0.6746
+      },
+      {
+       "time_s": 10.76,
+       "fake_probability": 0.7718
+      },
+      {
+       "time_s": 11.8,
+       "fake_probability": 0.7023
+      },
+      {
+       "time_s": 12.89,
+       "fake_probability": 0.5807
+      },
+      {
+       "time_s": 13.97,
+       "fake_probability": 0.8688
+      },
+      {
+       "time_s": 15.06,
+       "fake_probability": 0.8766
+      },
+      {
+       "time_s": 16.14,
+       "fake_probability": 0.7548
+      },
+      {
+       "time_s": 17.18,
+       "fake_probability": 0.8121
+      },
+      {
+       "time_s": 18.27,
+       "fake_probability": 0.6369
+      },
+      {
+       "time_s": 19.35,
+       "fake_probability": 0.9083
+      },
+      {
+       "time_s": 20.44,
+       "fake_probability": 0.6635
+      },
+      {
+       "time_s": 21.52,
+       "fake_probability": 0.7056
+      },
+      {
+       "time_s": 22.56,
+       "fake_probability": 0.6811
+      },
+      {
+       "time_s": 23.65,
+       "fake_probability": 0.5146
+      },
+      {
+       "time_s": 24.73,
+       "fake_probability": 0.4081
+      }
+     ]
+    },
+    "attribution": null,
+    "ood_score": null,
+    "provenance": {
+     "engine_version": "DeepfakeBench SPSL (Liu et al. 2021, spatial-phase shallow learning; SCLBD/DeepfakeBench v1.0.1 spsl_best.pth, FF++ c23)",
+     "model_hash": null,
+     "source": "external adapter",
+     "validated_on": [
+      "FaceForensics++ (c23)"
+     ],
+     "wrapper_version": "3.0.0"
+    },
+    "notes": "Face-manipulation signal present (mean fake probability above 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+    "placeholder": false,
+    "limitations": [
+     "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+     "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+     "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+     "NOT_DETECTED is weak evidence and never a clearance."
+    ],
+    "warnings": [],
+    "execution": {
+     "status": "COMPLETED",
+     "duration_ms": 14953
+    },
+    "raw_score_label": null,
+    "runtime": null
+   },
+   {
+    "engine_id": "metadata.container.forensics",
+    "label": "Container / metadata forensics",
+    "domain": "Metadata",
+    "technique": "Container",
+    "outcome": "INCONCLUSIVE",
+    "confidence": null,
+    "raw_score": null,
+    "calibration": "UNCALIBRATED",
+    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "informational": false,
+    "summary_excluded": true,
+    "status": "INCONCLUSIVE",
+    "analysis_window": null,
+    "applicability": "APPLICABLE",
+    "evidence": {
+     "items": [
+      {
+       "metric": "anomaly SOFTWARE_ENCODER_TAG",
+       "value": "Encoder or muxer strings present: Lavf58.45.100. The file passed through software, not straight off a capture device."
+      },
+      {
+       "metric": "anomaly NO_CAMERA_METADATA",
+       "value": "No camera make, model or lens metadata. A direct capture would often carry it, but export, messaging apps and platforms strip it."
+      },
+      {
+       "metric": "anomaly NO_CREATION_TIME",
+       "value": "No creation time (absent or an all-zero date)."
+      },
+      {
+       "metric": "observed container",
+       "value": "matroska,webm"
+      },
+      {
+       "metric": "observed video_codec",
+       "value": "vp9 Profile 0"
+      },
+      {
+       "metric": "observed resolution",
+       "value": "1920x1080"
+      },
+      {
+       "metric": "observed frame_rate",
+       "value": 23.976
+      },
+      {
+       "metric": "observed pixel_format",
+       "value": "yuv420p"
+      },
+      {
+       "metric": "observed duration_s",
+       "value": 33.401
+      },
+      {
+       "metric": "observed overall_bitrate_bps",
+       "value": 343202
+      },
+      {
+       "metric": "observed audio",
+       "value": "opus 48000 Hz 2 ch"
+      }
+     ]
+    },
+    "attribution": null,
+    "ood_score": null,
+    "provenance": {
+     "engine_version": "metadata-forensics 1 (ffprobe + exiftool)",
+     "model_hash": null,
+     "source": "built-in",
+     "validated_on": [],
+     "wrapper_version": "3.0.0"
+    },
+    "notes": "3 container anomalies reported (SOFTWARE_ENCODER_TAG, NO_CAMERA_METADATA, NO_CREATION_TIME). These describe how the file was made or handled; they are not a verdict on its content.",
+    "placeholder": false,
+    "limitations": [
+     "Our own research (Paper 1) found that container metadata separates real from fake at AUC 0.99-1.00 on benchmarks, and that this is leakage, not a real-world signal. This engine therefore does not classify real versus fake: it reports anomalies, and it never reports DETECTED because that inference does not generalise off-benchmark.",
+     "Anomalies are observations about how the file was produced, stored or transferred. Ordinary editing, screen recording, messaging apps and social platforms all produce them on genuine footage.",
+     "NOT_DETECTED means only that none of the listed checks fired. It is not evidence of authenticity: metadata is trivially stripped or forged.",
+     "Reads file metadata only (ffprobe, exiftool and a scan of the first 4 MB for an encoder signature); no pixels or audio are examined."
+    ],
+    "warnings": [],
+    "execution": {
+     "status": "COMPLETED",
+     "duration_ms": 59
     },
     "raw_score_label": null,
     "runtime": null
@@ -402,6 +1037,7 @@
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
     "informational": false,
+    "summary_excluded": false,
     "status": "DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -470,7 +1106,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 1906
+     "duration_ms": 1946
     },
     "raw_score_label": null,
     "runtime": null
@@ -486,6 +1122,7 @@
     "calibration": "UNCALIBRATED",
     "caution": null,
     "informational": true,
+    "summary_excluded": false,
     "status": "TRANSCRIBED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -535,7 +1172,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 2208
+     "duration_ms": 2209
     },
     "raw_score_label": null,
     "runtime": null
@@ -551,6 +1188,7 @@
     "calibration": "UNCALIBRATED",
     "caution": null,
     "informational": false,
+    "summary_excluded": false,
     "status": "INCONCLUSIVE",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -572,7 +1210,7 @@
     "warnings": [],
     "execution": {
      "status": "UNAVAILABLE",
-     "duration_ms": 0
+     "duration_ms": 3
     },
     "raw_score_label": null,
     "runtime": null
@@ -586,11 +1224,16 @@
      "domain": "Face",
      "note": "Engines disagree in this domain: see both results",
      "detected": [
-      "face.spatial.deepfakebench"
+      "face.spatial.deepfakebench",
+      "face.spatial.deepfakebench_ucf",
+      "face.frequency.deepfakebench_spsl"
      ],
      "not_detected": [
-      "face.spatial.layer1"
-     ]
+      "face.spatial.layer1",
+      "face.spatial.deepfakebench_effnb4"
+     ],
+     "inconclusive": [],
+     "no_vote_note": "These are separate reports, not a vote: no engine overrules another, nothing is averaged, and the number of engines on either side is not a measure of certainty (several engines share training data)."
     },
     "techniques": [
      {
@@ -607,6 +1250,7 @@
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
         "informational": false,
+        "summary_excluded": false,
         "status": "NOT_DETECTED",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -665,7 +1309,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 1480
+         "duration_ms": 1517
         },
         "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
         "runtime": {
@@ -681,7 +1325,7 @@
          "encoder_matches_reference": true,
          "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
          "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-         "inference_seconds": 1.4732
+         "inference_seconds": 1.5056
         }
        },
        {
@@ -695,6 +1339,7 @@
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
         "informational": false,
+        "summary_excluded": false,
         "status": "DETECTED",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -837,11 +1482,525 @@
         },
         "notes": "Face-manipulation signal present (mean fake probability above 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
         "placeholder": false,
-        "limitations": [],
+        "limitations": [
+         "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+         "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+         "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+         "NOT_DETECTED is weak evidence and never a clearance."
+        ],
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 14276
+         "duration_ms": 14938
+        },
+        "raw_score_label": null,
+        "runtime": null
+       },
+       {
+        "engine_id": "face.spatial.deepfakebench_effnb4",
+        "label": "DeepFakeBench EfficientNet-B4",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "NOT_DETECTED",
+        "confidence": null,
+        "raw_score": 0.7762,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "summary_excluded": false,
+        "status": "NOT_DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+         "items": [
+          {
+           "metric": "frames_sampled",
+           "value": 31
+          },
+          {
+           "metric": "frames_with_face",
+           "value": 24
+          },
+          {
+           "metric": "mean_fake_probability_uncalibrated",
+           "value": 0.2238
+          },
+          {
+           "metric": "min_frame_fake_probability",
+           "value": 0.003
+          },
+          {
+           "metric": "max_frame_fake_probability",
+           "value": 0.7803
+          },
+          {
+           "metric": "frames_above_0_5",
+           "value": 3
+          }
+         ],
+         "frames": [
+          {
+           "time_s": 0,
+           "fake_probability": 0.1126
+          },
+          {
+           "time_s": 1.04,
+           "fake_probability": 0.337
+          },
+          {
+           "time_s": 2.13,
+           "fake_probability": 0.1377
+          },
+          {
+           "time_s": 3.21,
+           "fake_probability": 0.5102
+          },
+          {
+           "time_s": 4.3,
+           "fake_probability": 0.3703
+          },
+          {
+           "time_s": 5.38,
+           "fake_probability": 0.1352
+          },
+          {
+           "time_s": 6.42,
+           "fake_probability": 0.01
+          },
+          {
+           "time_s": 7.51,
+           "fake_probability": 0.2421
+          },
+          {
+           "time_s": 8.59,
+           "fake_probability": 0.02
+          },
+          {
+           "time_s": 9.68,
+           "fake_probability": 0.2591
+          },
+          {
+           "time_s": 10.76,
+           "fake_probability": 0.2049
+          },
+          {
+           "time_s": 11.8,
+           "fake_probability": 0.2396
+          },
+          {
+           "time_s": 12.89,
+           "fake_probability": 0.1333
+          },
+          {
+           "time_s": 13.97,
+           "fake_probability": 0.4112
+          },
+          {
+           "time_s": 15.06,
+           "fake_probability": 0.7803
+          },
+          {
+           "time_s": 16.14,
+           "fake_probability": 0.1938
+          },
+          {
+           "time_s": 17.18,
+           "fake_probability": 0.3496
+          },
+          {
+           "time_s": 18.27,
+           "fake_probability": 0.0931
+          },
+          {
+           "time_s": 19.35,
+           "fake_probability": 0.5665
+          },
+          {
+           "time_s": 20.44,
+           "fake_probability": 0.0199
+          },
+          {
+           "time_s": 21.52,
+           "fake_probability": 0.1898
+          },
+          {
+           "time_s": 22.56,
+           "fake_probability": 0.0407
+          },
+          {
+           "time_s": 23.65,
+           "fake_probability": 0.003
+          },
+          {
+           "time_s": 24.73,
+           "fake_probability": 0.0122
+          }
+         ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+         "engine_version": "DeepfakeBench EfficientNet-B4 (Tan and Le 2019; SCLBD/DeepfakeBench v1.0.1 effnb4_best.pth, FF++ c23)",
+         "model_hash": null,
+         "source": "external adapter",
+         "validated_on": [
+          "FaceForensics++ (c23)"
+         ],
+         "wrapper_version": "3.0.0"
+        },
+        "notes": "No face-manipulation signal found (mean fake probability at or below 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+         "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+         "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+         "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+         "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+         "status": "COMPLETED",
+         "duration_ms": 15992
+        },
+        "raw_score_label": null,
+        "runtime": null
+       },
+       {
+        "engine_id": "face.spatial.deepfakebench_ucf",
+        "label": "DeepFakeBench UCF (common forgery features)",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "DETECTED",
+        "confidence": null,
+        "raw_score": 0.83,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "summary_excluded": false,
+        "status": "DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+         "items": [
+          {
+           "metric": "frames_sampled",
+           "value": 31
+          },
+          {
+           "metric": "frames_with_face",
+           "value": 24
+          },
+          {
+           "metric": "mean_fake_probability_uncalibrated",
+           "value": 0.83
+          },
+          {
+           "metric": "min_frame_fake_probability",
+           "value": 0.1354
+          },
+          {
+           "metric": "max_frame_fake_probability",
+           "value": 0.9973
+          },
+          {
+           "metric": "frames_above_0_5",
+           "value": 22
+          }
+         ],
+         "frames": [
+          {
+           "time_s": 0,
+           "fake_probability": 0.5459
+          },
+          {
+           "time_s": 1.04,
+           "fake_probability": 0.9912
+          },
+          {
+           "time_s": 2.13,
+           "fake_probability": 0.993
+          },
+          {
+           "time_s": 3.21,
+           "fake_probability": 0.9973
+          },
+          {
+           "time_s": 4.3,
+           "fake_probability": 0.9962
+          },
+          {
+           "time_s": 5.38,
+           "fake_probability": 0.9957
+          },
+          {
+           "time_s": 6.42,
+           "fake_probability": 0.6344
+          },
+          {
+           "time_s": 7.51,
+           "fake_probability": 0.9265
+          },
+          {
+           "time_s": 8.59,
+           "fake_probability": 0.5087
+          },
+          {
+           "time_s": 9.68,
+           "fake_probability": 0.9946
+          },
+          {
+           "time_s": 10.76,
+           "fake_probability": 0.9945
+          },
+          {
+           "time_s": 11.8,
+           "fake_probability": 0.9913
+          },
+          {
+           "time_s": 12.89,
+           "fake_probability": 0.9323
+          },
+          {
+           "time_s": 13.97,
+           "fake_probability": 0.997
+          },
+          {
+           "time_s": 15.06,
+           "fake_probability": 0.9973
+          },
+          {
+           "time_s": 16.14,
+           "fake_probability": 0.9892
+          },
+          {
+           "time_s": 17.18,
+           "fake_probability": 0.9856
+          },
+          {
+           "time_s": 18.27,
+           "fake_probability": 0.1354
+          },
+          {
+           "time_s": 19.35,
+           "fake_probability": 0.9919
+          },
+          {
+           "time_s": 20.44,
+           "fake_probability": 0.5017
+          },
+          {
+           "time_s": 21.52,
+           "fake_probability": 0.9614
+          },
+          {
+           "time_s": 22.56,
+           "fake_probability": 0.9881
+          },
+          {
+           "time_s": 23.65,
+           "fake_probability": 0.2471
+          },
+          {
+           "time_s": 24.73,
+           "fake_probability": 0.624
+          }
+         ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+         "engine_version": "DeepfakeBench UCF (Yan et al. 2023, uncovering common features; SCLBD/DeepfakeBench v1.0.1 ucf_best.pth, FF++ c23)",
+         "model_hash": null,
+         "source": "external adapter",
+         "validated_on": [
+          "FaceForensics++ (c23)"
+         ],
+         "wrapper_version": "3.0.0"
+        },
+        "notes": "Face-manipulation signal present (mean fake probability above 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+         "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+         "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+         "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+         "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+         "status": "COMPLETED",
+         "duration_ms": 15565
+        },
+        "raw_score_label": null,
+        "runtime": null
+       }
+      ]
+     },
+     {
+      "technique": "Frequency",
+      "findings": [
+       {
+        "engine_id": "face.frequency.deepfakebench_spsl",
+        "label": "DeepFakeBench SPSL (spatial-phase)",
+        "domain": "Face",
+        "technique": "Frequency",
+        "outcome": "DETECTED",
+        "confidence": null,
+        "raw_score": 0.6975,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "summary_excluded": false,
+        "status": "DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+         "items": [
+          {
+           "metric": "frames_sampled",
+           "value": 31
+          },
+          {
+           "metric": "frames_with_face",
+           "value": 24
+          },
+          {
+           "metric": "mean_fake_probability_uncalibrated",
+           "value": 0.6975
+          },
+          {
+           "metric": "min_frame_fake_probability",
+           "value": 0.4081
+          },
+          {
+           "metric": "max_frame_fake_probability",
+           "value": 0.9083
+          },
+          {
+           "metric": "frames_above_0_5",
+           "value": 21
+          }
+         ],
+         "frames": [
+          {
+           "time_s": 0,
+           "fake_probability": 0.6426
+          },
+          {
+           "time_s": 1.04,
+           "fake_probability": 0.8962
+          },
+          {
+           "time_s": 2.13,
+           "fake_probability": 0.7362
+          },
+          {
+           "time_s": 3.21,
+           "fake_probability": 0.8431
+          },
+          {
+           "time_s": 4.3,
+           "fake_probability": 0.8088
+          },
+          {
+           "time_s": 5.38,
+           "fake_probability": 0.7662
+          },
+          {
+           "time_s": 6.42,
+           "fake_probability": 0.4864
+          },
+          {
+           "time_s": 7.51,
+           "fake_probability": 0.5427
+          },
+          {
+           "time_s": 8.59,
+           "fake_probability": 0.4593
+          },
+          {
+           "time_s": 9.68,
+           "fake_probability": 0.6746
+          },
+          {
+           "time_s": 10.76,
+           "fake_probability": 0.7718
+          },
+          {
+           "time_s": 11.8,
+           "fake_probability": 0.7023
+          },
+          {
+           "time_s": 12.89,
+           "fake_probability": 0.5807
+          },
+          {
+           "time_s": 13.97,
+           "fake_probability": 0.8688
+          },
+          {
+           "time_s": 15.06,
+           "fake_probability": 0.8766
+          },
+          {
+           "time_s": 16.14,
+           "fake_probability": 0.7548
+          },
+          {
+           "time_s": 17.18,
+           "fake_probability": 0.8121
+          },
+          {
+           "time_s": 18.27,
+           "fake_probability": 0.6369
+          },
+          {
+           "time_s": 19.35,
+           "fake_probability": 0.9083
+          },
+          {
+           "time_s": 20.44,
+           "fake_probability": 0.6635
+          },
+          {
+           "time_s": 21.52,
+           "fake_probability": 0.7056
+          },
+          {
+           "time_s": 22.56,
+           "fake_probability": 0.6811
+          },
+          {
+           "time_s": 23.65,
+           "fake_probability": 0.5146
+          },
+          {
+           "time_s": 24.73,
+           "fake_probability": 0.4081
+          }
+         ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+         "engine_version": "DeepfakeBench SPSL (Liu et al. 2021, spatial-phase shallow learning; SCLBD/DeepfakeBench v1.0.1 spsl_best.pth, FF++ c23)",
+         "model_hash": null,
+         "source": "external adapter",
+         "validated_on": [
+          "FaceForensics++ (c23)"
+         ],
+         "wrapper_version": "3.0.0"
+        },
+        "notes": "Face-manipulation signal present (mean fake probability above 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+         "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+         "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+         "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+         "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+         "status": "COMPLETED",
+         "duration_ms": 14953
         },
         "raw_score_label": null,
         "runtime": null
@@ -869,6 +2028,7 @@
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
         "informational": false,
+        "summary_excluded": false,
         "status": "DETECTED",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -937,7 +2097,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 1906
+         "duration_ms": 1946
         },
         "raw_score_label": null,
         "runtime": null
@@ -965,6 +2125,7 @@
         "calibration": "UNCALIBRATED",
         "caution": null,
         "informational": false,
+        "summary_excluded": false,
         "status": "INCONCLUSIVE",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -986,7 +2147,7 @@
         "warnings": [],
         "execution": {
          "status": "UNAVAILABLE",
-         "duration_ms": 0
+         "duration_ms": 3
         },
         "raw_score_label": null,
         "runtime": null
@@ -1005,37 +2166,149 @@
       "findings": [
        {
         "engine_id": "provenance.semantic.c2pa",
-        "label": "C2PA manifest verifier",
+        "label": "C2PA Content Credentials verifier",
         "domain": "Provenance",
         "technique": "Semantic",
         "outcome": "INCONCLUSIVE",
         "confidence": null,
         "raw_score": null,
         "calibration": "UNCALIBRATED",
-        "caution": null,
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
         "informational": false,
+        "summary_excluded": true,
         "status": "INCONCLUSIVE",
         "analysis_window": null,
         "applicability": "APPLICABLE",
         "evidence": {
-         "items": []
+         "items": [
+          {
+           "metric": "c2pa manifest",
+           "value": "unverifiable: unsupported format"
+          }
+         ]
         },
         "attribution": null,
         "ood_score": null,
         "provenance": {
-         "engine_version": "not run",
+         "engine_version": "c2patool (C2PA Content Credentials)",
          "model_hash": null,
-         "source": "placeholder",
+         "source": "built-in",
          "validated_on": [],
          "wrapper_version": "3.0.0"
         },
-        "notes": "PLACEHOLDER: C2PA verification SDK is not installed; no provenance check was performed. A missing manifest is not evidence of manipulation.",
-        "placeholder": true,
-        "limitations": [],
+        "notes": "This file format cannot be read by the C2PA verifier, so provenance could not be checked.",
+        "placeholder": false,
+        "limitations": [
+         "Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.",
+         "NOT_DETECTED here means only that a manifest is present and its signature and hashes verify. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful.",
+         "No trust list is configured, so a signer is reported as \"valid but not on a trust list\" unless c2patool reports it as trusted. An untrusted signer proves integrity since signing, not the signer's identity.",
+         "This engine cannot report DETECTED. A manifest that fails verification is reported as unverifiable, not as a forgery.",
+         "Formats c2patool cannot read (for example WebM) are reported as unverifiable."
+        ],
         "warnings": [],
         "execution": {
-         "status": "UNAVAILABLE",
-         "duration_ms": 0
+         "status": "COMPLETED",
+         "duration_ms": 10
+        },
+        "raw_score_label": null,
+        "runtime": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "domain": "Metadata",
+    "title": "Container metadata",
+    "disagreement": null,
+    "techniques": [
+     {
+      "technique": "Container",
+      "findings": [
+       {
+        "engine_id": "metadata.container.forensics",
+        "label": "Container / metadata forensics",
+        "domain": "Metadata",
+        "technique": "Container",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "summary_excluded": true,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+         "items": [
+          {
+           "metric": "anomaly SOFTWARE_ENCODER_TAG",
+           "value": "Encoder or muxer strings present: Lavf58.45.100. The file passed through software, not straight off a capture device."
+          },
+          {
+           "metric": "anomaly NO_CAMERA_METADATA",
+           "value": "No camera make, model or lens metadata. A direct capture would often carry it, but export, messaging apps and platforms strip it."
+          },
+          {
+           "metric": "anomaly NO_CREATION_TIME",
+           "value": "No creation time (absent or an all-zero date)."
+          },
+          {
+           "metric": "observed container",
+           "value": "matroska,webm"
+          },
+          {
+           "metric": "observed video_codec",
+           "value": "vp9 Profile 0"
+          },
+          {
+           "metric": "observed resolution",
+           "value": "1920x1080"
+          },
+          {
+           "metric": "observed frame_rate",
+           "value": 23.976
+          },
+          {
+           "metric": "observed pixel_format",
+           "value": "yuv420p"
+          },
+          {
+           "metric": "observed duration_s",
+           "value": 33.401
+          },
+          {
+           "metric": "observed overall_bitrate_bps",
+           "value": 343202
+          },
+          {
+           "metric": "observed audio",
+           "value": "opus 48000 Hz 2 ch"
+          }
+         ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+         "engine_version": "metadata-forensics 1 (ffprobe + exiftool)",
+         "model_hash": null,
+         "source": "built-in",
+         "validated_on": [],
+         "wrapper_version": "3.0.0"
+        },
+        "notes": "3 container anomalies reported (SOFTWARE_ENCODER_TAG, NO_CAMERA_METADATA, NO_CREATION_TIME). These describe how the file was made or handled; they are not a verdict on its content.",
+        "placeholder": false,
+        "limitations": [
+         "Our own research (Paper 1) found that container metadata separates real from fake at AUC 0.99-1.00 on benchmarks, and that this is leakage, not a real-world signal. This engine therefore does not classify real versus fake: it reports anomalies, and it never reports DETECTED because that inference does not generalise off-benchmark.",
+         "Anomalies are observations about how the file was produced, stored or transferred. Ordinary editing, screen recording, messaging apps and social platforms all produce them on genuine footage.",
+         "NOT_DETECTED means only that none of the listed checks fired. It is not evidence of authenticity: metadata is trivially stripped or forged.",
+         "Reads file metadata only (ffprobe, exiftool and a scan of the first 4 MB for an encoder signature); no pixels or audio are examined."
+        ],
+        "warnings": [],
+        "execution": {
+         "status": "COMPLETED",
+         "duration_ms": 59
         },
         "raw_score_label": null,
         "runtime": null
@@ -1063,6 +2336,7 @@
         "calibration": "UNCALIBRATED",
         "caution": null,
         "informational": true,
+        "summary_excluded": false,
         "status": "TRANSCRIBED",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -1112,7 +2386,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 2208
+         "duration_ms": 2209
         },
         "raw_score_label": null,
         "runtime": null
@@ -1127,11 +2401,16 @@
     "domain": "Face",
     "note": "Engines disagree in this domain: see both results",
     "detected": [
-     "face.spatial.deepfakebench"
+     "face.spatial.deepfakebench",
+     "face.spatial.deepfakebench_ucf",
+     "face.frequency.deepfakebench_spsl"
     ],
     "not_detected": [
-     "face.spatial.layer1"
-    ]
+     "face.spatial.layer1",
+     "face.spatial.deepfakebench_effnb4"
+    ],
+    "inconclusive": [],
+    "no_vote_note": "These are separate reports, not a vote: no engine overrules another, nothing is averaged, and the number of engines on either side is not a measure of certainty (several engines share training data)."
    }
   ],
   "skipped": [],
@@ -1180,7 +2459,7 @@
   "audit": {
    "file_sha256": "1fe9e6034c4734f6fc18742fdcbcc0ccba5f3e0c384aa6e4027db7c2fb2d27b8",
    "hash_stage": "INGESTION",
-   "hashed_at": "2026-10-29T17:12:51.300Z",
+   "hashed_at": "2026-10-30T16:28:43.979Z",
    "metadata": {
     "duration_seconds": 33.4,
     "width": 1920,
@@ -1196,7 +2475,7 @@
     },
     "frame_count": 0
    },
-   "notes": "Audit information only. Metadata is never used as a forensic signal."
+   "notes": "Audit information. Metadata is never used to classify a video; the container-metadata engine only reports anomalies, never DETECTED, and is excluded from the summary line."
   },
   "standing_note": "A NOT_DETECTED outcome means this engine did not find its specific signal. It does not establish authenticity.",
   "disclaimer": "No fused verdict. Findings are itemized per engine and are not combined into a score. Engines reported as INCONCLUSIVE did not reach a conclusion."

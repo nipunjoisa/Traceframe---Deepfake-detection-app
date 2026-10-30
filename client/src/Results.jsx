@@ -13,24 +13,98 @@ const VERDICTS = {
   'UNVERIFIABLE': { cls: 'v-unverifiable', icon: <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeDasharray="2 3" /> },
 };
 
-function Row({ en, i }) {
-  const v = VERDICTS[en.verdict] || VERDICTS['N/A'];
+const DEFAULT_RAW_LABEL = 'the engine’s own certainty in the outcome shown above, uncalibrated. It is not a probability that the clip is fake.';
+
+// Text that two or more engines in a group carry identically (same limitations, same caution) is
+// shown once, naming the engines that carry it, instead of repeating on every card. Nothing is dropped.
+function sharedTexts(rows) {
+  const carriers = new Map();
+  for (const en of rows) {
+    const texts = new Set([...en.limitations, en.caution, en.raw !== null ? en.rawLabel || DEFAULT_RAW_LABEL : null].filter(Boolean));
+    for (const t of texts) carriers.set(t, [...(carriers.get(t) || []), en.engine]);
+  }
+  return new Map([...carriers].filter(([, engines]) => engines.length >= 2));
+}
+
+function Group({ title, domain, rows, offset }) {
+  const shared = rows.length > 1 ? sharedTexts(rows) : new Map();
+  const hide = new Set(shared.keys());
+  // One block per distinct set of carrying engines.
+  const blocks = new Map();
+  for (const [text, engines] of shared) {
+    const key = engines.join('\u0000');
+    blocks.set(key, { engines, texts: [...(blocks.get(key)?.texts || []), text] });
+  }
+  const isCaution = (t) => rows.some((r) => r.caution === t);
+  const isRaw = (t) => t === DEFAULT_RAW_LABEL || rows.some((r) => r.rawLabel === t);
   return (
-    <li className="engine-row fade-up" style={{ '--i': i }}>
-      <p className="t-label-sm c-ash">{[en.domain, en.technique].filter(Boolean).join(' · ')}</p>
-      <p className="t-h2xs">{en.engine || '—'}</p>
-      <div className="engine-head">
-        <span className={`verdict ${v.cls}`}><svg viewBox="0 0 20 20" aria-hidden="true">{v.icon}</svg><span>{en.verdict}</span></span>
-        <div className="conf">
-          <small className="t-label-sm c-ash">Confidence</small>
-          <span>{typeof en.confidence === 'number' ? Math.round(en.confidence * 100) + '%' : '—'}</span>
+    <section className="engine-group" id={`group-${domain}`} aria-label={title} style={{ marginBottom: 'var(--spacing-60)', scrollMarginTop: 80 }}>
+      <h2 className="t-label c-amber" style={{ marginBottom: 'var(--spacing-12)' }}>
+        {title}: {rows.length} {rows.length === 1 ? 'engine' : 'engines'}{rows.length > 1 ? ', each reports on its own' : ''}
+      </h2>
+      {[...blocks.values()].map(({ engines, texts }) => (
+        <div key={engines.join('|')} style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 6, marginBottom: 'var(--spacing-24)' }}>
+          <p className="t-label-sm c-ash">{engines.length === rows.length ? 'Applies to every engine in this group' : `Applies to: ${engines.join('; ')}`}</p>
+          {texts.filter(isCaution).map((t) => <p key={t} className="t-caption c-amber">{t}</p>)}
+          {texts.filter((t) => isRaw(t) && !isCaution(t)).map((t) => <p key={t} className="t-caption c-ash">Raw engine output: {t}</p>)}
+          <ul className="t-caption c-mist" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
+            {texts.filter((t) => !isCaution(t) && !isRaw(t)).map((l) => <li key={l}>{l}</li>)}
+          </ul>
         </div>
-      </div>
-      {en.note && <p className="t-body c-mist">{en.note}</p>}
+      ))}
+      <ol className="engines" style={{ gap: rows.length > 1 ? 'var(--spacing-24)' : 'var(--spacing-36)' }}>
+        {rows.map((en, i) => <Row key={en.engine + i} en={en} i={offset + i} shared={hide} compact={rows.length > 1} />)}
+      </ol>
+    </section>
+  );
+}
+
+// Engines grouped by modality in the server's group order; every engine keeps its own card.
+function Groups({ rows, report }) {
+  const titles = new Map((report.groups ?? []).map((g) => [g.domain, g.title]));
+  const order = [...titles.keys(), ...new Set(rows.map((r) => r.domain))].filter((d, i, a) => a.indexOf(d) === i);
+  let offset = 0;
+  return order.map((domain) => {
+    const group = rows.filter((r) => r.domain === domain);
+    if (!group.length) return null;
+    const node = <Group key={domain} domain={domain} title={titles.get(domain) ?? domain} rows={group} offset={offset} />;
+    offset += group.length;
+    return node;
+  });
+}
+
+function Row({ en, i, shared, compact = false }) {
+  const hide = (text) => shared.has(text);
+  const v = VERDICTS[en.verdict] || VERDICTS['N/A'];
+  const icon = <svg viewBox="0 0 20 20" aria-hidden="true">{v.icon}</svg>;
+  return (
+    <li className="engine-row fade-up" style={{ '--i': i, ...(compact ? { gap: 8, borderTop: '1px solid var(--color-line, rgba(255,255,255,.12))', paddingTop: 'var(--spacing-24)' } : {}) }}>
+      {compact ? (
+        <div className="engine-head" style={{ alignItems: 'center' }}>
+          <div>
+            <p className="t-label-sm c-ash">{[en.domain, en.technique].filter(Boolean).join(' · ')}</p>
+            <p className="t-h2xs">{en.engine || '—'}</p>
+          </div>
+          <span className={`verdict ${v.cls}`} style={{ fontSize: 'var(--text-heading-2xs)' }}>{icon}<span>{en.verdict}</span></span>
+        </div>
+      ) : (
+        <>
+          <p className="t-label-sm c-ash">{[en.domain, en.technique].filter(Boolean).join(' · ')}</p>
+          <p className="t-h2xs">{en.engine || '—'}</p>
+          <div className="engine-head">
+            <span className={`verdict ${v.cls}`}>{icon}<span>{en.verdict}</span></span>
+            <div className="conf">
+              <small className="t-label-sm c-ash">Confidence</small>
+              <span>{typeof en.confidence === 'number' ? Math.round(en.confidence * 100) + '%' : '—'}</span>
+            </div>
+          </div>
+        </>
+      )}
+      {en.note && <p className={compact ? 't-caption c-mist' : 't-body c-mist'} style={compact ? { maxWidth: 'none' } : undefined}>{en.note}</p>}
       {en.raw !== null && (
         <p className="t-caption c-ash">
-          Raw engine output {en.raw.toFixed(2)}:{' '}
-          {en.rawLabel || 'the engine’s own certainty in the outcome shown above, uncalibrated. It is not a probability that the clip is fake.'}
+          Raw engine output {en.raw.toFixed(2)}
+          {hide(en.rawLabel || DEFAULT_RAW_LABEL) ? '.' : `: ${en.rawLabel || DEFAULT_RAW_LABEL}`}
         </p>
       )}
       {en.anomalies?.length > 0 && (
@@ -42,13 +116,13 @@ function Row({ en, i }) {
         </div>
       )}
       {en.observed?.length > 0 && <p className="t-caption c-ash">Observed: {en.observed.join(' · ')}</p>}
-      {en.caution && <p className="t-caption c-amber">⚠ {en.caution}</p>}
+      {en.caution && (hide(en.caution) ? <p className="t-label-sm c-amber">UNCALIBRATED</p> : <p className="t-caption c-amber">⚠ {en.caution}</p>)}
       {en.warnings.map((w) => <p key={w} className="t-caption c-amber">⚠ {w}</p>)}
-      {en.limitations.length > 0 && (
+      {en.limitations.filter((l) => !hide(l)).length > 0 && (
         <div style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 8, marginTop: 6 }}>
           <p className="t-label-sm c-ash">Limitations of this engine</p>
           <ul className="t-caption c-mist" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
-            {en.limitations.map((l) => <li key={l}>{l}</li>)}
+            {en.limitations.filter((l) => !hide(l)).map((l) => <li key={l}>{l}</li>)}
           </ul>
         </div>
       )}
@@ -151,10 +225,18 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
               <a href="/" className="btn-outline" onClick={(e) => { e.preventDefault(); onRestart(); }}>Analyze another clip</a>
             </div>
             <DownloadLinks report={report} recorded={recorded} />
+            <nav aria-label="Jump to engine group" style={{ marginTop: 'var(--spacing-24)', display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }}>
+              {(report.groups ?? []).filter((g) => rows.some((r) => r.domain === g.domain)).map((g) => (
+                <a key={g.domain} href={`#group-${g.domain}`} className="t-caption c-mist"
+                  onClick={(e) => { e.preventDefault(); document.getElementById(`group-${g.domain}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+                  {g.title}
+                </a>
+              ))}
+            </nav>
           </aside>
           <section aria-live="polite">
             <Disagreements report={report} />
-            <ol className="engines">{rows.map((en, i) => <Row key={en.engine + i} en={en} i={i} />)}</ol>
+            <Groups rows={rows} report={report} />
             <OpenSetCard openSet={openSet} />
             <FrameStrip frames={frames} srcFor={frameSrc} />
             <Waveform wave={wave} transcript={rows.find((r) => r.transcript)?.transcript} />

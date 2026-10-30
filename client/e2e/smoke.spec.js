@@ -55,6 +55,20 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await page.waitForTimeout(500);
   await shot(page, '04b-layer1-card');
 
+  // engines are grouped by modality; each DeepFakeBench detector is its own card, never combined
+  const face = page.getByRole('region', { name: 'Face forensics' });
+  await expect(face.locator('ol.engines > li')).toHaveCount(5);
+  for (const name of ['DeepFakeBench face-forgery detector', 'DeepFakeBench EfficientNet-B4', 'DeepFakeBench UCF', 'DeepFakeBench SPSL']) {
+    await expect(face.locator('ol.engines > li', { hasText: name })).toHaveCount(1);
+  }
+  await expect(face).toContainText('share one training set');
+  await expect(page.getByRole('region', { name: 'Container metadata' })).toContainText('Anomalies reported');
+  await expect(page.getByRole('region', { name: 'Provenance' })).toContainText('not evidence of forgery');
+  await expect(page.locator('body')).not.toContainText(/majority|consensus|\bvotes?\b(?! ?:)/i);
+  await face.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await page.waitForTimeout(500);
+  await shot(page, '04a-face-group');
+
   // the open-set card is honest: raw score, not interpreted, not evidence of an unseen generator
   const openSet = page.getByRole('region', { name: 'Unseen-content score' });
   await expect(openSet).toContainText('RAW SCORE ONLY, NOT INTERPRETED');
@@ -70,7 +84,8 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await expect(runStatus).toContainText('engines ran');
   await expect(runStatus).toContainText('Layer 1 unified detector');
   await expect(runStatus).toContainText('Unavailable'); // SyncNet is not configured
-  await expect(runStatus).toContainText('Placeholder, not run'); // C2PA
+  await expect(runStatus).toContainText('C2PA Content Credentials verifier'); // real engine now, not a placeholder
+  await expect(runStatus).not.toContainText('Placeholder, not run');
   await runStatus.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.waitForTimeout(400);
   await shot(page, '04d-run-status');
@@ -140,6 +155,8 @@ test('recorded sample replays a saved real run and is always labelled as one', a
   const disagreement = page.getByRole('note', { name: 'Engine disagreement' });
   await expect(disagreement).toContainText('Engines disagree in this domain');
   await expect(disagreement).toContainText('nothing is averaged');
+  await expect(disagreement).toContainText('not a vote');
+  await expect(disagreement).toContainText('DeepFakeBench UCF');
   await expect(page.getByRole('region', { name: 'Engine run status' })).toContainText('engines ran');
   await expect(page.getByText('Server downloads are available for live analyses only.')).toBeVisible();
   const text = await page.locator('body').innerText();
