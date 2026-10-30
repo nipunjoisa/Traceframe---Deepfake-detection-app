@@ -69,6 +69,16 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await page.waitForTimeout(500);
   await shot(page, '04a-face-group');
 
+  // tidy: no blank Confidence field while no engine is calibrated; Layer 1 limitations folded behind an expander
+  await expect(page.locator('ol.engines').first()).toBeVisible();
+  await expect(page.locator('section.engine-group .conf')).toHaveCount(0);
+  await expect(layer1).toContainText('closed-source');
+  await expect(layer1).toContainText('In-domain recall');
+  await expect(layer1.locator('details summary')).toContainText(/Show all \d+ limitations/);
+  await expect(page.getByRole('region', { name: 'Container metadata' })).toContainText('never reports DETECTED');
+  const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+  console.log('PAGE_HEIGHT_PX', pageHeight);
+
   // the open-set card is honest: raw score, not interpreted, not evidence of an unseen generator
   const openSet = page.getByRole('region', { name: 'Unseen-content score' });
   await expect(openSet).toContainText('RAW SCORE ONLY, NOT INTERPRETED');
@@ -183,3 +193,49 @@ test('a corrupt upload ends back on the upload slide with the reason visible', a
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(shots, '07-corrupt-upload-error.png') });
 });
+
+const query = (page) => page.locator('input[placeholder^="e.g."]');
+const CONTEXT_NOTE = [/not a detection engine/, /never produces DETECTED/, /weak evidence, not evidence of fabrication/, /non-English and local news/];
+
+test('news context panel renders a real non-empty GDELT result set (served from cache)', async ({ page }) => {
+  await page.goto('/#analyze');
+  await page.waitForTimeout(2500);
+  await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
+  await query(page).fill('Football Manchester United');
+  await page.getByRole('button', { name: /Analyze clip/ }).click();
+  const panel = page.getByRole('region', { name: 'News context' });
+  await expect(panel).toBeVisible({ timeout: 10 * 60 * 1000 });
+  await expect(panel).toContainText('6 articles found for “Football Manchester United”');
+  await expect(panel.locator('li a[href^="http"]')).toHaveCount(6);
+  await expect(panel).toContainText('served from cache');
+  for (const re of CONTEXT_NOTE) await expect(panel).toContainText(re);
+  await expect(panel.locator('.verdict')).toHaveCount(0); // context never carries a verdict
+  await panel.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(2500);
+  await panel.screenshot({ path: path.join(shots, '08-context-panel.png') });
+});
+
+for (const [name, context, expected] of [
+  ['empty', { status: 'NO_RESULTS', query: 'zzzz qqqq', articles: [], news_source: 'live', news_retrieved_at: '2026-10-30T10:00:00Z', rate_limited: false, claim_checks: [], errors: [] }, 'No articles were returned for “zzzz qqqq”'],
+  ['rate-limited', { status: 'RATE_LIMITED', query: 'flood', articles: [], rate_limited: true, claim_checks: [], errors: ['GDELT is rate-limiting requests (HTTP 429). No news results could be retrieved right now; try again in a minute.'] }, 'rate-limited'],
+  ['not requested', { status: 'NOT_REQUESTED', query: '', articles: [], claim_checks: [], errors: [] }, 'No claim text was entered'],
+]) {
+  test(`news context panel, ${name} case, says so plainly and keeps the standing note`, async ({ page }) => {
+    await page.route('**/api/v1/analyses/*/results', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      await route.fulfill({ response, json: { ...body, context } });
+    });
+    await page.goto('/#analyze');
+    await page.waitForTimeout(2500);
+    await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
+    await page.getByRole('button', { name: /Analyze clip/ }).click();
+    const panel = page.getByRole('region', { name: 'News context' });
+    await expect(panel).toBeVisible({ timeout: 10 * 60 * 1000 });
+    await expect(panel).toContainText(expected);
+    await expect(panel.locator('li a')).toHaveCount(0);
+    for (const re of CONTEXT_NOTE) await expect(panel).toContainText(re);
+    await expect(panel.locator('.verdict')).toHaveCount(0);
+    if (name === 'empty') { await panel.scrollIntoViewIfNeeded(); await page.waitForTimeout(2500); await panel.screenshot({ path: path.join(shots, '09-context-panel-empty.png') }); }
+  });
+}

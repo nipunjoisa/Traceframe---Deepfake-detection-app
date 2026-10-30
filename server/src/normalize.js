@@ -288,6 +288,7 @@ export function normalizeFinding(raw) {
     informational: Boolean(entry.informational),
     inconclusive_reason: outcome === 'INCONCLUSIVE' ? reason ?? 'inconclusive' : null,
     requires: entry.requires ?? [],
+    intro: entry.intro ?? null,
     summary_excluded: Boolean(entry.summary_excluded),
     status: status ?? outcome,
     analysis_window: analysisWindow,

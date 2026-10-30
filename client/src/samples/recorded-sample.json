@@ -1,9 +1,9 @@
 {
  "sample": {
   "label": "Recorded sample",
-  "analysis_id": "6ae4c5bbf5d1681ec695b0e3",
+  "analysis_id": "6ae4cc4f9b3b6235d3000244",
   "clip": "2_deepfake_face.webm (RepresentUs \"Putin\" ad, disclosed as not real)",
-  "recorded_at": "2026-10-30T16:29:00.013Z",
+  "recorded_at": "2026-10-30T16:57:04.713Z",
   "note": "Saved output of a real engine run, replayed without contacting the engines."
  },
  "progress": [
@@ -80,8 +80,8 @@
  ],
  "report": {
   "schema_version": "3.0",
-  "analysis_id": "6ae4c5bbf5d1681ec695b0e3",
-  "analyzed_at": "2026-10-30T16:29:00.013Z",
+  "analysis_id": "6ae4cc4f9b3b6235d3000244",
+  "analyzed_at": "2026-10-30T16:57:04.713Z",
   "summary": {
    "line": "Multiple independent signals detected",
    "coverage_note": "1 of 7 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 6 of 6 reported outcome(s) come from uncalibrated engines.",
@@ -91,6 +91,11 @@
     "not_detected": 2,
     "inconclusive": 1,
     "total": 7
+   },
+   "not_applicable": 0,
+   "modalities": {
+    "face": true,
+    "audio": true
    }
   },
   "open_set": {
@@ -137,8 +142,11 @@
     "confidence": null,
     "raw_score": null,
     "calibration": "UNCALIBRATED",
-    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "caution": null,
     "informational": false,
+    "inconclusive_reason": "unverifiable",
+    "requires": [],
+    "intro": null,
     "summary_excluded": true,
     "status": "INCONCLUSIVE",
     "analysis_window": null,
@@ -164,15 +172,15 @@
     "placeholder": false,
     "limitations": [
      "Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.",
-     "NOT_DETECTED here means only that a manifest is present and its signature and hashes verify. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful.",
+     "DETECTED here means a valid, signature-verified manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.",
+     "NOT_DETECTED means a manifest is present and verifies. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful. Manifests that only record \"edited with AI tools\" are reported verbatim and stay NOT_DETECTED.",
      "No trust list is configured, so a signer is reported as \"valid but not on a trust list\" unless c2patool reports it as trusted. An untrusted signer proves integrity since signing, not the signer's identity.",
-     "This engine cannot report DETECTED. A manifest that fails verification is reported as unverifiable, not as a forgery.",
-     "Formats c2patool cannot read (for example WebM) are reported as unverifiable."
+     "A manifest that fails verification, or a format c2patool cannot read (for example WebM), is reported as unverifiable, not as a forgery."
     ],
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 10
+     "duration_ms": 8
     },
     "raw_score_label": null,
     "runtime": null
@@ -188,6 +196,9 @@
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
     "informational": false,
+    "inconclusive_reason": null,
+    "requires": [],
+    "intro": null,
     "summary_excluded": false,
     "status": "NOT_DETECTED",
     "analysis_window": null,
@@ -238,6 +249,7 @@
     "limitations": [
      "Preliminary research model, one engine among several: not authoritative and not a validated product.",
      "NOT_DETECTED from Layer 1 is weak evidence and does not clear a clip. On commercial closed-source generators (Grok Imagine, Kling 3.0, Veo 3.1, Wan 2.6) it is at chance: pooled AUC 0.483 (95% CI 0.441 to 0.520). At the operating threshold it flags about 12% of Wan 2.6 fakes and under 1% of Grok Imagine, Kling 3.0 and Veo 3.1 fakes (DF26, evaluation only).",
+     "In-domain recall is limited even on its own benchmarks: at the operating threshold it detects about 81% of fakes on its scene test set, 55% on Mora (held out) and CoCoVideo test, 81% on Jimeng (held out), but only 36% on face test_seen and 50% on the held-out simswap face method (dfd-v2 m40, frozen 12k checkpoint). A miss is common, including on faces of the kind it was trained on.",
      "On held-out generators from its own training benchmarks the AUC is 0.93 (Mora) and 0.84 (Jimeng); this does not carry over to generators outside those benchmarks.",
      "False-positive rate on real video varies by source, from about 0.01 to 0.28 against a 0.05 target (0.28 on CoCoVideo Jimeng reals): the operating threshold does not transfer across datasets.",
      "The frozen checkpoint is a single training seed (seed 0); AUC on held-out generators varies by up to 0.10 between seeds.",
@@ -247,7 +259,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 1517
+     "duration_ms": 1766
     },
     "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
     "runtime": {
@@ -263,7 +275,7 @@
      "encoder_matches_reference": true,
      "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
      "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-     "inference_seconds": 1.5056
+     "inference_seconds": 1.7498
     }
    },
    {
@@ -277,6 +289,11 @@
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
     "informational": false,
+    "inconclusive_reason": null,
+    "requires": [
+     "face"
+    ],
+    "intro": null,
     "summary_excluded": false,
     "status": "DETECTED",
     "analysis_window": null,
@@ -429,7 +446,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 14938
+     "duration_ms": 16016
     },
     "raw_score_label": null,
     "runtime": null
@@ -445,6 +462,11 @@
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
     "informational": false,
+    "inconclusive_reason": null,
+    "requires": [
+     "face"
+    ],
+    "intro": null,
     "summary_excluded": false,
     "status": "NOT_DETECTED",
     "analysis_window": null,
@@ -597,7 +619,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 15992
+     "duration_ms": 17154
     },
     "raw_score_label": null,
     "runtime": null
@@ -613,6 +635,11 @@
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
     "informational": false,
+    "inconclusive_reason": null,
+    "requires": [
+     "face"
+    ],
+    "intro": null,
     "summary_excluded": false,
     "status": "DETECTED",
     "analysis_window": null,
@@ -765,7 +792,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 15565
+     "duration_ms": 16643
     },
     "raw_score_label": null,
     "runtime": null
@@ -781,6 +808,11 @@
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
     "informational": false,
+    "inconclusive_reason": null,
+    "requires": [
+     "face"
+    ],
+    "intro": null,
     "summary_excluded": false,
     "status": "DETECTED",
     "analysis_window": null,
@@ -933,7 +965,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 14953
+     "duration_ms": 16038
     },
     "raw_score_label": null,
     "runtime": null
@@ -947,8 +979,11 @@
     "confidence": null,
     "raw_score": null,
     "calibration": "UNCALIBRATED",
-    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "caution": null,
     "informational": false,
+    "inconclusive_reason": "anomalies",
+    "requires": [],
+    "intro": "Why this engine exists: file metadata can look like a strong real-versus-fake signal on benchmarks, but our own research found that is leakage, not a real-world signal, so this engine only lists anomalies in how the file was made and never reports DETECTED.",
     "summary_excluded": true,
     "status": "INCONCLUSIVE",
     "analysis_window": null,
@@ -1021,7 +1056,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 59
+     "duration_ms": 72
     },
     "raw_score_label": null,
     "runtime": null
@@ -1037,6 +1072,11 @@
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
     "informational": false,
+    "inconclusive_reason": null,
+    "requires": [
+     "audio"
+    ],
+    "intro": null,
     "summary_excluded": false,
     "status": "DETECTED",
     "analysis_window": null,
@@ -1106,7 +1146,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 1946
+     "duration_ms": 2228
     },
     "raw_score_label": null,
     "runtime": null
@@ -1122,6 +1162,11 @@
     "calibration": "UNCALIBRATED",
     "caution": null,
     "informational": true,
+    "inconclusive_reason": null,
+    "requires": [
+     "audio"
+    ],
+    "intro": null,
     "summary_excluded": false,
     "status": "TRANSCRIBED",
     "analysis_window": null,
@@ -1172,7 +1217,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 2209
+     "duration_ms": 2530
     },
     "raw_score_label": null,
     "runtime": null
@@ -1188,6 +1233,12 @@
     "calibration": "UNCALIBRATED",
     "caution": null,
     "informational": false,
+    "inconclusive_reason": "unavailable",
+    "requires": [
+     "face",
+     "audio"
+    ],
+    "intro": null,
     "summary_excluded": false,
     "status": "INCONCLUSIVE",
     "analysis_window": null,
@@ -1250,6 +1301,9 @@
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
         "informational": false,
+        "inconclusive_reason": null,
+        "requires": [],
+        "intro": null,
         "summary_excluded": false,
         "status": "NOT_DETECTED",
         "analysis_window": null,
@@ -1300,6 +1354,7 @@
         "limitations": [
          "Preliminary research model, one engine among several: not authoritative and not a validated product.",
          "NOT_DETECTED from Layer 1 is weak evidence and does not clear a clip. On commercial closed-source generators (Grok Imagine, Kling 3.0, Veo 3.1, Wan 2.6) it is at chance: pooled AUC 0.483 (95% CI 0.441 to 0.520). At the operating threshold it flags about 12% of Wan 2.6 fakes and under 1% of Grok Imagine, Kling 3.0 and Veo 3.1 fakes (DF26, evaluation only).",
+         "In-domain recall is limited even on its own benchmarks: at the operating threshold it detects about 81% of fakes on its scene test set, 55% on Mora (held out) and CoCoVideo test, 81% on Jimeng (held out), but only 36% on face test_seen and 50% on the held-out simswap face method (dfd-v2 m40, frozen 12k checkpoint). A miss is common, including on faces of the kind it was trained on.",
          "On held-out generators from its own training benchmarks the AUC is 0.93 (Mora) and 0.84 (Jimeng); this does not carry over to generators outside those benchmarks.",
          "False-positive rate on real video varies by source, from about 0.01 to 0.28 against a 0.05 target (0.28 on CoCoVideo Jimeng reals): the operating threshold does not transfer across datasets.",
          "The frozen checkpoint is a single training seed (seed 0); AUC on held-out generators varies by up to 0.10 between seeds.",
@@ -1309,7 +1364,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 1517
+         "duration_ms": 1766
         },
         "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
         "runtime": {
@@ -1325,7 +1380,7 @@
          "encoder_matches_reference": true,
          "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
          "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-         "inference_seconds": 1.5056
+         "inference_seconds": 1.7498
         }
        },
        {
@@ -1339,6 +1394,11 @@
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
         "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+         "face"
+        ],
+        "intro": null,
         "summary_excluded": false,
         "status": "DETECTED",
         "analysis_window": null,
@@ -1491,7 +1551,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 14938
+         "duration_ms": 16016
         },
         "raw_score_label": null,
         "runtime": null
@@ -1507,6 +1567,11 @@
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
         "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+         "face"
+        ],
+        "intro": null,
         "summary_excluded": false,
         "status": "NOT_DETECTED",
         "analysis_window": null,
@@ -1659,7 +1724,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 15992
+         "duration_ms": 17154
         },
         "raw_score_label": null,
         "runtime": null
@@ -1675,6 +1740,11 @@
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
         "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+         "face"
+        ],
+        "intro": null,
         "summary_excluded": false,
         "status": "DETECTED",
         "analysis_window": null,
@@ -1827,7 +1897,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 15565
+         "duration_ms": 16643
         },
         "raw_score_label": null,
         "runtime": null
@@ -1848,6 +1918,11 @@
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
         "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+         "face"
+        ],
+        "intro": null,
         "summary_excluded": false,
         "status": "DETECTED",
         "analysis_window": null,
@@ -2000,7 +2075,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 14953
+         "duration_ms": 16038
         },
         "raw_score_label": null,
         "runtime": null
@@ -2028,6 +2103,11 @@
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
         "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+         "audio"
+        ],
+        "intro": null,
         "summary_excluded": false,
         "status": "DETECTED",
         "analysis_window": null,
@@ -2097,7 +2177,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 1946
+         "duration_ms": 2228
         },
         "raw_score_label": null,
         "runtime": null
@@ -2125,6 +2205,12 @@
         "calibration": "UNCALIBRATED",
         "caution": null,
         "informational": false,
+        "inconclusive_reason": "unavailable",
+        "requires": [
+         "face",
+         "audio"
+        ],
+        "intro": null,
         "summary_excluded": false,
         "status": "INCONCLUSIVE",
         "analysis_window": null,
@@ -2173,8 +2259,11 @@
         "confidence": null,
         "raw_score": null,
         "calibration": "UNCALIBRATED",
-        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "caution": null,
         "informational": false,
+        "inconclusive_reason": "unverifiable",
+        "requires": [],
+        "intro": null,
         "summary_excluded": true,
         "status": "INCONCLUSIVE",
         "analysis_window": null,
@@ -2200,15 +2289,15 @@
         "placeholder": false,
         "limitations": [
          "Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.",
-         "NOT_DETECTED here means only that a manifest is present and its signature and hashes verify. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful.",
+         "DETECTED here means a valid, signature-verified manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.",
+         "NOT_DETECTED means a manifest is present and verifies. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful. Manifests that only record \"edited with AI tools\" are reported verbatim and stay NOT_DETECTED.",
          "No trust list is configured, so a signer is reported as \"valid but not on a trust list\" unless c2patool reports it as trusted. An untrusted signer proves integrity since signing, not the signer's identity.",
-         "This engine cannot report DETECTED. A manifest that fails verification is reported as unverifiable, not as a forgery.",
-         "Formats c2patool cannot read (for example WebM) are reported as unverifiable."
+         "A manifest that fails verification, or a format c2patool cannot read (for example WebM), is reported as unverifiable, not as a forgery."
         ],
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 10
+         "duration_ms": 8
         },
         "raw_score_label": null,
         "runtime": null
@@ -2234,8 +2323,11 @@
         "confidence": null,
         "raw_score": null,
         "calibration": "UNCALIBRATED",
-        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "caution": null,
         "informational": false,
+        "inconclusive_reason": "anomalies",
+        "requires": [],
+        "intro": "Why this engine exists: file metadata can look like a strong real-versus-fake signal on benchmarks, but our own research found that is leakage, not a real-world signal, so this engine only lists anomalies in how the file was made and never reports DETECTED.",
         "summary_excluded": true,
         "status": "INCONCLUSIVE",
         "analysis_window": null,
@@ -2308,7 +2400,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 59
+         "duration_ms": 72
         },
         "raw_score_label": null,
         "runtime": null
@@ -2336,6 +2428,11 @@
         "calibration": "UNCALIBRATED",
         "caution": null,
         "informational": true,
+        "inconclusive_reason": null,
+        "requires": [
+         "audio"
+        ],
+        "intro": null,
         "summary_excluded": false,
         "status": "TRANSCRIBED",
         "analysis_window": null,
@@ -2386,7 +2483,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 2209
+         "duration_ms": 2530
         },
         "raw_score_label": null,
         "runtime": null
@@ -2459,7 +2556,7 @@
   "audit": {
    "file_sha256": "1fe9e6034c4734f6fc18742fdcbcc0ccba5f3e0c384aa6e4027db7c2fb2d27b8",
    "hash_stage": "INGESTION",
-   "hashed_at": "2026-10-30T16:28:43.979Z",
+   "hashed_at": "2026-10-30T16:56:47.517Z",
    "metadata": {
     "duration_seconds": 33.4,
     "width": 1920,

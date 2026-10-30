@@ -17,6 +17,7 @@ export function engineRows(report) {
     transcript: f.evidence?.transcript || null,
     rawLabel: f.raw_score_label || null,
     limitations: f.limitations || [],
+    intro: f.intro || null,
     warnings: f.warnings || [],
     runtime: f.runtime || null,
     // Container-metadata engine: anomalies it reports and the values it observed (no other engine sends these).

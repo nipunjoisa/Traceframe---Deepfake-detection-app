@@ -34,6 +34,7 @@ export const LAYER1_REFERENCE_BUILD = {
 export const LAYER1_LIMITATIONS = [
   'Preliminary research model, one engine among several: not authoritative and not a validated product.',
   'NOT_DETECTED from Layer 1 is weak evidence and does not clear a clip. On commercial closed-source generators (Grok Imagine, Kling 3.0, Veo 3.1, Wan 2.6) it is at chance: pooled AUC 0.483 (95% CI 0.441 to 0.520). At the operating threshold it flags about 12% of Wan 2.6 fakes and under 1% of Grok Imagine, Kling 3.0 and Veo 3.1 fakes (DF26, evaluation only).',
+  'In-domain recall is limited even on its own benchmarks: at the operating threshold it detects about 81% of fakes on its scene test set, 55% on Mora (held out) and CoCoVideo test, 81% on Jimeng (held out), but only 36% on face test_seen and 50% on the held-out simswap face method (dfd-v2 m40, frozen 12k checkpoint). A miss is common, including on faces of the kind it was trained on.',
   'On held-out generators from its own training benchmarks the AUC is 0.93 (Mora) and 0.84 (Jimeng); this does not carry over to generators outside those benchmarks.',
   'False-positive rate on real video varies by source, from about 0.01 to 0.28 against a 0.05 target (0.28 on CoCoVideo Jimeng reals): the operating threshold does not transfer across datasets.',
   'The frozen checkpoint is a single training seed (seed 0); AUC on held-out generators varies by up to 0.10 between seeds.',

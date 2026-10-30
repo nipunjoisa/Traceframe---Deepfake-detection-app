@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { RATE_LIMIT_MESSAGE, searchGdelt } from '../src/gdelt.js';
+import { fetchArticles, gdeltQuery, RATE_LIMIT_MESSAGE, searchGdelt } from '../src/gdelt.js';
 
 const ARTICLES = [{ title: 'Flood update', url: 'https://example.org/a', source: 'example.org', date: '20261023' }];
 const tooMany = () => Object.assign(new Error('Request failed with status code 429'), { response: { status: 429 } });
@@ -85,4 +85,27 @@ test('when rate-limited, an expired cache entry is offered and labelled stale', 
   assert.equal(result.retrieved_at, first.retrieved_at);
   assert.equal(result.rate_limited, true);
   assert.deepEqual(result.articles, ARTICLES);
+});
+
+test('a plain-text GDELT reply is an error, reported and never cached as "no articles"', async () => {
+  const cacheDir = await tempDir();
+  const http = { get: async () => ({ data: 'Your query contained invalid characters.' }) };
+  const result = await searchGdelt('FIFA president slaps Lamine Yamal.', { cacheDir, request: (q) => fetchArticles(q, http), retryDelayMs: 0 });
+  assert.deepEqual(result.articles, []);
+  assert.equal(result.source, null);
+  assert.match(result.error, /message instead of results.*invalid characters/);
+  assert.deepEqual(await fs.readdir(cacheDir), []);
+});
+
+test('a genuine empty GDELT answer is "no results" and a normal JSON answer maps articles', async () => {
+  assert.deepEqual(await fetchArticles('x', { get: async () => ({ data: {} }) }), []);
+  const mapped = await fetchArticles('x', { get: async () => ({ data: { articles: [{ title: 'T', url: 'https://e.org/1', domain: 'e.org', seendate: '20261030T010000Z' }] } }) });
+  assert.deepEqual(mapped, [{ title: 'T', url: 'https://e.org/1', source: 'e.org', date: '20261030T010000Z' }]);
+});
+
+test('queries are sanitised for the GDELT DOC syntax and keep non-Latin scripts', () => {
+  assert.equal(gdeltQuery('FIFA president slaps Lamine Yamal. '), 'FIFA president slaps Lamine Yamal');
+  assert.equal(gdeltQuery('"flood", Bengaluru?! (2026)'), 'flood Bengaluru 2026');
+  assert.equal(gdeltQuery('曼联 足球'), '曼联 足球');
+  assert.equal(gdeltQuery('Jean-Luc Mélenchon'), 'Jean-Luc Mélenchon');
 });

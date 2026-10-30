@@ -19,12 +19,23 @@ export function cacheKey(query) {
   return crypto.createHash('sha256').update(query.trim().toLowerCase()).digest('hex');
 }
 
-async function fetchArticles(query) {
-  const { data } = await axios.get(GDELT_URL, {
-    params: { query: query.slice(0, 150), mode: 'artlist', format: 'json', maxrecords: 6 },
+// GDELT's DOC query language chokes on stray punctuation (a trailing "." or "?" can turn a sentence into
+// an invalid query). Keep letters, digits, spaces and hyphens in any script.
+export function gdeltQuery(query) {
+  return String(query).replace(/[^\p{L}\p{N}\s-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 150);
+}
+
+export async function fetchArticles(query, http = axios) {
+  const { data } = await http.get(GDELT_URL, {
+    params: { query: gdeltQuery(query), mode: 'artlist', format: 'json', maxrecords: 6 },
     // GDELT can take ~15 s to answer 429 under load; a shorter timeout hides the rate limit.
     timeout: Number(process.env.GDELT_TIMEOUT_MS || 20000),
   });
+  // GDELT answers some problems with HTTP 200 and a plain-text message. That is an error to report,
+  // not "no articles", and must never be cached as an empty result.
+  if (typeof data === 'string' || data === null || typeof data !== 'object') {
+    throw new Error(`GDELT replied with a message instead of results: ${String(data).replace(/\s+/g, ' ').slice(0, 120)}`);
+  }
   return (data.articles || []).slice(0, 6).map((a) => ({ title: a.title, url: a.url, source: a.domain, date: a.seendate }));
 }
 

@@ -66,6 +66,8 @@ export const ENGINE_REGISTRY = {
     domain: 'Metadata',
     technique: 'Container',
     label: 'Container / metadata forensics',
+    intro:
+      'Why this engine exists: file metadata can look like a strong real-versus-fake signal on benchmarks, but our own research found that is leakage, not a real-world signal, so this engine only lists anomalies in how the file was made and never reports DETECTED.',
     builtin: true,
     binaries: ['ffprobe'],
     never_detected: true,

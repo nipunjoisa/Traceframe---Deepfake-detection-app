@@ -3,6 +3,7 @@ import { useBrain } from './useBrain.js';
 import { downloadPdf } from './reportPdf.js';
 import { FrameStrip, Waveform } from './Media.jsx';
 import { AuditPanel, DownloadLinks, RunStatus, StandingNote } from './Panels.jsx';
+import { ContextPanel } from './Context.jsx';
 
 // Shape + colour, so colour is never the only cue. Labels are verbatim.
 const VERDICTS = {
@@ -26,7 +27,7 @@ function sharedTexts(rows) {
   return new Map([...carriers].filter(([, engines]) => engines.length >= 2));
 }
 
-function Group({ title, domain, rows, offset }) {
+function Group({ title, domain, rows, offset, showConfidence }) {
   const shared = rows.length > 1 ? sharedTexts(rows) : new Map();
   const hide = new Set(shared.keys());
   // One block per distinct set of carrying engines.
@@ -53,7 +54,7 @@ function Group({ title, domain, rows, offset }) {
         </div>
       ))}
       <ol className="engines" style={{ gap: rows.length > 1 ? 'var(--spacing-24)' : 'var(--spacing-36)' }}>
-        {rows.map((en, i) => <Row key={en.engine + i} en={en} i={offset + i} shared={hide} compact={rows.length > 1} />)}
+        {rows.map((en, i) => <Row key={en.engine + i} en={en} i={offset + i} shared={hide} compact={rows.length > 1} showConfidence={showConfidence} />)}
       </ol>
     </section>
   );
@@ -61,19 +62,47 @@ function Group({ title, domain, rows, offset }) {
 
 // Engines grouped by modality in the server's group order; every engine keeps its own card.
 function Groups({ rows, report }) {
+  // Confidence only exists for a CALIBRATED engine. While none is calibrated the field is not shown at all.
+  const showConfidence = rows.some((r) => typeof r.confidence === 'number');
   const titles = new Map((report.groups ?? []).map((g) => [g.domain, g.title]));
   const order = [...titles.keys(), ...new Set(rows.map((r) => r.domain))].filter((d, i, a) => a.indexOf(d) === i);
   let offset = 0;
   return order.map((domain) => {
     const group = rows.filter((r) => r.domain === domain);
     if (!group.length) return null;
-    const node = <Group key={domain} domain={domain} title={titles.get(domain) ?? domain} rows={group} offset={offset} />;
+    const node = <Group key={domain} domain={domain} title={titles.get(domain) ?? domain} rows={group} offset={offset} showConfidence={showConfidence} />;
     offset += group.length;
     return node;
   });
 }
 
-function Row({ en, i, shared, compact = false }) {
+// An engine with many own limitations shows the points that matter most (closed-source generators,
+// in-domain recall) and folds the rest behind an expander; nothing is dropped.
+const KEY_LIMITATION = /closed-source|in-domain recall/i;
+const COLLAPSE_OVER = 4;
+
+function Limitations({ items }) {
+  const key = items.length > COLLAPSE_OVER ? items.filter((l) => KEY_LIMITATION.test(l)) : items;
+  const rest = items.length > COLLAPSE_OVER ? items.filter((l) => !KEY_LIMITATION.test(l)) : [];
+  return (
+    <div style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 8, marginTop: 6 }}>
+      <p className="t-label-sm c-ash">Limitations of this engine</p>
+      <ul className="t-caption c-mist" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
+        {key.map((l) => <li key={l}>{l}</li>)}
+      </ul>
+      {rest.length > 0 && (
+        <details>
+          <summary className="t-caption c-ash" style={{ cursor: 'pointer' }}>Show all {items.length} limitations ({rest.length} more)</summary>
+          <ul className="t-caption c-mist" style={{ margin: '8px 0 0', paddingLeft: 18, display: 'grid', gap: 6 }}>
+            {rest.map((l) => <li key={l}>{l}</li>)}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function Row({ en, i, shared, compact = false, showConfidence = true }) {
   const hide = (text) => shared.has(text);
   const v = VERDICTS[en.verdict] || VERDICTS['N/A'];
   const icon = <svg viewBox="0 0 20 20" aria-hidden="true">{v.icon}</svg>;
@@ -93,13 +122,16 @@ function Row({ en, i, shared, compact = false }) {
           <p className="t-h2xs">{en.engine || '—'}</p>
           <div className="engine-head">
             <span className={`verdict ${v.cls}`}>{icon}<span>{en.verdict}</span></span>
-            <div className="conf">
-              <small className="t-label-sm c-ash">Confidence</small>
-              <span>{typeof en.confidence === 'number' ? Math.round(en.confidence * 100) + '%' : '—'}</span>
-            </div>
+            {showConfidence && (
+              <div className="conf">
+                <small className="t-label-sm c-ash">Confidence</small>
+                <span>{typeof en.confidence === 'number' ? Math.round(en.confidence * 100) + '%' : '—'}</span>
+              </div>
+            )}
           </div>
         </>
       )}
+      {en.intro && <p className="t-caption c-ash" style={{ maxWidth: 'none' }}>{en.intro}</p>}
       {en.note && <p className={compact ? 't-caption c-mist' : 't-body c-mist'} style={compact ? { maxWidth: 'none' } : undefined}>{en.note}</p>}
       {en.raw !== null && (
         <p className="t-caption c-ash">
@@ -118,14 +150,7 @@ function Row({ en, i, shared, compact = false }) {
       {en.observed?.length > 0 && <p className="t-caption c-ash">Observed: {en.observed.join(' · ')}</p>}
       {en.caution && (hide(en.caution) ? <p className="t-label-sm c-amber">UNCALIBRATED</p> : <p className="t-caption c-amber">⚠ {en.caution}</p>)}
       {en.warnings.map((w) => <p key={w} className="t-caption c-amber">⚠ {w}</p>)}
-      {en.limitations.filter((l) => !hide(l)).length > 0 && (
-        <div style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 8, marginTop: 6 }}>
-          <p className="t-label-sm c-ash">Limitations of this engine</p>
-          <ul className="t-caption c-mist" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
-            {en.limitations.filter((l) => !hide(l)).map((l) => <li key={l}>{l}</li>)}
-          </ul>
-        </div>
-      )}
+      {en.limitations.filter((l) => !hide(l)).length > 0 && <Limitations items={en.limitations.filter((l) => !hide(l))} />}
       {en.transcript && <p className="t-body c-mist" style={{ fontStyle: 'italic' }}>“{typeof en.transcript === 'string' ? en.transcript : en.transcript.text || JSON.stringify(en.transcript)}”</p>}
     </li>
   );
@@ -237,6 +262,7 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
           <section aria-live="polite">
             <Disagreements report={report} />
             <Groups rows={rows} report={report} />
+            <ContextPanel context={report.context} />
             <OpenSetCard openSet={openSet} />
             <FrameStrip frames={frames} srcFor={frameSrc} />
             <Waveform wave={wave} transcript={rows.find((r) => r.transcript)?.transcript} />
