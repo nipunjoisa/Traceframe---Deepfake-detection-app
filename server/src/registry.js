@@ -24,6 +24,8 @@ const deepfakebenchEngine = (suffix, label, technique, env, extra) => ({
   ...extra,
 });
 
+import { METADATA_FORENSICS_LIMITATIONS } from './metadata-forensics.js';
+
 export const ENGINE_REGISTRY = {
   layer1_clip: {
     engine_id: 'face.spatial.layer1',
@@ -53,6 +55,18 @@ export const ENGINE_REGISTRY = {
   deepfakebench_effnb4: deepfakebenchEngine('effnb4', 'DeepFakeBench EfficientNet-B4', 'Spatial', 'DEEPFAKEBENCH_EFFNB4_API_URL'),
   deepfakebench_ucf: deepfakebenchEngine('ucf', 'DeepFakeBench UCF (common forgery features)', 'Spatial', 'DEEPFAKEBENCH_UCF_API_URL'),
   deepfakebench_spsl: deepfakebenchEngine('spsl', 'DeepFakeBench SPSL (spatial-phase)', 'Frequency', 'DEEPFAKEBENCH_SPSL_API_URL'),
+  // Built-in: reads file metadata only. Reports anomalies; never DETECTED (see metadata-forensics.js).
+  metadata_forensics: {
+    engine_id: 'metadata.container.forensics',
+    domain: 'Metadata',
+    technique: 'Container',
+    label: 'Container / metadata forensics',
+    builtin: true,
+    never_detected: true,
+    summary_excluded: true,
+    timeout_ms: 30000,
+    limitations: METADATA_FORENSICS_LIMITATIONS,
+  },
   aasist: {
     engine_id: 'audio.frequency.aasist',
     domain: 'Audio',

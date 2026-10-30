@@ -19,5 +19,8 @@ export function engineRows(report) {
     limitations: f.limitations || [],
     warnings: f.warnings || [],
     runtime: f.runtime || null,
+    // Container-metadata engine: anomalies it reports and the values it observed (no other engine sends these).
+    anomalies: (f.evidence?.items || []).filter((e) => String(e.metric).startsWith('anomaly ')).map((e) => e.value),
+    observed: (f.evidence?.items || []).filter((e) => String(e.metric).startsWith('observed ')).map((e) => `${String(e.metric).slice(9).replace(/_/g, ' ')}: ${e.value}`),
   }));
 }

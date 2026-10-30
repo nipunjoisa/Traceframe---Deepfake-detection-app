@@ -80,7 +80,7 @@ export function calibrationFor(engineId) {
 // Only these scalar fields of an engine's evidence items are kept; everything
 // else in a third-party response is dropped (design doc section 7).
 const EVIDENCE_KEYS = ['metric', 'value', 'label', 'start_frame', 'end_frame', 'start_s', 'end_s'];
-const EVIDENCE_LIMIT = 10;
+const EVIDENCE_LIMIT = 24;
 
 function isScalar(value) {
   return ['string', 'number', 'boolean'].includes(typeof value);
@@ -213,6 +213,10 @@ export function normalizeFinding(raw) {
 
     if (!reported) {
       notes = 'Engine returned no recognisable outcome.';
+    } else if (entry.never_detected && reported === 'DETECTED') {
+      // Enforced here as well as in the engine: this engine's inference does not generalise off-benchmark.
+      evidence.reported_outcome = reported;
+      notes = 'This engine may only report anomalies, never DETECTED; the result was not accepted.';
     } else if (score !== null && (score < 0 || score > 1)) {
       applicability = 'OUT_OF_VALIDATED_RANGE';
       notes = 'Engine score was outside the valid range [0, 1]; result not accepted.';
@@ -261,6 +265,7 @@ export function normalizeFinding(raw) {
     calibration,
     caution: ran && !entry.informational && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
     informational: Boolean(entry.informational),
+    summary_excluded: Boolean(entry.summary_excluded),
     status: status ?? outcome,
     analysis_window: analysisWindow,
     applicability,
@@ -369,11 +374,12 @@ const DOMAIN_TITLES = {
   Audio: 'Audio forensics',
   AV: 'Cross-modal (audio-visual)',
   Provenance: 'Provenance',
+  Metadata: 'Container metadata',
   Identity: 'Identity',
   Speech: 'Speech',
   Context: 'Context',
 };
-const TECHNIQUE_ORDER = ['Spatial', 'Temporal', 'Frequency', 'Semantic'];
+const TECHNIQUE_ORDER = ['Spatial', 'Temporal', 'Frequency', 'Semantic', 'Container'];
 
 // Section 9.4: opposite outcomes in the same domain are shown side by side
 // with a note, never averaged away.
@@ -556,7 +562,7 @@ export function buildReport(stored, { analysisId = null } = {}) {
     schema_version: '3.0',
     analysis_id: analysisId,
     analyzed_at: stored.analyzed_at,
-    summary: buildSummary(findings.filter((f) => !f.informational), openSet),
+    summary: buildSummary(findings.filter((f) => !f.informational && !f.summary_excluded), openSet),
     open_set: openSet,
     findings,
     groups: groupFindings(findings),
@@ -569,7 +575,7 @@ export function buildReport(stored, { analysisId = null } = {}) {
       hash_stage: stored.hash_stage ?? 'LEGACY_AFTER_PROBE',
       hashed_at: stored.hashed_at ?? null,
       metadata: stored.metadata ?? {},
-      notes: 'Audit information only. Metadata is never used as a forensic signal.',
+      notes: 'Audit information. Metadata is never used to classify a video; the container-metadata engine only reports anomalies, never DETECTED, and is excluded from the summary line.',
     },
     standing_note: STANDING_NOTE,
     disclaimer: DISCLAIMER,

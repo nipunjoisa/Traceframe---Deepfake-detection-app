@@ -33,6 +33,15 @@ function Row({ en, i }) {
           {en.rawLabel || 'the engine’s own certainty in the outcome shown above, uncalibrated. It is not a probability that the clip is fake.'}
         </p>
       )}
+      {en.anomalies?.length > 0 && (
+        <div style={{ display: 'grid', gap: 6, marginTop: 4 }}>
+          <p className="t-label-sm c-ash">Anomalies reported (observations about the file, not a verdict)</p>
+          <ul className="t-caption c-mist" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
+            {en.anomalies.map((a) => <li key={a}>{a}</li>)}
+          </ul>
+        </div>
+      )}
+      {en.observed?.length > 0 && <p className="t-caption c-ash">Observed: {en.observed.join(' · ')}</p>}
       {en.caution && <p className="t-caption c-amber">⚠ {en.caution}</p>}
       {en.warnings.map((w) => <p key={w} className="t-caption c-amber">⚠ {w}</p>)}
       {en.limitations.length > 0 && (

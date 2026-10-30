@@ -46,6 +46,7 @@ export async function engineStatuses(env = process.env) {
       if (entry.under_development) {
         return { ...base, status: ENGINE_STATUS.AWAITING, detail: entry.awaiting };
       }
+      if (entry.builtin) return { ...base, status: ENGINE_STATUS.LIVE, detail: 'Built-in (ffprobe, exiftool)' };
       if (entry.placeholder) {
         return { ...base, status: ENGINE_STATUS.AWAITING, detail: 'Placeholder: no SDK integrated' };
       }
