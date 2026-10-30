@@ -34,10 +34,11 @@ test('short AASIST clip is OUT_OF_VALIDATED_RANGE and INCONCLUSIVE, with the rea
   assert.match(finding.notes, VALIDATION_NOTE);
 });
 
-test('ambiguous AASIST read is INCONCLUSIVE, not a detection', () => {
+test('a marginal AASIST read is reported as read, UNCALIBRATED, not gated', () => {
   const finding = normalizeFinding(aasist({ outcome: 'DETECTED', confidence: 0.5767, applicability: 'APPLICABLE' }));
-  assert.equal(finding.outcome, 'INCONCLUSIVE');
-  assert.match(finding.notes, /Low-confidence read/);
+  assert.equal(finding.outcome, 'DETECTED');
+  assert.equal(finding.calibration, 'UNCALIBRATED');
+  assert.ok(finding.caution);
 });
 
 test('AASIST not configured or skipped carries no validation note', () => {

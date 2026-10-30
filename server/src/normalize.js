@@ -181,13 +181,15 @@ export function normalizeFinding(raw) {
       ? 'Transcription only (context, not detection). The transcript is not evidence of authenticity or manipulation.'
       : 'Transcription only (context, not detection). No speech was recognised.';
   } else {
-    // Layer 1 reports `decision` + `decision_confidence`; other adapters `outcome`.
-    // `decisionConfidence` is the engine's confidence in its own decision.
     const reported = normalizeOutcome(response.outcome) ?? normalizeDecision(response.decision);
-    const decisionConfidence = asConfidence(
+    // Confidence in the engine's own stated decision: an explicit field if given, else derived
+    // from a p(fake)-style score as max(p, 1-p). It is never the raw p(fake) itself.
+    const explicitConfidence = asConfidence(
       response.decision_confidence ?? response.calibrated_confidence ?? response.confidence,
     );
-    const score = decisionConfidence ?? asConfidence(response.raw_score ?? response.score);
+    const pFake = asConfidence(response.p_fake ?? response.raw_score ?? response.score);
+    const decisionConfidence = explicitConfidence ?? (pFake === null ? null : Math.max(pFake, 1 - pFake));
+    const score = explicitConfidence ?? pFake;
     const minConfidence = minDecisionConfidence();
 
     if (!reported) {
@@ -195,7 +197,12 @@ export function normalizeFinding(raw) {
     } else if (score !== null && (score < 0 || score > 1)) {
       applicability = 'OUT_OF_VALIDATED_RANGE';
       notes = 'Engine score was outside the valid range [0, 1]; result not accepted.';
-    } else if (reported !== 'INCONCLUSIVE' && decisionConfidence !== null && decisionConfidence < minConfidence) {
+    } else if (
+      // The calibrated-confidence gate: it only applies to an engine with a registered
+      // calibration. An UNCALIBRATED engine's confidence is a raw model output, so it is
+      // reported as the engine's outcome with the UNCALIBRATED caution, never gated.
+      calibration === 'CALIBRATED' && reported !== 'INCONCLUSIVE' && decisionConfidence !== null && decisionConfidence < minConfidence
+    ) {
       evidence.reported_outcome = reported;
       notes = `Low-confidence read: engine reported ${reported} with confidence below ${minConfidence}.`;
     } else {
@@ -205,7 +212,7 @@ export function normalizeFinding(raw) {
 
     // Only a registered calibration mapping turns a score into a confidence.
     if (calibration === 'CALIBRATED') confidence = decisionConfidence;
-    else rawScore = score;
+    else rawScore = entry.layer1 ? (pFake ?? score) : score;
   }
 
   // Long media: audio engines see only the first N seconds (analyzer.js).

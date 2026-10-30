@@ -90,10 +90,12 @@ test('happy path through a real HTTP service: real -> NOT_DETECTED, fake -> DETE
 });
 
 test('a real call just under the operating threshold is NOT_DETECTED, not INCONCLUSIVE', async () => {
-  // confidence in "real" is only 0.19 here; the generic low-confidence gate must not apply to Layer 1.
+  // Layer 1's own `confidence` is 0.19 here; the platform reads confidence in the decision, max(p, 1-p) = 0.81.
   const response = toAdapterResponse(doc({}, { logit: 1.9, p_fake: 0.81, decision: 'real', confidence: 0.19 }));
   const finding = normalizeFinding({ engine_id: 'layer1_clip', execution_status: 'COMPLETED', response });
   assert.equal(finding.outcome, 'NOT_DETECTED');
+  assert.equal(response.decision_confidence, 0.81);
+  assert.equal(finding.raw_score, 0.81); // p(fake), labelled raw score, unchanged
 });
 
 test('service down falls back to the subprocess; both down is a failure with both reasons', async () => {

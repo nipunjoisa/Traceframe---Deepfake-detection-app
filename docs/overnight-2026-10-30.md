@@ -26,7 +26,7 @@ Operating threshold logit 1.963, temperature 1.354. Identical logits on two sepa
 All are also listed under "Decisions taken" in the session log below. The ones most worth your review:
 1. **Port 9300, not 9100**: AASIST already owns 9100.
 2. **Standard-library HTTP service, not FastAPI**: the dfd-v2 venv has no FastAPI and installing would modify a frozen environment.
-3. **Layer 1 uses an explicit `outcome`; its `confidence` is not fed to the generic `ENGINE_MIN_CONFIDENCE=0.6` gate.** At the 95%-real-TPR operating point a real call near the threshold has confidence 0.19 and would otherwise become INCONCLUSIVE, contradicting your mapping. This is a deliberate exception to a platform rule; revisit if you disagree.
+3. **~~Layer 1 bypasses the generic confidence gate~~ — WITHDRAWN (follow-up, 2026-10-30).** The "deliberate exception" was wrong: it papered over a gate that read the wrong quantity. Layer 1's own `confidence` (0.19 for a real call near the threshold) is relative to its operating point, not confidence in the stated decision. The gate now reads confidence in the stated decision, `max(p, 1-p)` (a p(fake)=0.19 real call is 0.81 and passes), for all engines, and applies only to CALIBRATED engines. UNCALIBRATED engines (all of them today) are not gated; their outcome is reported with the UNCALIBRATED caution. The Layer 1 adapter now sends `decision_confidence = max(p, 1-p)` like any other engine.
 4. **Layer 1 stays UNCALIBRATED on the platform** (registry empty); its p(fake) is shown as a labelled raw score and `confidence` stays null.
 5. **`OOD_THRESHOLD` is now ignored** and there is no FAMILIAR/UNFAMILIAR state at all (summary logic for a future calibrated one is kept but inert).
 6. **Numbers from the repo, not the brief, where they differ**: Wan 2.6 is flagged ~12% (m40, 12k checkpoint; the brief's 14% is the 6k candidate), false-positive range 0.01 to 0.28 (not 0.04). The brief's ~0.39 logit encoder shift is confirmed by `reports/m44-encoder-build-effect.md`; `docs/LAYER1_USAGE.md` still says <=0.027 and is out of date.
@@ -144,3 +144,9 @@ Known follow-up: the saved recorded sample still carries the old `open_set`; Pha
 - The engine-disagreement notice (the platform already computes `report.disagreements`) was missing from the new UI; added to the results page and the client PDF.
 - Skipped: SyncNet and C2PA beyond placeholder (no weights / no `c2patool` or `c2pa` module on the machine; installing is outside the brief).
 - Frame strip and waveform were done in Phase 4, so they did not need the early-finish slot.
+
+
+## Follow-up: confidence gate corrected (exception withdrawn)
+- The earlier decision "Generic low-confidence gate bypassed for Layer 1" is **withdrawn**. Reason: the gate's input was inconsistent, not Layer 1 special. Layer 1's `confidence` field is threshold-relative (0.19 for a real call at p(fake) 0.81, which is not confidence in the decision). The right input is confidence in the stated decision, `max(p, 1-p)`, which is what AASIST and DeepFakeBench already send.
+- Change (`server/src/normalize.js`): decision confidence = explicit `decision_confidence`/`calibrated_confidence`/`confidence` if present, else `max(p, 1-p)` from a p(fake)-style score. The gate (`ENGINE_MIN_CONFIDENCE`) applies only when `calibration === 'CALIBRATED'`. An UNCALIBRATED engine is never gated.
+- Consequence to be aware of: the registry is empty, so the gate currently gates nothing. Previously a marginal uncalibrated read (e.g. AASIST 0.5767) became INCONCLUSIVE; it is now reported as DETECTED/NOT_DETECTED with the UNCALIBRATED caution. Tests: `normalize.test.js` (both paths, using a temporarily registered calibration), `aasist.test.js`, `layer1-engine.test.js`.

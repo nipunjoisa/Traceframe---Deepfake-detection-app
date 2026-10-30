@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildReport, normalizeFinding, normalizeOutcome, OUTCOMES, STANDING_NOTE } from '../src/normalize.js';
 import { remoteAdapter } from '../src/analyzer.js';
+import { CALIBRATION_REGISTRY } from '../src/registry.js';
 
 const adapterResult = (overrides = {}) => ({
   engine_id: 'deepfakebench',
@@ -69,12 +70,41 @@ test('uncalibrated NOT_DETECTED is reported as NOT_DETECTED + UNCALIBRATED', () 
   assert.equal(finding.calibration, 'UNCALIBRATED');
 });
 
-test('low-confidence and out-of-range reads are INCONCLUSIVE', () => {
-  const low = normalizeFinding(adapterResult({ response: { outcome: 'DETECTED', confidence: 0.52 } }));
-  assert.equal(low.outcome, 'INCONCLUSIVE');
-  assert.match(low.notes, /Low-confidence read/);
-  assert.equal(low.evidence.reported_outcome, 'DETECTED');
+// Runs fn with deepfakebench temporarily registered as CALIBRATED (the registry ships empty).
+function withCalibrated(fn) {
+  CALIBRATION_REGISTRY['face.spatial.deepfakebench'] = { validated_on: ['test'] };
+  try { fn(); } finally { delete CALIBRATION_REGISTRY['face.spatial.deepfakebench']; }
+}
 
+test('UNCALIBRATED engines are not subject to the calibrated-confidence gate', () => {
+  for (const response of [
+    { outcome: 'DETECTED', confidence: 0.52 },
+    { outcome: 'NOT_DETECTED', raw_score: 0.45 }, // p(fake)-style score: confidence 0.55
+  ]) {
+    const finding = normalizeFinding(adapterResult({ response }));
+    assert.equal(finding.calibration, 'UNCALIBRATED');
+    assert.equal(finding.outcome, response.outcome);
+    assert.ok(finding.caution);
+  }
+});
+
+test('calibrated gate: reads below the minimum confidence in the stated decision are INCONCLUSIVE', () => {
+  withCalibrated(() => {
+    const low = normalizeFinding(adapterResult({ response: { outcome: 'DETECTED', confidence: 0.52 } }));
+    assert.equal(low.calibration, 'CALIBRATED');
+    assert.equal(low.outcome, 'INCONCLUSIVE');
+    assert.match(low.notes, /Low-confidence read/);
+    assert.equal(low.evidence.reported_outcome, 'DETECTED');
+    // p(fake) 0.19 on a real call is confidence 0.81 in that decision: it passes, it is not "0.19".
+    const real = normalizeFinding(adapterResult({ response: { outcome: 'NOT_DETECTED', raw_score: 0.19 } }));
+    assert.equal(real.outcome, 'NOT_DETECTED');
+    // p(fake) 0.55 is only 0.55 confident either way: gated.
+    const unsure = normalizeFinding(adapterResult({ response: { outcome: 'NOT_DETECTED', raw_score: 0.45 } }));
+    assert.equal(unsure.outcome, 'INCONCLUSIVE');
+  });
+});
+
+test('out-of-range reads are INCONCLUSIVE', () => {
   const outOfRange = normalizeFinding(adapterResult({ response: { outcome: 'DETECTED', score: 7 } }));
   assert.equal(outOfRange.outcome, 'INCONCLUSIVE');
   assert.equal(outOfRange.applicability, 'OUT_OF_VALIDATED_RANGE');

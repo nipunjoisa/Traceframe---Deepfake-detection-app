@@ -95,10 +95,10 @@ export function toAdapterResponse(doc, via = 'service') {
   const warnings = [...(Array.isArray(r.warnings) ? r.warnings.map((w) => text(w, 300)).filter(Boolean) : []), ...(encoderWarning ? [encoderWarning] : [])];
 
   return {
-    // `outcome`, not `decision_confidence`: Layer 1's confidence is relative to a 95%-real-TPR
-    // operating point, so the generic "low confidence in own decision" gate would wrongly turn real
-    // calls near the threshold into INCONCLUSIVE.
     outcome: fake ? 'DETECTED' : 'NOT_DETECTED',
+    // Confidence in the stated decision, max(p, 1-p): a real call with p(fake) 0.19 is 0.81.
+    // (Layer 1's own `confidence` field is relative to its operating threshold, not this.)
+    decision_confidence: Math.max(pFake, 1 - pFake),
     finding,
     raw_score: pFake,
     raw_score_label: `Layer 1 p(fake) after temperature scaling (T ${temperature.toFixed(3)}); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown`,
