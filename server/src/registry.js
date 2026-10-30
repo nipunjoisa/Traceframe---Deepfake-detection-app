@@ -65,6 +65,7 @@ export const ENGINE_REGISTRY = {
     builtin: true,
     binaries: ['ffprobe'],
     never_detected: true,
+    no_model: true,
     summary_excluded: true,
     timeout_ms: 30000,
     limitations: METADATA_FORENSICS_LIMITATIONS,
@@ -108,7 +109,10 @@ export const ENGINE_REGISTRY = {
     label: 'C2PA Content Credentials verifier',
     builtin: true,
     binaries: ['c2patool'],
-    never_detected: true,
+    // DETECTED only on a signed AI-generated declaration (response.declared_ai_generated), never otherwise.
+    declaration_only: true,
+    // Not a model: no score, so the "uncalibrated model output" caution does not apply.
+    no_model: true,
     summary_excluded: true,
     timeout_ms: 30000,
     limitations: C2PA_LIMITATIONS,

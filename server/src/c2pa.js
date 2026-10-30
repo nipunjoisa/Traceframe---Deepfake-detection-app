@@ -1,11 +1,13 @@
 // C2PA Content Credentials verification, via the official c2patool.
 //
 // Reads signed provenance only. Verdict mapping:
-//   valid, intact manifest                 -> NOT_DETECTED (the credentials verify; this says nothing about whether the content is true)
-//   no manifest, unsupported format,
-//   invalid / tampered manifest, tool error -> INCONCLUSIVE, with the reason
-// It never returns DETECTED (normalize.js enforces that too): absence of credentials is not
-// evidence of forgery, and a broken manifest means "cannot verify", not "fake".
+//   valid manifest that DECLARES the content substantially AI-generated -> DETECTED. This is the
+//     producer's signed declaration, not a pixel-based inference.
+//   valid, intact manifest otherwise (including "edited with AI tools") -> NOT_DETECTED; any AI-tool
+//     declaration is reported verbatim
+//   no manifest, unsupported format, invalid or tampered manifest, tool error -> INCONCLUSIVE
+// Absence of credentials is never evidence of forgery. normalize.js allows DETECTED from this engine
+// only when the response carries `declared_ai_generated: true`.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
@@ -13,14 +15,17 @@ const run = promisify(execFile);
 
 export const C2PA_LIMITATIONS = [
   'Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.',
-  'NOT_DETECTED here means only that a manifest is present and its signature and hashes verify. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful.',
+  'DETECTED here means a valid, signature-verified manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.',
+  'NOT_DETECTED means a manifest is present and verifies. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful. Manifests that only record "edited with AI tools" are reported verbatim and stay NOT_DETECTED.',
   'No trust list is configured, so a signer is reported as "valid but not on a trust list" unless c2patool reports it as trusted. An untrusted signer proves integrity since signing, not the signer\'s identity.',
-  'This engine cannot report DETECTED. A manifest that fails verification is reported as unverifiable, not as a forgery.',
-  'Formats c2patool cannot read (for example WebM) are reported as unverifiable.',
+  'A manifest that fails verification, or a format c2patool cannot read (for example WebM), is reported as unverifiable, not as a forgery.',
 ];
 
-// IPTC digital source types that declare machine-made content. Surfaced, never turned into DETECTED.
-const AI_SOURCE_TYPES = ['trainedAlgorithmicMedia', 'compositeWithTrainedAlgorithmicMedia', 'algorithmicMedia', 'compositeSynthetic'];
+// IPTC digital source types. Only an unmixed `trainedAlgorithmicMedia` is a declaration of substantially
+// AI-generated content (DETECTED). The others record AI involvement in a mixed or edited asset and are
+// reported verbatim (NOT_DETECTED).
+const AI_GENERATED = 'trainedAlgorithmicMedia';
+const AI_INVOLVED = ['compositeWithTrainedAlgorithmicMedia', 'algorithmicMedia', 'compositeSynthetic', 'trainedAlgorithmicData'];
 
 const text = (value, max = 160) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null);
 
@@ -68,7 +73,6 @@ export function interpretC2pa({ code = 0, stdout = '', stderr = '' }, file = '')
   const hard = failures.filter((f) => f !== 'signingCredential.untrusted');
   const signer = manifest?.signature_info ?? {};
   const actions = manifest ? actionsOf(manifest) : [];
-  const declaredAi = actions.map((a) => a.source).filter((s) => AI_SOURCE_TYPES.includes(s));
   const evidence = [
     { metric: 'c2pa manifest', value: 'present' },
     { metric: 'c2pa validation state', value: state },
@@ -81,15 +85,24 @@ export function interpretC2pa({ code = 0, stdout = '', stderr = '' }, file = '')
 
   if ((state === 'Valid' || state === 'Trusted') && hard.length === 0) {
     const trust = state === 'Trusted' ? 'signed by a trusted issuer' : 'valid, but the signing certificate is not on a trust list';
-    const warnings = declaredAi.length
-      ? [`The manifest itself declares machine-generated or composited content (${[...new Set(declaredAi)].join(', ')}). NOT_DETECTED here only means the credentials are intact.`]
-      : [];
+    const who = [text(signer.common_name), text(signer.issuer)].filter(Boolean).join(', issuer ') || 'unnamed signer';
+    const declaredGenerated = actions.filter((a) => a.source === AI_GENERATED);
+    const involved = actions.filter((a) => AI_INVOLVED.includes(a.source));
+    const verbatim = (list) => list.map((a) => [a.action, a.source].filter(Boolean).join(' / ')).join('; ');
+    if (declaredGenerated.length) {
+      return {
+        ...base,
+        outcome: 'DETECTED',
+        declared_ai_generated: true,
+        finding: `Signed declaration: a verified Content Credentials manifest states this content is AI-generated (${verbatim(declaredGenerated)}), signed by ${who} (${trust}). This is a declaration by the producer of the file, not a pixel-based inference.`,
+        evidence,
+      };
+    }
     return {
       ...base,
       outcome: 'NOT_DETECTED',
-      finding: `A Content Credentials manifest is present and intact (${trust}). This shows the file is unchanged since it was signed, not that its content is true.`,
+      finding: `A Content Credentials manifest is present and intact (${trust}; signer ${who}). This shows the file is unchanged since it was signed, not that its content is true.${involved.length ? ` The manifest records AI involvement, reported verbatim: ${verbatim(involved)}.` : ''}`,
       evidence,
-      warnings,
     };
   }
   return inconclusive(

@@ -213,6 +213,9 @@ export function normalizeFinding(raw) {
 
     if (!reported) {
       notes = 'Engine returned no recognisable outcome.';
+    } else if (entry.declaration_only && reported === 'DETECTED' && response.declared_ai_generated !== true) {
+      evidence.reported_outcome = reported;
+      notes = 'This engine may report DETECTED only on a signed declaration that the content is AI-generated; the result was not accepted.';
     } else if (entry.never_detected && reported === 'DETECTED') {
       // Enforced here as well as in the engine: this engine's inference does not generalise off-benchmark.
       evidence.reported_outcome = reported;
@@ -263,7 +266,7 @@ export function normalizeFinding(raw) {
     confidence,
     raw_score: rawScore,
     calibration,
-    caution: ran && !entry.informational && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
+    caution: ran && !entry.informational && !entry.no_model && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
     informational: Boolean(entry.informational),
     summary_excluded: Boolean(entry.summary_excluded),
     status: status ?? outcome,
@@ -562,7 +565,8 @@ export function buildReport(stored, { analysisId = null } = {}) {
     schema_version: '3.0',
     analysis_id: analysisId,
     analyzed_at: stored.analyzed_at,
-    summary: buildSummary(findings.filter((f) => !f.informational && !f.summary_excluded), openSet),
+    // Container-metadata and C2PA reports are kept out of the headline, except a DETECTED (a signed AI-generated declaration).
+    summary: buildSummary(findings.filter((f) => !f.informational && (!f.summary_excluded || f.outcome === 'DETECTED')), openSet),
     open_set: openSet,
     findings,
     groups: groupFindings(findings),
