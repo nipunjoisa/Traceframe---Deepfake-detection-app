@@ -227,9 +227,9 @@ export function normalizeFinding(raw) {
 
     if (!reported) {
       notes = 'Engine returned no recognisable outcome.';
-    } else if (entry.declaration_only && reported === 'DETECTED' && response.declared_ai_generated !== true) {
+    } else if (entry.declaration_only && reported === 'DETECTED' && !(response.declared_ai_generated === true && response.signer_trusted === true)) {
       evidence.reported_outcome = reported;
-      notes = 'This engine may report DETECTED only on a signed declaration that the content is AI-generated; the result was not accepted.';
+      notes = 'This engine may report DETECTED only on a verified, trusted-signer declaration that the content is AI-generated; the result was not accepted.';
     } else if (entry.never_detected && reported === 'DETECTED') {
       // Enforced here as well as in the engine: this engine's inference does not generalise off-benchmark.
       evidence.reported_outcome = reported;

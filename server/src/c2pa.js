@@ -1,13 +1,15 @@
 // C2PA Content Credentials verification, via the official c2patool.
 //
 // Reads signed provenance only. Verdict mapping:
-//   valid manifest that DECLARES the content substantially AI-generated -> DETECTED. This is the
-//     producer's signed declaration, not a pixel-based inference.
+//   valid manifest from a TRUSTED signer that DECLARES the content substantially AI-generated -> DETECTED.
+//     This is the producer's signed declaration, not a pixel-based inference. A valid signature alone is
+//     not enough: without a trust chain, such a manifest cannot be told apart from one attached to authentic
+//     footage to discredit it, so an untrusted declaration is INCONCLUSIVE (quoted prominently).
 //   valid, intact manifest otherwise (including "edited with AI tools") -> NOT_DETECTED; any AI-tool
 //     declaration is reported verbatim
 //   no manifest, unsupported format, invalid or tampered manifest, tool error -> INCONCLUSIVE
 // Absence of credentials is never evidence of forgery. normalize.js allows DETECTED from this engine
-// only when the response carries `declared_ai_generated: true`.
+// only when the response carries `declared_ai_generated: true` AND `signer_trusted: true`.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
@@ -15,9 +17,10 @@ const run = promisify(execFile);
 
 export const C2PA_LIMITATIONS = [
   'Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.',
-  'DETECTED here means a valid, signature-verified manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.',
+  'DETECTED here requires BOTH a verified signature AND a trusted signer, and means the manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.',
+  'A valid signature from an untrusted or unknown signer that declares AI generation is INCONCLUSIVE, with the declaration quoted: without a trust chain, such a manifest cannot be distinguished from one attached to authentic footage to discredit it.',
   'NOT_DETECTED means a manifest is present and verifies. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful. Manifests that only record "edited with AI tools" are reported verbatim and stay NOT_DETECTED.',
-  'No trust list is configured, so a signer is reported as "valid but not on a trust list" unless c2patool reports it as trusted. An untrusted signer proves integrity since signing, not the signer\'s identity.',
+  'Signers count as trusted only if their certificate chains to an anchor in the trust list configured by C2PA_TRUST_ANCHORS (passed to c2patool). With no trust list configured, no signer is trusted and DETECTED cannot occur. An untrusted signer proves integrity since signing, not the signer\'s identity.',
   'A manifest that fails verification, or a format c2patool cannot read (for example WebM), is reported as unverifiable, not as a forgery.',
 ];
 
@@ -90,14 +93,22 @@ export function interpretC2pa({ code = 0, stdout = '', stderr = '' }, file = '')
     const declaredGenerated = actions.filter((a) => a.source === AI_GENERATED);
     const involved = actions.filter((a) => AI_INVOLVED.includes(a.source));
     const verbatim = (list) => list.map((a) => [a.action, a.source].filter(Boolean).join(' / ')).join('; ');
-    if (declaredGenerated.length) {
+    const trusted = state === 'Trusted';
+    if (declaredGenerated.length && trusted) {
       return {
         ...base,
         outcome: 'DETECTED',
         declared_ai_generated: true,
-        finding: `Signed declaration: a verified Content Credentials manifest states this content is AI-generated (${verbatim(declaredGenerated)}), signed by ${who} (${trust}). This is a declaration by the producer of the file, not a pixel-based inference.`,
-        evidence,
+        signer_trusted: true,
+        finding: `Signed declaration: a verified Content Credentials manifest from a trusted signer states this content is AI-generated (${verbatim(declaredGenerated)}), signed by ${who}. This is a declaration by the producer of the file, not a pixel-based inference.`,
+        evidence: [{ metric: 'c2pa declaration', value: verbatim(declaredGenerated) }, ...evidence],
       };
+    }
+    if (declaredGenerated.length) {
+      return inconclusive(
+        `DECLARATION QUOTED: "${verbatim(declaredGenerated)}", signed by ${who}. The signature is valid but the signer is not trusted (${trust}). Without a trust chain, a manifest declaring AI generation cannot be distinguished from one attached to authentic footage to discredit it, so this is not reported as DETECTED.`,
+        { inconclusive_reason: 'untrusted_declaration', declared_ai_generated: true, signer_trusted: false, evidence: [{ metric: 'c2pa declaration (untrusted signer)', value: verbatim(declaredGenerated) }, ...evidence] },
+      );
     }
     return {
       ...base,
@@ -114,9 +125,20 @@ export function interpretC2pa({ code = 0, stdout = '', stderr = '' }, file = '')
 
 export class C2paUnavailable extends Error {}
 
-export async function verifyC2pa(file, { timeoutMs = 25000, exec = run } = {}) {
+// Trust list: C2PA_TRUST_ANCHORS (PEM file or URL), optional C2PA_TRUST_CONFIG (EKUs) and C2PA_ALLOWED_LIST.
+// Without one, no signer is trusted. We deliberately do not ship or auto-download a trust list: which
+// issuers to trust is a decision for the operator.
+export function c2paArgs(file, env = process.env) {
+  const trust = [];
+  if (env.C2PA_TRUST_ANCHORS) trust.push('--trust_anchors', env.C2PA_TRUST_ANCHORS);
+  if (env.C2PA_TRUST_CONFIG) trust.push('--trust_config', env.C2PA_TRUST_CONFIG);
+  if (env.C2PA_ALLOWED_LIST) trust.push('--allowed_list', env.C2PA_ALLOWED_LIST);
+  return trust.length ? [file, 'trust', ...trust] : [file];
+}
+
+export async function verifyC2pa(file, { timeoutMs = 25000, exec = run, env = process.env } = {}) {
   try {
-    const { stdout, stderr } = await exec('c2patool', [file], { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 });
+    const { stdout, stderr } = await exec('c2patool', c2paArgs(file, env), { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 });
     return interpretC2pa({ code: 0, stdout, stderr }, file);
   } catch (error) {
     if (error.code === 'ENOENT') throw new C2paUnavailable('c2patool is not installed');
