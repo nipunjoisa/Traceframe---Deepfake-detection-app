@@ -126,6 +126,7 @@ export function evaluateMetadata({ probe, exif, signature }) {
   const outcome = anomalies.length ? 'INCONCLUSIVE' : 'NOT_DETECTED';
   return {
     outcome,
+    inconclusive_reason: anomalies.length ? 'anomalies' : undefined,
     finding: anomalies.length
       ? `${anomalies.length} container anomal${anomalies.length === 1 ? 'y' : 'ies'} reported (${anomalies.map((a) => a.code).join(', ')}). These describe how the file was made or handled; they are not a verdict on its content.`
       : 'None of the container checks fired. This is not evidence of authenticity.',

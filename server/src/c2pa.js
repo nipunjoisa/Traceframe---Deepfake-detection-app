@@ -44,12 +44,13 @@ function actionsOf(manifest) {
 export function interpretC2pa({ code = 0, stdout = '', stderr = '' }, file = '') {
   const base = { model_version: 'c2patool (C2PA Content Credentials)', limitations: C2PA_LIMITATIONS };
   const clean = (s) => (file ? String(s).split(file).join('the file') : String(s)).replace(/\s+/g, ' ').trim().slice(0, 200);
-  const inconclusive = (finding, extra = {}) => ({ ...base, outcome: 'INCONCLUSIVE', finding, evidence: [], ...extra });
+  const inconclusive = (finding, extra = {}) => ({ ...base, outcome: 'INCONCLUSIVE', inconclusive_reason: 'unverifiable', finding, evidence: [], ...extra });
 
   if (!stdout.trim()) {
     const message = clean(stderr || `c2patool exited with code ${code}`);
     if (/no claim found|no c2pa|jumbf not found|no manifest/i.test(message)) {
       return inconclusive('No Content Credentials found in this file. Absence of credentials is not evidence of forgery or manipulation.', {
+        inconclusive_reason: 'absent',
         evidence: [{ metric: 'c2pa manifest', value: 'absent' }],
       });
     }

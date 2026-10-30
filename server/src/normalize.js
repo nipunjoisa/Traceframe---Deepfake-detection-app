@@ -172,25 +172,39 @@ export function normalizeFinding(raw) {
   let rawScore = null;
   let status = null;
   let applicability = 'APPLICABLE';
+  let reason = null; // why an INCONCLUSIVE finding is INCONCLUSIVE (not_applicable is not a coverage gap)
   let notes;
 
   // Informational engines (transcription) have no detection outcome: when they
   // succeed, outcome is null and status is TRANSCRIBED. Failures still follow
   // the contract and are INCONCLUSIVE with a reason.
   if (entry.unregistered) {
+    reason = 'failed';
     notes = 'Engine is not in the engine registry; its output is not accepted.';
   } else if (raw.execution_status === 'UNAVAILABLE') {
+    reason = 'unavailable';
     if (entry.layer1) notes = LAYER1_NOT_CONFIGURED;
     else if (entry.unavailable_note) notes = entry.unavailable_note;
     else notes = `Not configured: set ${entry.env} to a trusted adapter endpoint. The engine did not run.`;
   } else if (raw.execution_status === 'FAILED') {
+    reason = 'failed';
     notes = `Engine unreachable, timed out or errored: ${raw.finding || 'no detail'}`;
   } else if (!response) {
+    reason = 'failed';
     notes = 'Engine returned no result.';
+  } else if (
+    // Structurally inapplicable input (e.g. no face for a face detector): not a coverage gap.
+    response.applicability === 'NOT_APPLICABLE' ||
+    (entry.face_probe && /a face was found in only/.test(String(response.applicability_reason ?? '')))
+  ) {
+    applicability = 'NOT_APPLICABLE';
+    reason = 'not_applicable';
+    notes = `Not applicable to this clip: ${shortString(response.applicability_reason) ?? 'the input this engine needs is not present'}.`;
   } else if (response.applicability === 'OUT_OF_VALIDATED_RANGE') {
     applicability = 'OUT_OF_VALIDATED_RANGE';
-    const reason = shortString(response.applicability_reason);
-    notes = `Input is outside the range this engine was validated on${reason ? `: ${reason}` : ''}.`;
+    reason = 'out_of_range';
+    const why = shortString(response.applicability_reason);
+    notes = `Input is outside the range this engine was validated on${why ? `: ${why}` : ''}.`;
   } else if (entry.informational) {
     evidence.transcript = summarizeTranscript(response);
     outcome = null;
@@ -222,12 +236,14 @@ export function normalizeFinding(raw) {
       notes = 'This engine may only report anomalies, never DETECTED; the result was not accepted.';
     } else if (score !== null && (score < 0 || score > 1)) {
       applicability = 'OUT_OF_VALIDATED_RANGE';
+      reason = 'out_of_range';
       notes = 'Engine score was outside the valid range [0, 1]; result not accepted.';
     } else if (
       // Two gates. CALIBRATED: calibrated confidence in the stated decision (ENGINE_MIN_CONFIDENCE).
       calibration === 'CALIBRATED' && reported !== 'INCONCLUSIVE' && decisionConfidence !== null && decisionConfidence < minConfidence
     ) {
       evidence.reported_outcome = reported;
+      reason = 'marginal';
       notes = `Low-confidence read: engine reported ${reported} with confidence below ${minConfidence}.`;
     } else if (
       // UNCALIBRATED: normalised margin from the engine's own decision boundary (ENGINE_MIN_MARGIN).
@@ -235,9 +251,11 @@ export function normalizeFinding(raw) {
     ) {
       evidence.reported_outcome = reported;
       evidence.margin = Number(margin.toFixed(3));
+      reason = 'marginal';
       notes = `Low-confidence read (marginal read, uncalibrated): engine reported ${reported} but its normalised margin from its own decision boundary is ${margin.toFixed(2)}, below ${minMargin()}.`;
     } else {
       outcome = reported;
+      if (outcome === 'INCONCLUSIVE') reason = shortString(response.inconclusive_reason) ?? 'inconclusive';
       notes = String(response.finding || 'Engine returned a result.').slice(0, 400);
     }
 
@@ -268,6 +286,8 @@ export function normalizeFinding(raw) {
     calibration,
     caution: ran && !entry.informational && !entry.no_model && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
     informational: Boolean(entry.informational),
+    inconclusive_reason: outcome === 'INCONCLUSIVE' ? reason ?? 'inconclusive' : null,
+    requires: entry.requires ?? [],
     summary_excluded: Boolean(entry.summary_excluded),
     status: status ?? outcome,
     analysis_window: analysisWindow,
@@ -434,7 +454,17 @@ export const SUMMARY_LINES = {
   INSUFFICIENT: 'Insufficient engine coverage to assess',
 };
 
-export function buildSummary(findings, openSet) {
+// Coverage is assessed only for the modalities present in the clip. An engine whose input is absent
+// (no face for a face detector, no audio for an audio engine) is not applicable and is not a coverage
+// gap, whether or not it was configured. `clip` = { has_face, has_audio }, each true, false or null (unknown).
+export function isApplicable(finding, clip = {}) {
+  if (finding.inconclusive_reason === 'not_applicable') return false;
+  return !(finding.requires ?? []).some((m) => clip[`has_${m}`] === false);
+}
+
+export function buildSummary(allFindings, openSet, clip = { has_face: null, has_audio: null }) {
+  const findings = allFindings.filter((f) => isApplicable(f, clip));
+  const notApplicable = allFindings.length - findings.length;
   const detected = findings.filter((f) => f.outcome === 'DETECTED');
   const detectedDomains = [...new Set(detected.map((f) => f.domain))];
   const counts = {
@@ -462,9 +492,12 @@ export function buildSummary(findings, openSet) {
   else line = SUMMARY_LINES.INSUFFICIENT;
 
   const notes = [];
+  const present = ['face', 'audio'].filter((m) => clip[`has_${m}`] !== false);
+  const absent = ['face', 'audio'].filter((m) => clip[`has_${m}`] === false);
   const coverage =
     `${counts.inconclusive} of ${counts.total} applicable engines were inconclusive ` +
-    '(not configured, unavailable, failed, timed out, out of range or low-confidence).';
+    '(not configured, unavailable, failed, timed out, out of range or low-confidence).' +
+    (absent.length ? ` Coverage is assessed only for what is in the clip: no ${absent.join(' or ')} track was found, so ${notApplicable} engine(s) that need it are not applicable and are not counted as gaps.` : '');
   if (insufficient) {
     notes.push(`Limited coverage: ${coverage} This is not an indication of authenticity.`);
     if (detected.length) {
@@ -485,7 +518,14 @@ export function buildSummary(findings, openSet) {
     notes.push('Open-set status is UNFAMILIAR, based on an unvalidated threshold (not counted as a detection).');
   }
 
-  return { line, coverage_note: notes.join(' '), mostly_inconclusive: insufficient, counts };
+  return {
+    line,
+    coverage_note: notes.join(' '),
+    mostly_inconclusive: insufficient,
+    counts,
+    not_applicable: notApplicable,
+    modalities: { face: clip.has_face ?? null, audio: clip.has_audio ?? null },
+  };
 }
 
 // Section 12.2 AdjudicationResult. No adjudication model exists, so the
@@ -534,6 +574,16 @@ function normalizeContext(context = {}) {
   };
 }
 
+// What is in the clip. Audio: the container probe. Face: a face detector found faces (true), or every
+// face detector reported no face (false), or it cannot be told because none of them ran (null).
+export function clipModalities(findings, metadata) {
+  const probes = findings.filter((f) => Object.values(ENGINE_REGISTRY).some((e) => e.face_probe && e.engine_id === f.engine_id));
+  let has_face = null;
+  if (probes.some((f) => f.outcome === 'DETECTED' || f.outcome === 'NOT_DETECTED')) has_face = true;
+  else if (probes.length && probes.every((f) => f.inconclusive_reason === 'not_applicable')) has_face = false;
+  return { has_face, has_audio: typeof metadata?.has_audio === 'boolean' ? metadata.has_audio : null };
+}
+
 export function buildReport(stored, { analysisId = null } = {}) {
   const findings = [];
   const skipped = [];
@@ -559,6 +609,7 @@ export function buildReport(stored, { analysisId = null } = {}) {
   }
 
   const layer1 = findings.find((f) => f.engine_id === ENGINE_REGISTRY.layer1_clip.engine_id);
+  const clip = clipModalities(findings, stored.metadata);
   const openSet = buildOpenSet(layer1);
 
   return {
@@ -566,7 +617,7 @@ export function buildReport(stored, { analysisId = null } = {}) {
     analysis_id: analysisId,
     analyzed_at: stored.analyzed_at,
     // Container-metadata and C2PA reports are kept out of the headline, except a DETECTED (a signed AI-generated declaration).
-    summary: buildSummary(findings.filter((f) => !f.informational && (!f.summary_excluded || f.outcome === 'DETECTED')), openSet),
+    summary: buildSummary(findings.filter((f) => !f.informational && (!f.summary_excluded || f.outcome === 'DETECTED')), openSet, clip),
     open_set: openSet,
     findings,
     groups: groupFindings(findings),

@@ -21,6 +21,8 @@ const deepfakebenchEngine = (suffix, label, technique, env, extra) => ({
   validated_on: ['FaceForensics++ (c23)'],
   validation_note: 'Trained on FaceForensics++; real-world video is outside the validated range.',
   limitations: DEEPFAKEBENCH_LIMITATIONS,
+  requires: ['face'],
+  face_probe: true,
   ...extra,
 });
 
@@ -51,6 +53,8 @@ export const ENGINE_REGISTRY = {
     validated_on: ['FaceForensics++ (c23)'],
     validation_note: 'Trained on FaceForensics++; real-world video is outside the validated range.',
     limitations: DEEPFAKEBENCH_LIMITATIONS,
+    requires: ['face'],
+    face_probe: true,
   },
   // More detectors from the same DeepfakeBench service: separate engines, never averaged or voted.
   deepfakebench_effnb4: deepfakebenchEngine('effnb4', 'DeepFakeBench EfficientNet-B4', 'Spatial', 'DEEPFAKEBENCH_EFFNB4_API_URL'),
@@ -79,6 +83,7 @@ export const ENGINE_REGISTRY = {
     timeout_ms: 60000,
     validated_on: ['ASVspoof2019 LA'],
     validation_note: 'Validated only on ASVspoof2019 LA; real-world audio is outside the validated range.',
+    requires: ['audio'],
   },
   // Context understanding, not detection: reports a transcript, never
   // DETECTED/NOT_DETECTED (design doc section 12A).
@@ -91,6 +96,7 @@ export const ENGINE_REGISTRY = {
     // Transcription on CPU is the slowest engine.
     timeout_ms: 180000,
     informational: true,
+    requires: ['audio'],
   },
   syncnet: {
     engine_id: 'av.temporal.syncnet',
@@ -100,6 +106,7 @@ export const ENGINE_REGISTRY = {
     env: 'SYNCNET_API_URL',
     timeout_ms: 120000,
     awaiting: 'No SyncNet service integrated yet',
+    requires: ['face', 'audio'],
   },
   // Reads signed Content Credentials with the official c2patool (server/src/c2pa.js). Never DETECTED.
   c2pa: {

@@ -211,7 +211,7 @@ def analyze(path: str, key: str, detector: Detector) -> dict:
         return {
             **result,
             "outcome": "INCONCLUSIVE",
-            "applicability": "OUT_OF_VALIDATED_RANGE",
+            "applicability": "NOT_APPLICABLE",
             "applicability_reason": f"a face was found in only {len(faces)} of {n_frames} sampled frames",
             "finding": "Not enough frames with a detectable face to score.",
             "evidence": [

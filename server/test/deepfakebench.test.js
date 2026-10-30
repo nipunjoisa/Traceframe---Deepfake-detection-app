@@ -35,16 +35,19 @@ test('DeepfakeBench result is face.spatial.deepfakebench, UNCALIBRATED, with the
   assert.deepEqual(finding.evidence.frames, [{ time_s: null, fake_probability: 0.29 }]);
 });
 
-test('no face found is OUT_OF_VALIDATED_RANGE and INCONCLUSIVE with the reason', () => {
-  const finding = normalizeFinding(
-    dfb({
-      outcome: 'INCONCLUSIVE',
-      applicability: 'OUT_OF_VALIDATED_RANGE',
-      applicability_reason: 'a face was found in only 0 of 32 sampled frames',
-      evidence: [{ metric: 'frames_sampled', value: 32 }, { metric: 'frames_with_face', value: 0 }],
-    }),
-  );
-  assert.equal(finding.outcome, 'INCONCLUSIVE');
-  assert.equal(finding.applicability, 'OUT_OF_VALIDATED_RANGE');
-  assert.match(finding.notes, /0 of 32 sampled frames/);
+test('no face found is NOT_APPLICABLE and INCONCLUSIVE with the reason, for new and older service output', () => {
+  for (const applicability of ['NOT_APPLICABLE', 'OUT_OF_VALIDATED_RANGE']) {
+    const finding = normalizeFinding(
+      dfb({
+        outcome: 'INCONCLUSIVE',
+        applicability,
+        applicability_reason: 'a face was found in only 0 of 32 sampled frames',
+        evidence: [{ metric: 'frames_sampled', value: 32 }, { metric: 'frames_with_face', value: 0 }],
+      }),
+    );
+    assert.equal(finding.outcome, 'INCONCLUSIVE');
+    assert.equal(finding.applicability, 'NOT_APPLICABLE');
+    assert.equal(finding.inconclusive_reason, 'not_applicable');
+    assert.match(finding.notes, /Not applicable to this clip.*0 of 32 sampled frames/);
+  }
 });
