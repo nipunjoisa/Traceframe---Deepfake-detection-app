@@ -152,7 +152,7 @@ export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = 
 // Stages shown in the UI's live pipeline, in display order.
 export const PIPELINE_STAGES = [
   { key: 'probe', label: 'Media probe (FFprobe)' },
-  ...['layer1_clip', 'deepfakebench', 'aasist', 'whisper', 'syncnet', 'c2pa']
+  ...['layer1_clip', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'whisper', 'syncnet', 'c2pa']
     .filter((key) => !ENGINE_REGISTRY[key].under_development)
     .map((key) => ({
     key,
@@ -215,6 +215,16 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
       timeoutMs: engineTimeoutMs('deepfakebench'),
       run: () => remoteAdapter('DEEPFAKEBENCH_API_URL', 'deepfakebench', 'face', 'face_manipulation', file, engineTimeoutMs('deepfakebench')),
     },
+    // Further DeepfakeBench detectors: each its own engine, run concurrently, never combined.
+    ...[
+      ['deepfakebench_effnb4', 'DEEPFAKEBENCH_EFFNB4_API_URL'],
+      ['deepfakebench_ucf', 'DEEPFAKEBENCH_UCF_API_URL'],
+      ['deepfakebench_spsl', 'DEEPFAKEBENCH_SPSL_API_URL'],
+    ].map(([name, urlKey]) => ({
+      name, domain: 'face', technique: 'face_manipulation',
+      timeoutMs: engineTimeoutMs(name),
+      run: () => remoteAdapter(urlKey, name, 'face', 'face_manipulation', file, engineTimeoutMs(name)),
+    })),
     audioEngine('AASIST_API_URL', 'aasist', 'audio', 'synthetic_speech'),
     audioEngine('WHISPER_API_URL', 'whisper', 'transcription', 'speech_transcription'),
     audioEngine('SYNCNET_API_URL', 'syncnet', 'cross_modal', 'av_synchrony'),

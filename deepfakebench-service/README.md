@@ -25,6 +25,12 @@ DEEPFAKEBENCH_API_URL=http://127.0.0.1:9200/score
 - **`ld: tapi error … MacOSX27.0.sdk … unknown architecture`** (CMake cannot compile a test program): the default Command Line Tools SDK is unusable. Build against an installed SDK that works, e.g. `export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk`, then rerun `./setup.sh`.
 - **`pngpriv.h: fatal error: 'fp.h' file not found`**: dlib's bundled libpng does not build with newer SDKs. `brew install libpng` and keep `CMAKE_PREFIX_PATH=/opt/homebrew` (setup.sh sets it) so dlib uses the system libpng.
 
+## Detectors (model zoo)
+
+One process serves four official DeepfakeBench detectors, each scored and reported on its own. `POST /score` is Xception (original route); `POST /score/<name>` selects `xception`, `efficientnetb4`, `ucf` or `spsl`. `GET /health` lists the loaded detectors. TraceFrame treats each as a separate engine (`DEEPFAKEBENCH_API_URL`, `DEEPFAKEBENCH_EFFNB4_API_URL`, `DEEPFAKEBENCH_UCF_API_URL`, `DEEPFAKEBENCH_SPSL_API_URL`); results are never averaged, voted or fused. All four share FaceForensics++ c23 training data, so agreement between them is not independent corroboration. Faces are extracted once per upload and shared (a small in-memory cache keyed by the file hash).
+
+All checkpoints are the project's published v1.0.1 release files, strict-loaded (no missing or unexpected keys); UCF is scored with its shared-forgery head only, which is the official inference path. `DFB_DETECTORS` (default `xception,efficientnetb4,ucf,spsl`) selects which are loaded; one whose weights are missing is skipped, not fatal.
+
 ## What it does
 
 1. Samples `DFB_NUM_FRAMES` (default 32, as in DeepfakeBench's test config) frames evenly across the video.

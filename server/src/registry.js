@@ -2,6 +2,28 @@
 // identity (section 6.4 / 7). The normalizer uses this, never the adapter's
 // own claims, to decide how a finding is labelled.
 
+// Shared by every DeepfakeBench detector. They are independent models but come from one benchmark
+// and one training set (FF++ c23), so agreement between them is not independent corroboration.
+export const DEEPFAKEBENCH_LIMITATIONS = [
+  'Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.',
+  'Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.',
+  'Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.',
+  'NOT_DETECTED is weak evidence and never a clearance.',
+];
+
+const deepfakebenchEngine = (suffix, label, technique, env, extra) => ({
+  engine_id: `face.${technique.toLowerCase()}.deepfakebench_${suffix}`,
+  domain: 'Face',
+  technique,
+  label,
+  env,
+  timeout_ms: 180000,
+  validated_on: ['FaceForensics++ (c23)'],
+  validation_note: 'Trained on FaceForensics++; real-world video is outside the validated range.',
+  limitations: DEEPFAKEBENCH_LIMITATIONS,
+  ...extra,
+});
+
 export const ENGINE_REGISTRY = {
   layer1_clip: {
     engine_id: 'face.spatial.layer1',
@@ -25,7 +47,12 @@ export const ENGINE_REGISTRY = {
     timeout_ms: 180000,
     validated_on: ['FaceForensics++ (c23)'],
     validation_note: 'Trained on FaceForensics++; real-world video is outside the validated range.',
+    limitations: DEEPFAKEBENCH_LIMITATIONS,
   },
+  // More detectors from the same DeepfakeBench service: separate engines, never averaged or voted.
+  deepfakebench_effnb4: deepfakebenchEngine('effnb4', 'DeepFakeBench EfficientNet-B4', 'Spatial', 'DEEPFAKEBENCH_EFFNB4_API_URL'),
+  deepfakebench_ucf: deepfakebenchEngine('ucf', 'DeepFakeBench UCF (common forgery features)', 'Spatial', 'DEEPFAKEBENCH_UCF_API_URL'),
+  deepfakebench_spsl: deepfakebenchEngine('spsl', 'DeepFakeBench SPSL (spatial-phase)', 'Frequency', 'DEEPFAKEBENCH_SPSL_API_URL'),
   aasist: {
     engine_id: 'audio.frequency.aasist',
     domain: 'Audio',

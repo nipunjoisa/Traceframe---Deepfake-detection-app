@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildReport, buildSummary, DISAGREEMENT_NOTE, findDisagreements, groupFindings, SUMMARY_LINES } from '../src/normalize.js';
+import { buildReport, buildSummary, DISAGREEMENT_NOTE,
+  DISAGREEMENT_NO_VOTE_NOTE, findDisagreements, groupFindings, SUMMARY_LINES } from '../src/normalize.js';
 import { runEngines } from '../src/analyzer.js';
 
 const finding = (domain, outcome, technique = 'Spatial', calibration = 'UNCALIBRATED') => ({
@@ -124,10 +125,36 @@ test('opposite outcomes in the same domain produce a disagreement note', () => {
   ];
   const disagreements = findDisagreements(findings);
   assert.deepEqual(disagreements, [
-    { domain: 'Face', note: DISAGREEMENT_NOTE, detected: ['face.a'], not_detected: ['face.b'] },
+    { domain: 'Face', note: DISAGREEMENT_NOTE, detected: ['face.a'], not_detected: ['face.b'], inconclusive: [], no_vote_note: DISAGREEMENT_NO_VOTE_NOTE },
   ]);
   const groups = groupFindings(findings);
   assert.equal(groups.find((g) => g.domain === 'Face').disagreement.note, DISAGREEMENT_NOTE);
   assert.equal(groups.find((g) => g.domain === 'Audio').disagreement, null);
   assert.equal(DISAGREEMENT_NOTE, 'Engines disagree in this domain: see both results');
+});
+
+test('many-engine disagreement lists every engine by outcome and is explicitly not a vote', () => {
+  const face = (id, outcome) => ({ engine_id: id, domain: 'Face', technique: 'Spatial', outcome });
+  const findings = [
+    face('face.a', 'DETECTED'), face('face.b', 'DETECTED'), face('face.c', 'DETECTED'),
+    face('face.d', 'NOT_DETECTED'), face('face.e', 'INCONCLUSIVE'),
+  ];
+  const [d] = findDisagreements(findings);
+  assert.deepEqual(d.detected, ['face.a', 'face.b', 'face.c']);
+  assert.deepEqual(d.not_detected, ['face.d']);
+  assert.deepEqual(d.inconclusive, ['face.e']);
+  assert.match(d.no_vote_note, /not a vote/);
+  assert.match(d.no_vote_note, /not a measure of certainty/);
+  // No majority, winner or tally is produced.
+  assert.equal(Object.keys(d).some((k) => /majority|winner|score|count|tally/i.test(k)), false);
+  // All agreeing is not a disagreement and carries no extra certainty field either.
+  assert.deepEqual(findDisagreements([face('face.a', 'DETECTED'), face('face.b', 'DETECTED')]), []);
+});
+
+test('more engines in one domain agreeing does not upgrade the summary line', () => {
+  const face = (id) => ({ engine_id: id, domain: 'Face', technique: 'Spatial', outcome: 'DETECTED', calibration: 'UNCALIBRATED' });
+  const one = buildSummary([face('face.a'), { engine_id: 'audio.x', domain: 'Audio', technique: 'Frequency', outcome: 'NOT_DETECTED', calibration: 'UNCALIBRATED' }], null);
+  const many = buildSummary([face('face.a'), face('face.b'), face('face.c'), face('face.d'), { engine_id: 'audio.x', domain: 'Audio', technique: 'Frequency', outcome: 'NOT_DETECTED', calibration: 'UNCALIBRATED' }], null);
+  assert.equal(one.line, SUMMARY_LINES.ONE_DOMAIN);
+  assert.equal(many.line, SUMMARY_LINES.ONE_DOMAIN);
 });

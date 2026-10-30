@@ -20,6 +20,13 @@ export async function checkService(serviceUrl, timeoutMs = 1500) {
     const response = await fetch(healthUrl(serviceUrl), { signal: AbortSignal.timeout(timeoutMs) });
     if (!response.ok) return { ok: false, detail: `health returned HTTP ${response.status}` };
     const body = await response.json().catch(() => ({}));
+    // A multi-detector service (DeepfakeBench) lists its loaded detectors; /score/<name> must be one of them.
+    const wanted = new URL(serviceUrl).pathname.match(/^\/score\/([^/]+)$/)?.[1];
+    if (wanted && body.detectors) {
+      return body.detectors[wanted]
+        ? { ok: true, detail: String(body.detectors[wanted]) }
+        : { ok: false, detail: `detector ${wanted} is not loaded by the service` };
+    }
     return { ok: true, detail: body.model ? String(body.model) : 'healthy' };
   } catch (error) {
     return { ok: false, detail: error.name === 'TimeoutError' ? 'health check timed out' : error.cause?.code ?? error.message };

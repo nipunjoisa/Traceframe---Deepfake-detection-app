@@ -48,26 +48,42 @@ function Row({ en, i }) {
   );
 }
 
-export function disagreementTexts(report) {
+const NO_VOTE = 'These are separate reports, not a vote: no engine overrules another, nothing is averaged, and the number of engines on either side is not a measure of certainty (several engines share training data).';
+
+function disagreementParts(report, d) {
   const label = (id) => report.findings.find((f) => f.engine_id === id)?.label ?? id;
-  return (report.disagreements ?? []).map(
-    (d) => `${d.note} (${d.domain}). DETECTED: ${d.detected.map(label).join(', ')}. NOT DETECTED: ${d.not_detected.map(label).join(', ')}. No engine overrules another and nothing is averaged.`,
-  );
+  return {
+    detected: d.detected.map(label).join('; '),
+    notDetected: d.not_detected.map(label).join('; '),
+    inconclusive: (d.inconclusive ?? []).map(label).join('; '),
+  };
 }
 
-// Same-domain engines that reached opposite outcomes: stated, never resolved or averaged.
+export function disagreementTexts(report) {
+  return (report.disagreements ?? []).map((d) => {
+    const p = disagreementParts(report, d);
+    return `${d.note} (${d.domain}). Report DETECTED: ${p.detected}. Report NOT DETECTED: ${p.notDetected}.${p.inconclusive ? ` INCONCLUSIVE: ${p.inconclusive}.` : ''} ${NO_VOTE}`;
+  });
+}
+
+// Same-domain engines that reached opposite outcomes: stated, never resolved, averaged or counted as a vote.
 function Disagreements({ report }) {
   const items = report.disagreements ?? [];
   if (!items.length) return null;
-  const label = (id) => report.findings.find((f) => f.engine_id === id)?.label ?? id;
   return (
-    <div role="note" aria-label="Engine disagreement" style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 6, marginBottom: 'var(--spacing-36)' }}>
-      {items.map((d) => (
-        <p key={d.domain} className="t-caption">
-          <b>{d.note}</b> ({d.domain}). DETECTED: {d.detected.map(label).join(', ')}. NOT DETECTED: {d.not_detected.map(label).join(', ')}.
-          No engine overrules another and nothing is averaged.
-        </p>
-      ))}
+    <div role="note" aria-label="Engine disagreement" style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 10, marginBottom: 'var(--spacing-36)' }}>
+      {items.map((d) => {
+        const p = disagreementParts(report, d);
+        return (
+          <div key={d.domain} className="t-caption" style={{ display: 'grid', gap: 4 }}>
+            <p><b>{d.note}</b> ({d.domain})</p>
+            <p>DETECTED: {p.detected}</p>
+            <p>NOT DETECTED: {p.notDetected}</p>
+            {p.inconclusive && <p>INCONCLUSIVE: {p.inconclusive}</p>}
+            <p>{NO_VOTE}</p>
+          </div>
+        );
+      })}
     </div>
   );
 }

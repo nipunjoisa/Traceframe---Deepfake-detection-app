@@ -277,7 +277,7 @@ export function normalizeFinding(raw) {
     notes: placeholder ? `PLACEHOLDER: ${notes}` : notes,
     placeholder,
     // Limitations and warnings travel with the result so the report and UI always show them.
-    limitations: ran ? stringList(response.limitations) : [],
+    limitations: ran ? stringList(response.limitations?.length ? response.limitations : entry.limitations) : [],
     warnings: ran ? stringList(response.warnings, 10, 400) : [],
     // What actually happened when the engine was called (COMPLETED / UNAVAILABLE / FAILED), and how long it took.
     execution: { status: raw.execution_status ?? null, duration_ms: asConfidence(raw.duration_ms) },
@@ -379,6 +379,10 @@ const TECHNIQUE_ORDER = ['Spatial', 'Temporal', 'Frequency', 'Semantic'];
 // with a note, never averaged away.
 export const DISAGREEMENT_NOTE = 'Engines disagree in this domain: see both results';
 
+// With many engines in one domain the notice lists who said what; it is never a tally to be read as a vote.
+export const DISAGREEMENT_NO_VOTE_NOTE =
+  'These are separate reports, not a vote: no engine overrules another, nothing is averaged, and the number of engines on either side is not a measure of certainty (several engines share training data).';
+
 export function findDisagreements(findings) {
   const disagreements = [];
   for (const domain of Object.keys(DOMAIN_TITLES)) {
@@ -386,7 +390,8 @@ export function findDisagreements(findings) {
     const detected = inDomain.filter((f) => f.outcome === 'DETECTED').map((f) => f.engine_id);
     const notDetected = inDomain.filter((f) => f.outcome === 'NOT_DETECTED').map((f) => f.engine_id);
     if (detected.length && notDetected.length) {
-      disagreements.push({ domain, note: DISAGREEMENT_NOTE, detected, not_detected: notDetected });
+      const inconclusive = inDomain.filter((f) => f.outcome === 'INCONCLUSIVE').map((f) => f.engine_id);
+      disagreements.push({ domain, note: DISAGREEMENT_NOTE, detected, not_detected: notDetected, inconclusive, no_vote_note: DISAGREEMENT_NO_VOTE_NOTE });
     }
   }
   return disagreements;
