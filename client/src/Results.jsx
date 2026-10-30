@@ -39,23 +39,28 @@ function Group({ title, domain, rows, offset, showConfidence }) {
   const isCaution = (t) => rows.some((r) => r.caution === t);
   const isRaw = (t) => t === DEFAULT_RAW_LABEL || rows.some((r) => r.rawLabel === t);
   return (
-    <section className="engine-group" id={`group-${domain}`} aria-label={title} style={{ marginBottom: 'var(--spacing-60)', scrollMarginTop: 80 }}>
-      <h2 className="t-label c-amber" style={{ marginBottom: 'var(--spacing-12)' }}>
-        {title}: {rows.length} {rows.length === 1 ? 'engine' : 'engines'}{rows.length > 1 ? ', each reports on its own' : ''}
+    <section className="engine-group" id={`group-${domain}`} aria-label={title} style={{ marginBottom: 'var(--spacing-18)', scrollMarginTop: 80 }}>
+      <h2 className="t-label c-amber" style={{ marginBottom: 6 }}>
+        {title} · {rows.length} {rows.length === 1 ? 'engine' : 'engines'}{rows.length > 1 ? ', each reports on its own' : ''}
       </h2>
-      {[...blocks.values()].map(({ engines, texts }) => (
-        <div key={engines.join('|')} style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 6, marginBottom: 'var(--spacing-24)' }}>
-          <p className="t-label-sm c-ash">{engines.length === rows.length ? 'Applies to every engine in this group' : `Applies to: ${engines.join('; ')}`}</p>
-          {texts.filter(isCaution).map((t) => <p key={t} className="t-caption c-amber">{t}</p>)}
-          {texts.filter((t) => isRaw(t) && !isCaution(t)).map((t) => <p key={t} className="t-caption c-ash">Raw engine output: {t}</p>)}
-          <ul className="t-caption c-mist" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
-            {texts.filter((t) => !isCaution(t) && !isRaw(t)).map((l) => <li key={l}>{l}</li>)}
-          </ul>
-        </div>
-      ))}
-      <ol className="engines" style={{ gap: rows.length > 1 ? 'var(--spacing-24)' : 'var(--spacing-36)' }}>
-        {rows.map((en, i) => <Row key={en.engine + i} en={en} i={offset + i} shared={hide} compact={rows.length > 1} showConfidence={showConfidence} />)}
+      <ol className="engines" style={{ gap: 0 }}>
+        {rows.map((en, i) => <Row key={en.engine + i} en={en} i={offset + i} shared={hide} showConfidence={showConfidence} />)}
       </ol>
+      {blocks.size > 0 && (
+        <details className="shared-notes" style={{ marginTop: 6 }}>
+          <summary className="t-caption c-ash" style={{ cursor: 'pointer' }}>Limitations and notes shared by engines in this group</summary>
+          {[...blocks.values()].map(({ engines, texts }) => (
+            <div key={engines.join('|')} style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 6, margin: '10px 0' }}>
+              <p className="t-label-sm c-ash">{engines.length === rows.length ? 'Applies to every engine in this group' : `Applies to: ${engines.join('; ')}`}</p>
+              {texts.filter(isCaution).map((t) => <p key={t} className="t-caption c-amber">{t}</p>)}
+              {texts.filter((t) => isRaw(t) && !isCaution(t)).map((t) => <p key={t} className="t-caption c-ash">Raw engine output: {t}</p>)}
+              <ul className="t-caption c-mist" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
+                {texts.filter((t) => !isCaution(t) && !isRaw(t)).map((l) => <li key={l}>{l}</li>)}
+              </ul>
+            </div>
+          ))}
+        </details>
+      )}
     </section>
   );
 }
@@ -102,56 +107,60 @@ function Limitations({ items }) {
   );
 }
 
-function Row({ en, i, shared, compact = false, showConfidence = true }) {
+const REASONS = {
+  not_applicable: 'not applicable to this clip', unavailable: 'engine not configured or unavailable', failed: 'engine failed or timed out',
+  marginal: 'marginal read (uncalibrated)', out_of_range: 'input outside the validated range', absent: 'no credentials present',
+  unverifiable: 'could not be verified', anomalies: 'container anomalies reported', untrusted_declaration: 'declaration from an untrusted signer', inconclusive: 'inconclusive',
+};
+
+// One line per engine: name, modality, verdict. Everything else (reasons, raw scores, timings, cautions,
+// limitations) is behind the row's expander, so every verdict stays visible while collapsed.
+function Row({ en, i, shared, showConfidence = true }) {
+  const [open, setOpen] = React.useState(false);
   const hide = (text) => shared.has(text);
   const v = VERDICTS[en.verdict] || VERDICTS['N/A'];
   const icon = <svg viewBox="0 0 20 20" aria-hidden="true">{v.icon}</svg>;
+  const own = en.limitations.filter((l) => !hide(l));
   return (
-    <li className="engine-row fade-up" style={{ '--i': i, ...(compact ? { gap: 8, borderTop: '1px solid var(--color-line, rgba(255,255,255,.12))', paddingTop: 'var(--spacing-24)' } : {}) }}>
-      {compact ? (
-        <div className="engine-head" style={{ alignItems: 'center' }}>
-          <div>
-            <p className="t-label-sm c-ash">{[en.domain, en.technique].filter(Boolean).join(' · ')}</p>
-            <p className="t-h2xs">{en.engine || '—'}</p>
-          </div>
-          <span className={`verdict ${v.cls}`} style={{ fontSize: 'var(--text-heading-2xs)' }}>{icon}<span>{en.verdict}</span></span>
+    <li className="engine-row fade-up" style={{ '--i': i, gap: 0, borderTop: '1px solid var(--color-line, rgba(255,255,255,.12))' }}>
+      <details className="engine-details" onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '8px 0', cursor: 'pointer', listStyle: 'none' }} aria-label={`${en.engine}: ${en.verdict}. ${open ? 'Collapse' : 'Expand'} details`}>
+          <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 12px', minWidth: 0 }}>
+            <span className="c-ash" aria-hidden="true" style={{ width: 14 }}>{open ? '▾' : '▸'}</span>
+            <span className="t-h2xs">{en.engine || '—'}</span>
+            <span className="t-label-sm c-ash">{[en.domain, en.technique].filter(Boolean).join(' · ')}{en.uncalibrated ? ' · uncalibrated' : ''}{en.limitations.length ? ' · limitations inside' : ''}</span>
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 'none' }}>
+            {showConfidence && typeof en.confidence === 'number' && <span className="conf">{Math.round(en.confidence * 100)}%</span>}
+            <span className={`verdict ${v.cls}`} style={{ fontSize: 'var(--text-heading-2xs)' }}>{icon}<span>{en.verdict}</span></span>
+          </span>
+        </summary>
+        <div className="engine-row" style={{ gap: 8, padding: '4px 0 18px' }}>
+          {en.intro && <p className="t-caption c-ash" style={{ maxWidth: 'none' }}>{en.intro}</p>}
+          {en.note && <p className="t-caption c-mist" style={{ maxWidth: 'none' }}>{en.note}</p>}
+          {en.reason && en.verdict === 'INCONCLUSIVE' && <p className="t-caption c-ash">Reason: {REASONS[en.reason] ?? en.reason}.</p>}
+          {en.anomalies?.length > 0 && (
+            <div style={{ display: 'grid', gap: 6, marginTop: 4 }}>
+              <p className="t-label-sm c-ash">Anomalies reported (observations about the file, not a verdict)</p>
+              <ul className="t-caption c-mist" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
+                {en.anomalies.map((a) => <li key={a}>{a}</li>)}
+              </ul>
+            </div>
+          )}
+          {en.observed?.length > 0 && <p className="t-caption c-ash">Observed: {en.observed.join(' · ')}</p>}
+          {en.raw !== null && (
+            <p className="t-caption c-ash">
+              Raw engine output {en.raw.toFixed(2)}
+              {hide(en.rawLabel || DEFAULT_RAW_LABEL) ? ' (see the shared note for this group).' : `: ${en.rawLabel || DEFAULT_RAW_LABEL}`}
+            </p>
+          )}
+          {en.caution && (hide(en.caution) ? <p className="t-label-sm c-amber">UNCALIBRATED</p> : <p className="t-caption c-amber">⚠ {en.caution}</p>)}
+          {en.warnings.map((w) => <p key={w} className="t-caption c-amber">⚠ {w}</p>)}
+          {own.length > 0 && <Limitations items={own} />}
+          {en.transcript && <p className="t-body c-mist" style={{ fontStyle: 'italic' }}>“{typeof en.transcript === 'string' ? en.transcript : en.transcript.text || JSON.stringify(en.transcript)}”</p>}
+          {typeof en.durationMs === 'number' && <p className="t-caption c-ash">Ran in {(en.durationMs / 1000).toFixed(1)} s.</p>}
         </div>
-      ) : (
-        <>
-          <p className="t-label-sm c-ash">{[en.domain, en.technique].filter(Boolean).join(' · ')}</p>
-          <p className="t-h2xs">{en.engine || '—'}</p>
-          <div className="engine-head">
-            <span className={`verdict ${v.cls}`}>{icon}<span>{en.verdict}</span></span>
-            {showConfidence && (
-              <div className="conf">
-                <small className="t-label-sm c-ash">Confidence</small>
-                <span>{typeof en.confidence === 'number' ? Math.round(en.confidence * 100) + '%' : '—'}</span>
-              </div>
-            )}
-          </div>
-        </>
-      )}
-      {en.intro && <p className="t-caption c-ash" style={{ maxWidth: 'none' }}>{en.intro}</p>}
-      {en.note && <p className={compact ? 't-caption c-mist' : 't-body c-mist'} style={compact ? { maxWidth: 'none' } : undefined}>{en.note}</p>}
-      {en.raw !== null && (
-        <p className="t-caption c-ash">
-          Raw engine output {en.raw.toFixed(2)}
-          {hide(en.rawLabel || DEFAULT_RAW_LABEL) ? '.' : `: ${en.rawLabel || DEFAULT_RAW_LABEL}`}
-        </p>
-      )}
-      {en.anomalies?.length > 0 && (
-        <div style={{ display: 'grid', gap: 6, marginTop: 4 }}>
-          <p className="t-label-sm c-ash">Anomalies reported (observations about the file, not a verdict)</p>
-          <ul className="t-caption c-mist" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
-            {en.anomalies.map((a) => <li key={a}>{a}</li>)}
-          </ul>
-        </div>
-      )}
-      {en.observed?.length > 0 && <p className="t-caption c-ash">Observed: {en.observed.join(' · ')}</p>}
-      {en.caution && (hide(en.caution) ? <p className="t-label-sm c-amber">UNCALIBRATED</p> : <p className="t-caption c-amber">⚠ {en.caution}</p>)}
-      {en.warnings.map((w) => <p key={w} className="t-caption c-amber">⚠ {w}</p>)}
-      {en.limitations.filter((l) => !hide(l)).length > 0 && <Limitations items={en.limitations.filter((l) => !hide(l))} />}
-      {en.transcript && <p className="t-body c-mist" style={{ fontStyle: 'italic' }}>“{typeof en.transcript === 'string' ? en.transcript : en.transcript.text || JSON.stringify(en.transcript)}”</p>}
+      </details>
     </li>
   );
 }
@@ -179,17 +188,14 @@ function Disagreements({ report }) {
   const items = report.disagreements ?? [];
   if (!items.length) return null;
   return (
-    <div role="note" aria-label="Engine disagreement" style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 10, marginBottom: 'var(--spacing-36)' }}>
+    <div role="note" aria-label="Engine disagreement" style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 6, marginBottom: 'var(--spacing-24)' }}>
       {items.map((d) => {
         const p = disagreementParts(report, d);
         return (
-          <div key={d.domain} className="t-caption" style={{ display: 'grid', gap: 4 }}>
-            <p><b>{d.note}</b> ({d.domain})</p>
-            <p>DETECTED: {p.detected}</p>
-            <p>NOT DETECTED: {p.notDetected}</p>
-            {p.inconclusive && <p>INCONCLUSIVE: {p.inconclusive}</p>}
-            <p>{NO_VOTE}</p>
-          </div>
+          <p key={d.domain} className="t-caption" style={{ maxWidth: 'none' }}>
+            <b>{d.note}</b> ({d.domain}). DETECTED: {p.detected}. NOT DETECTED: {p.notDetected}.{p.inconclusive ? ` INCONCLUSIVE: ${p.inconclusive}.` : ''}{' '}
+            <span className="c-ash">{NO_VOTE}</span>
+          </p>
         );
       })}
     </div>
@@ -264,8 +270,18 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
             <Groups rows={rows} report={report} />
             <ContextPanel context={report.context} />
             <OpenSetCard openSet={openSet} />
-            <FrameStrip frames={frames} srcFor={frameSrc} />
-            <Waveform wave={wave} transcript={rows.find((r) => r.transcript)?.transcript} />
+            {frames?.frames?.length > 0 && (
+              <details className="media-collapse" style={{ marginTop: 'var(--spacing-30)' }}>
+                <summary className="t-label c-amber" style={{ cursor: 'pointer' }}>Sampled frames ({frames.frames.length})</summary>
+                <FrameStrip frames={frames} srcFor={frameSrc} />
+              </details>
+            )}
+            {wave?.has_audio && wave.peaks?.length > 0 && (
+              <details className="media-collapse" style={{ marginTop: 'var(--spacing-18)' }}>
+                <summary className="t-label c-amber" style={{ cursor: 'pointer' }}>Audio waveform</summary>
+                <Waveform wave={wave} transcript={rows.find((r) => r.transcript)?.transcript} />
+              </details>
+            )}
             <RunStatus report={report} />
             <AuditPanel report={report} />
             <StandingNote report={report} />

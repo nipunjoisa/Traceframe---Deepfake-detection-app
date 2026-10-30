@@ -48,6 +48,10 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   // Layer 1 is a real engine and its limitations are visible on its card
   const layer1 = page.locator('ol.engines > li', { hasText: 'Layer 1 unified detector' });
   await expect(layer1).toHaveCount(1);
+  // collapsed by default: the verdict is visible on the one-line row, the detail only after expanding it
+  await expect(layer1.locator('.verdict')).toBeVisible();
+  await expect(layer1.getByText('Limitations of this engine')).toBeHidden();
+  await layer1.locator('summary').first().click();
   await expect(layer1.getByText('Limitations of this engine')).toBeVisible();
   await expect(layer1).toContainText('weak evidence');
   await expect(layer1).toContainText('0.483');
@@ -74,7 +78,7 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await expect(page.locator('section.engine-group .conf')).toHaveCount(0);
   await expect(layer1).toContainText('closed-source');
   await expect(layer1).toContainText('In-domain recall');
-  await expect(layer1.locator('details summary')).toContainText(/Show all \d+ limitations/);
+  await expect(layer1.locator('details details summary')).toContainText(/Show all \d+ limitations/);
   await expect(page.getByRole('region', { name: 'Container metadata' })).toContainText('never reports DETECTED');
   const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   console.log('PAGE_HEIGHT_PX', pageHeight);
@@ -99,14 +103,17 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await runStatus.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.waitForTimeout(400);
   await shot(page, '04d-run-status');
+  await page.locator('summary', { hasText: 'Sampled frames' }).click(); // collapsed by default
   const frames = page.getByRole('region', { name: 'Sampled frames' });
   await expect(frames).toBeVisible();
   await expect(frames.locator('img').first()).toBeVisible();
-  const loaded = await frames.locator('img').evaluateAll((imgs) => imgs.every((img) => img.complete && img.naturalWidth > 0));
-  expect(loaded, 'every frame thumbnail loads').toBeTruthy();
+  await frames.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await frames.locator('img').evaluateAll((imgs) => imgs.forEach((img) => img.scrollIntoView())); // lazy images load when seen
+  await page.waitForFunction(() => [...document.querySelectorAll('section[aria-label="Sampled frames"] img')].every((img) => img.complete && img.naturalWidth > 0), null, { timeout: 15000 });
   await frames.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.waitForTimeout(600);
   await shot(page, '04f-frames');
+  await page.locator('summary', { hasText: 'Audio waveform' }).click();
   const wave = page.getByRole('region', { name: 'Audio waveform' });
   await expect(wave).toBeVisible();
   await wave.evaluate((el) => el.scrollIntoView({ block: 'center' }));
