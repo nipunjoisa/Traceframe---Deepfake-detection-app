@@ -89,13 +89,24 @@ test('happy path through a real HTTP service: real -> NOT_DETECTED, fake -> DETE
   }
 });
 
-test('a real call just under the operating threshold is NOT_DETECTED, not INCONCLUSIVE', async () => {
-  // Layer 1's own `confidence` is 0.19 here; the platform reads confidence in the decision, max(p, 1-p) = 0.81.
-  const response = toAdapterResponse(doc({}, { logit: 1.9, p_fake: 0.81, decision: 'real', confidence: 0.19 }));
-  const finding = normalizeFinding({ engine_id: 'layer1_clip', execution_status: 'COMPLETED', response });
-  assert.equal(finding.outcome, 'NOT_DETECTED');
-  assert.equal(response.decision_confidence, 0.81);
-  assert.equal(finding.raw_score, 0.81); // p(fake), labelled raw score, unchanged
+test('Layer 1 is gated on its own margin: marginal reads are INCONCLUSIVE, clip 2 is not', async () => {
+  const run = (over) => {
+    const response = toAdapterResponse(doc({}, over));
+    return { response, finding: normalizeFinding({ engine_id: 'layer1_clip', execution_status: 'COMPLETED', response }) };
+  };
+  // logit 1.9 is 0.063 below the 1.963 threshold: margin 0.016, marginal.
+  const marginal = run({ logit: 1.9, p_fake: 0.81, decision: 'real', confidence: 0.19 });
+  assert.equal(marginal.finding.outcome, 'INCONCLUSIVE');
+  assert.match(marginal.finding.notes, /marginal read, uncalibrated/);
+  assert.equal(marginal.response.decision_confidence, 0.81);
+  // the gate boundary is 0.8 logit from the threshold (logit 1.163).
+  assert.equal(run({ logit: 1.2, p_fake: 0.70, decision: 'real', confidence: 0.30 }).finding.outcome, 'INCONCLUSIVE');
+  assert.equal(run({ logit: 1.1, p_fake: 0.69, decision: 'real', confidence: 0.31 }).finding.outcome, 'NOT_DETECTED');
+  // The demo-clip-2 read (logit -2.6165, p(fake) 0.1265) is far from the boundary: margin 1, reported.
+  const clip2 = run({ logit: -2.6165, p_fake: 0.1265, decision: 'real', confidence: 0.8735 });
+  assert.equal(clip2.response.margin, 1);
+  assert.equal(clip2.finding.outcome, 'NOT_DETECTED');
+  assert.equal(clip2.finding.raw_score, 0.1265);
 });
 
 test('service down falls back to the subprocess; both down is a failure with both reasons', async () => {

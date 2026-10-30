@@ -51,6 +51,24 @@ export function minDecisionConfidence() {
   return Number.isFinite(value) && process.env.ENGINE_MIN_CONFIDENCE !== '' ? value : 0.6;
 }
 
+// UNCALIBRATED engines are gated on their normalised margin from their OWN decision boundary
+// (0 = on the boundary, 1 = as far as the engine can be). 0.2 equals the calibrated gate's 0.6
+// confidence for a two-class engine (confidence = 0.5 + margin / 2), so the two gates agree.
+export function minMargin() {
+  const value = Number(process.env.ENGINE_MIN_MARGIN);
+  return Number.isFinite(value) && process.env.ENGINE_MIN_MARGIN !== '' ? value : 0.2;
+}
+
+// Per-engine margin definition. AASIST and DeepFakeBench: 2|p - 0.5| (their boundary is p = 0.5;
+// `confidence` is max(p, 1-p) so this is 2 * confidence - 1). Layer 1 defines its own in its
+// adapter (`margin`, from the logit distance to its 1.963 operating threshold). Any other
+// two-class engine falls back to 2 * confidence - 1.
+export function marginOf(response, decisionConfidence) {
+  const own = asConfidence(response.margin);
+  if (own !== null) return own;
+  return decisionConfidence === null ? null : Math.max(0, 2 * decisionConfidence - 1);
+}
+
 export const UNCALIBRATED_CAUTION =
   'Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw ' +
   'model output and not a probability. Weigh this outcome accordingly.';
@@ -191,6 +209,7 @@ export function normalizeFinding(raw) {
     const decisionConfidence = explicitConfidence ?? (pFake === null ? null : Math.max(pFake, 1 - pFake));
     const score = explicitConfidence ?? pFake;
     const minConfidence = minDecisionConfidence();
+    const margin = marginOf(response, decisionConfidence);
 
     if (!reported) {
       notes = 'Engine returned no recognisable outcome.';
@@ -198,13 +217,18 @@ export function normalizeFinding(raw) {
       applicability = 'OUT_OF_VALIDATED_RANGE';
       notes = 'Engine score was outside the valid range [0, 1]; result not accepted.';
     } else if (
-      // The calibrated-confidence gate: it only applies to an engine with a registered
-      // calibration. An UNCALIBRATED engine's confidence is a raw model output, so it is
-      // reported as the engine's outcome with the UNCALIBRATED caution, never gated.
+      // Two gates. CALIBRATED: calibrated confidence in the stated decision (ENGINE_MIN_CONFIDENCE).
       calibration === 'CALIBRATED' && reported !== 'INCONCLUSIVE' && decisionConfidence !== null && decisionConfidence < minConfidence
     ) {
       evidence.reported_outcome = reported;
       notes = `Low-confidence read: engine reported ${reported} with confidence below ${minConfidence}.`;
+    } else if (
+      // UNCALIBRATED: normalised margin from the engine's own decision boundary (ENGINE_MIN_MARGIN).
+      calibration !== 'CALIBRATED' && reported !== 'INCONCLUSIVE' && margin !== null && margin < minMargin()
+    ) {
+      evidence.reported_outcome = reported;
+      evidence.margin = Number(margin.toFixed(3));
+      notes = `Low-confidence read (marginal read, uncalibrated): engine reported ${reported} but its normalised margin from its own decision boundary is ${margin.toFixed(2)}, below ${minMargin()}.`;
     } else {
       outcome = reported;
       notes = String(response.finding || 'Engine returned a result.').slice(0, 400);

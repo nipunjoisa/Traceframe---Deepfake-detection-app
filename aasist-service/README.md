@@ -25,7 +25,7 @@ AASIST_API_URL=http://127.0.0.1:9100/score
 1. Extracts the first audio stream with FFmpeg as 16 kHz mono float32.
 2. Scores the first 64,600 samples (≈4.04 s), tile-repeating shorter clips, exactly as the official evaluation code (`data_utils.pad`). Output class 1 is bona fide, so the official CM score is the bona fide logit.
 3. Scores up to `AASIST_MAX_WINDOWS` further non-overlapping 4.04 s windows. These are reported as evidence only and do not change the outcome.
-4. `outcome` is the argmax of the two classes (`DETECTED` = spoof scored higher). `confidence` is the softmax of the uncalibrated logits. TraceFrame's `ENGINE_MIN_CONFIDENCE` gate (default 0.6) applies only to CALIBRATED engines, so this uncalibrated confidence is shown as a raw score, not gated.
+4. `outcome` is the argmax of the two classes (`DETECTED` = spoof scored higher). `confidence` is the softmax of the uncalibrated logits. TraceFrame gates this uncalibrated engine on its margin from its own boundary, `2|p-0.5|` against `ENGINE_MIN_MARGIN` (default 0.2); a marginal read is reported INCONCLUSIVE.
 5. `applicability` is `OUT_OF_VALIDATED_RANGE` when the clip is shorter than the 4.04 s input window or essentially silent (RMS < 0.001).
 
 | Variable | Default | Meaning |

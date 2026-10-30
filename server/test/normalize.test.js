@@ -76,16 +76,26 @@ function withCalibrated(fn) {
   try { fn(); } finally { delete CALIBRATION_REGISTRY['face.spatial.deepfakebench']; }
 }
 
-test('UNCALIBRATED engines are not subject to the calibrated-confidence gate', () => {
+test('UNCALIBRATED engines are gated on margin from their own boundary, not exempted', () => {
   for (const response of [
-    { outcome: 'DETECTED', confidence: 0.52 },
-    { outcome: 'NOT_DETECTED', raw_score: 0.45 }, // p(fake)-style score: confidence 0.55
+    { outcome: 'DETECTED', confidence: 0.52 }, // margin 0.04
+    { outcome: 'NOT_DETECTED', raw_score: 0.45 }, // p(fake) 0.45: margin 0.10
+    { outcome: 'DETECTED', confidence: 0.5767 }, // AASIST case: margin 0.153
   ]) {
     const finding = normalizeFinding(adapterResult({ response }));
     assert.equal(finding.calibration, 'UNCALIBRATED');
+    assert.equal(finding.outcome, 'INCONCLUSIVE');
+    assert.match(finding.notes, /marginal read, uncalibrated/);
+    assert.equal(finding.evidence.reported_outcome, response.outcome);
+  }
+  // Far enough from the boundary (margin 0.2 and up): reported, with the UNCALIBRATED caution.
+  for (const response of [{ outcome: 'DETECTED', confidence: 0.61 }, { outcome: 'NOT_DETECTED', raw_score: 0.19 }]) {
+    const finding = normalizeFinding(adapterResult({ response }));
     assert.equal(finding.outcome, response.outcome);
     assert.ok(finding.caution);
   }
+  // An engine that defines its own margin is judged on it.
+  assert.equal(normalizeFinding(adapterResult({ response: { outcome: 'DETECTED', confidence: 0.99, margin: 0.05 } })).outcome, 'INCONCLUSIVE');
 });
 
 test('calibrated gate: reads below the minimum confidence in the stated decision are INCONCLUSIVE', () => {

@@ -152,3 +152,15 @@ Known follow-up: the saved recorded sample still carries the old `open_set`; Pha
 - Consequence to be aware of: the registry is empty, so the gate currently gates nothing. Previously a marginal uncalibrated read (e.g. AASIST 0.5767) became INCONCLUSIVE; it is now reported as DETECTED/NOT_DETECTED with the UNCALIBRATED caution. Tests: `normalize.test.js` (both paths, using a temporarily registered calibration), `aasist.test.js`, `layer1-engine.test.js`.
 - Clip 2 investigation written up in `docs/layer1-clip2-miss.md` (report only).
 - dfd-v2 `docs/LAYER1_USAGE.md` cross-build tolerance corrected to m44 in dfd-v2 commit `fb0dc95` (docs-only, local on main, not pushed, no tag moved). The earlier note here that it "is out of date" is now resolved.
+
+---
+# Session 3 log (follow-up brief: gate redesign, model zoo, metadata, C2PA)
+
+## Phase 0
+- 0.1 **dfd-v2 push of `fb0dc95`: REJECTED, not pushed.** `origin/main` moved: ASUS pushed `899d0ea` and `24d487b` (m41-m44 scripts, m47 ASUS cleanup; no overlap with my file). Fixing it needs a merge commit on shared main (rebase and force-push are forbidden by the rules), which goes beyond "push this commit", so I did nothing further. Local dfd-v2 `main` is 1 ahead, 2 behind. To publish: `git pull --no-rebase` then `git push` in dfd-v2 (a clean merge: disjoint files).
+- 0.2 **Gate redesign** (supersedes the previous follow-up: "UNCALIBRATED engines are not gated at all" is withdrawn).
+  - CALIBRATED: calibrated confidence in the stated decision >= 0.6 (unchanged).
+  - UNCALIBRATED: normalised margin from the engine's own boundary >= `ENGINE_MIN_MARGIN` = **0.2**, else INCONCLUSIVE with "marginal read, uncalibrated". Chosen so it equals the 0.6 confidence gate for a two-class engine (confidence = 0.5 + margin/2) and so both required cases hold.
+  - Margins: AASIST and DeepFakeBench `2|p-0.5|` (AASIST 0.5767 -> 0.153 -> INCONCLUSIVE). Layer 1: `min(1, |logit - 1.963| / 4)`; clip 2 (logit -2.6165) -> 1.0, reported NOT_DETECTED; marginal band is logit 1.163 to 2.763. Saturation at 4 logits is my choice; the 0.8-logit band is about twice the ~0.39 cross-build offset.
+  - Consequence: a Layer 1 real call just under its threshold (e.g. logit 1.9) is now INCONCLUSIVE rather than NOT_DETECTED.
+  - AASIST test reverted to its original (INCONCLUSIVE). CLAUDE.md and the AASIST README updated.

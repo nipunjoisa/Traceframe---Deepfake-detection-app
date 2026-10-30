@@ -63,6 +63,8 @@ export function encoderGuardWarning(provenance, reference = LAYER1_REFERENCE_BUI
   return `${SHIFT_NOTE}; this result was produced on ${used} against reference ${ref}.`;
 }
 
+const MARGIN_SATURATION_LOGITS = 4;
+
 export class Layer1SchemaError extends Error {}
 
 // Validates a layer1.infer/2 document and maps it to the response the normalizer reads.
@@ -99,6 +101,9 @@ export function toAdapterResponse(doc, via = 'service') {
     // Confidence in the stated decision, max(p, 1-p): a real call with p(fake) 0.19 is 0.81.
     // (Layer 1's own `confidence` field is relative to its operating threshold, not this.)
     decision_confidence: Math.max(pFake, 1 - pFake),
+    // Margin from Layer 1's own decision boundary: logit distance to the 1.963 operating threshold,
+    // saturating at 4 logits. Anything within 0.8 logit (margin < 0.2) is a marginal read.
+    margin: Math.min(1, Math.abs(logit - threshold) / MARGIN_SATURATION_LOGITS),
     finding,
     raw_score: pFake,
     raw_score_label: `Layer 1 p(fake) after temperature scaling (T ${temperature.toFixed(3)}); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown`,
