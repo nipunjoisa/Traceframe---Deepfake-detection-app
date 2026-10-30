@@ -1,7 +1,7 @@
 import React from 'react';
 
 const seconds = (s) => (typeof s === 'number' ? `${s.toFixed(1)} s` : '—');
-const section = { marginTop: 'var(--spacing-60)', display: 'grid', gap: 'var(--spacing-18)' };
+const section = { marginTop: 'var(--spacing-60)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--spacing-18)' };
 
 // Frames at DeepFakeBench's sampled times with its real per-frame score; evenly spaced
 // unscored frames when the face engine did not run. Per-frame scores are raw and uncalibrated.

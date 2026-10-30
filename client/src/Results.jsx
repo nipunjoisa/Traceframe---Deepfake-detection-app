@@ -231,7 +231,7 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
       <canvas id="stage" ref={canvas} aria-hidden="true" />
       <div className="shell page" style={{ paddingBottom: 'var(--spacing-120)', paddingTop: 80 }}>
         <main className="report" style={{ paddingTop: 'var(--spacing-60)' }}>
-          <aside className="report-aside">
+          <aside className="report-aside" style={{ minWidth: 0 }}>
             <p className="t-label c-amber" style={{ marginBottom: 'var(--spacing-24)' }}>{recorded ? 'Report · recorded sample' : 'Report'}</p>
             <h1 className="t-heading-sm">Engine findings</h1>
             {videoUrl && (
@@ -265,7 +265,7 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
               ))}
             </nav>
           </aside>
-          <section aria-live="polite">
+          <section aria-live="polite" style={{ minWidth: 0 }}>
             <Disagreements report={report} />
             <Groups rows={rows} report={report} />
             <ContextPanel context={report.context} />

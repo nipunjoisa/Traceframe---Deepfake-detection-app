@@ -317,10 +317,22 @@ export function mount(canvas, opts) {
   const clock = new THREE.Clock();
   let light = document.documentElement.dataset.theme === 'light' ? 1 : 0;
   let assemble = opts.assemble && !reduce ? 0 : 1, raf = 0, spinAngle = 0, spinBoost = 0;
-  const api = { setProgress(p) { sProg = p; }, setScan(on) { opts.scan = on; }, setSpin(v) { opts.spin = v; }, setFrames(f) { opts.frames = f; }, pulse() { spinBoost = 1; } };
+  const api = { setProgress(p) { sProg = p; dirty = true; }, setScan(on) { opts.scan = on; dirty = true; }, setSpin(v) { opts.spin = v; }, setFrames(f) { opts.frames = f; dirty = true; }, pulse() { if (!reduce) spinBoost = 1; } };
 
   let dead = false;
-  function frame() { if (dead) return; tick(Math.min(clock.getDelta(), 0.05), clock.elapsedTime); raf = requestAnimationFrame(frame); }
+  // prefers-reduced-motion: the field is drawn as a still image. It re-renders only when something actually
+  // changes (progress, theme, resize); there is no spin, no shader time, no scan sweep, no trail.
+  let dirty = true;
+  function frame() {
+    if (dead) return;
+    if (!reduce) tick(Math.min(clock.getDelta(), 0.05), clock.elapsedTime);
+    else if (dirty) { dirty = false; tick(1, 0); }
+    raf = requestAnimationFrame(frame);
+  }
+  if (reduce) {
+    addEventListener('resize', () => { dirty = true; });
+    new MutationObserver(() => { dirty = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
   function tick(dt, t) {
     if (assemble < 1) assemble = Math.min(1, assemble + dt / 3.2);
     U('uAssemble', assemble); U('uTime', t);
@@ -329,7 +341,7 @@ export function mount(canvas, opts) {
     const k = 1 - Math.pow(0.0015, dt);            // frame-rate independent damping
     for (const key of ['x', 'y', 'scale', 'dim']) cur[key] = opts.driven ? tgt[key] : cur[key] + (tgt[key] - cur[key]) * k;
     spinBoost *= Math.pow(0.2, dt);
-    spinAngle += dt * (opts.spin + spinBoost * 1.2);
+    if (!reduce) spinAngle += dt * (opts.spin + spinBoost * 1.2);
     const mobileShift = mobile ? 0.35 : 1;
     brain.position.set(cur.x * halfW() * mobileShift, cur.y * halfH(), 0);
     const sc = cur.scale * (mobile ? 0.8 : 1) * Math.min(1.25, camera.aspect / 1.2 + 0.35);
@@ -352,7 +364,7 @@ export function mount(canvas, opts) {
       }
     }
     U('uScanOn', opts.scan ? 1 : 0);
-    if (opts.scan) U('uScan', Math.sin(t * 1.4) * 1.1 - 0.1);
+    if (opts.scan) U('uScan', reduce ? 0 : Math.sin(t * 1.4) * 1.1 - 0.1);
     renderer.render(scene, camera);
   }
   const onVis = () => {

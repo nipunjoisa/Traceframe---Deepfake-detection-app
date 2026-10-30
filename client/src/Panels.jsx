@@ -1,7 +1,7 @@
 import React from 'react';
 import { reportUrl } from './api.js';
 
-const section = { marginTop: 'var(--spacing-60)', display: 'grid', gap: 'var(--spacing-18)' };
+const section = { marginTop: 'var(--spacing-60)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--spacing-18)' };
 const rule = { borderTop: '1px solid color-mix(in srgb, currentColor 18%, transparent)' };
 const cell = { padding: '10px 0', minWidth: 0, overflowWrap: 'anywhere' };
 
@@ -111,7 +111,7 @@ export function AuditPanel({ report }) {
         ))}
       </div>
       {withRuntime.map((f) => (
-        <div key={f.engine_id} style={{ ...rule, padding: '10px 0', display: 'grid', gap: 6 }}>
+        <div key={f.engine_id} style={{ ...rule, padding: '10px 0', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, overflowWrap: 'anywhere' }}>
           <p className="t-label-sm c-ash">Encoder build · {f.label}</p>
           <p className="t-caption">
             Used: {f.runtime.ffmpeg ?? 'unknown'} / libx264 {f.runtime.libx264 ?? 'unknown'}. Reference: {f.runtime.reference_ffmpeg} / libx264 {f.runtime.reference_libx264}.{' '}

@@ -243,6 +243,33 @@ for (const [name, context, expected] of [
     await expect(panel.locator('li a')).toHaveCount(0);
     for (const re of CONTEXT_NOTE) await expect(panel).toContainText(re);
     await expect(panel.locator('.verdict')).toHaveCount(0);
-    if (name === 'empty') { await panel.scrollIntoViewIfNeeded(); await page.waitForTimeout(2500); await panel.screenshot({ path: path.join(shots, '09-context-panel-empty.png') }); }
+    await panel.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(2500);
+    await panel.screenshot({ path: path.join(shots, `09-context-panel-${name.replace(' ', '-')}.png`) });
   });
 }
+
+test('1080p: the summary line and every engine verdict are above the fold, with the whole page far shorter than before', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/#analyze');
+  await page.waitForTimeout(2500);
+  await page.getByRole('button', { name: /Recorded sample/ }).click();
+  await expect(page.locator('ol.engines > li').first()).toBeVisible();
+  await page.waitForTimeout(3000);
+  await expect(page.getByText('Multiple independent signals detected')).toBeInViewport();
+  const rows = page.locator('ol.engines > li');
+  const n = await rows.count();
+  const offscreen = [];
+  for (let i = 0; i < n; i++) {
+    const row = rows.nth(i);
+    const verdict = (await row.locator('.verdict').innerText()).trim();
+    const box = await row.locator(':scope > details > summary').boundingBox();
+    if (box.y + box.height > 1080) offscreen.push(`${await row.locator('.t-h2xs').first().innerText()} (${verdict}) at y=${Math.round(box.y + box.height)}`);
+  }
+  expect(offscreen, 'engine verdicts below the fold').toEqual([]);
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  console.log('PAGE_HEIGHT_1080P', height);
+  expect(height).toBeLessThan(5000);
+  await page.screenshot({ path: path.join(shots, 'fold-1080p.png') });
+  await page.screenshot({ path: path.join(shots, 'full-page-1080p.png'), fullPage: true });
+});
