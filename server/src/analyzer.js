@@ -9,6 +9,7 @@ import path from 'node:path';
 import { searchGdelt } from './gdelt.js';
 import { ENGINE_REGISTRY } from './registry.js';
 import { analyseMetadata } from './metadata-forensics.js';
+import { C2paUnavailable, verifyC2pa } from './c2pa.js';
 import { analyseLayer1, layer1Configured } from './layer1.js';
 const exec = promisify(execFile);
 
@@ -171,12 +172,6 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
   const metadata = await probe(file);
   onProgress('probe', 'done');
 
-  const c2paPlaceholder = () => result('c2pa', 'provenance', 'signed_credentials', {
-    execution_status: 'UNAVAILABLE',
-    finding: 'Optional C2PA verification is not installed in this Node worker.',
-    limitations: ['No manifest is not evidence of manipulation.'],
-  });
-
   // Audio engines analyse at most AUDIO_MAX_SECONDS of a long video, and say so.
   const audioMaxSeconds = Number(env.AUDIO_MAX_SECONDS || 120);
   let audioFile = file;
@@ -205,7 +200,19 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
   const tasks = [
     { name: 'video_diagnostics', domain: 'media', technique: 'quality_integrity', run: () => videoDiagnostics(metadata) },
     { name: 'audio_diagnostics', domain: 'audio', technique: 'signal_quality', run: () => audioDiagnostics(file, metadata) },
-    { name: 'c2pa', domain: 'provenance', technique: 'signed_credentials', run: c2paPlaceholder },
+    {
+      name: 'c2pa', domain: 'provenance', technique: 'signed_credentials',
+      timeoutMs: engineTimeoutMs('c2pa'),
+      run: async () => {
+        try {
+          const response = await verifyC2pa(file, { timeoutMs: engineTimeoutMs('c2pa') - 5000 });
+          return result('c2pa', 'provenance', 'signed_credentials', { response, outcome: response.outcome, finding: response.finding, evidence: response.evidence, engine_version: response.model_version });
+        } catch (error) {
+          if (error instanceof C2paUnavailable) return result('c2pa', 'provenance', 'signed_credentials', { execution_status: 'UNAVAILABLE', finding: error.message });
+          throw error;
+        }
+      },
+    },
     {
       name: 'layer1_clip', domain: 'visual', technique: 'unified_synthetic_detection',
       timeoutMs: engineTimeoutMs('layer1_clip'),

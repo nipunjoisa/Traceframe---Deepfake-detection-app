@@ -147,13 +147,14 @@ test('media diagnostics are excluded from findings', () => {
   for (const d of report.diagnostics) assert.equal(d.outcome, undefined);
 });
 
-test('placeholders are labelled and adjudication is UNVERIFIABLE', () => {
+test('C2PA unavailable (tool missing) is INCONCLUSIVE, not a placeholder; adjudication is UNVERIFIABLE', () => {
   const report = buildReport({
     engines: [adapterResult({ engine_id: 'c2pa', execution_status: 'UNAVAILABLE' })],
     context: { status: 'NO_RESULTS', query: 'some claim', articles: [] },
   });
-  assert.equal(report.findings[0].placeholder, true);
-  assert.match(report.findings[0].notes, /^PLACEHOLDER/);
+  assert.equal(report.findings[0].placeholder, false);
+  assert.equal(report.findings[0].outcome, 'INCONCLUSIVE');
+  assert.match(report.findings[0].notes, /c2patool is not installed.*not evidence of manipulation/);
   assert.equal(report.context.adjudication.verdict, 'UNVERIFIABLE');
   assert.equal(report.context.adjudication.method, 'HEURISTIC_PLACEHOLDER');
 });

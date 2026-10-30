@@ -25,7 +25,9 @@ test('engine statuses come from real health checks', async () => {
     assert.equal(byId['audio.frequency.aasist'].status, ENGINE_STATUS.OFFLINE);
     assert.equal(byId['face.spatial.deepfakebench'].status, ENGINE_STATUS.OFFLINE);
     assert.equal(byId['face.spatial.layer1'].status, ENGINE_STATUS.OFFLINE); // LAYER1_API_URL not set in this test
-    assert.equal(byId['provenance.semantic.c2pa'].status, ENGINE_STATUS.AWAITING);
+    // Built-in engines are Live when their tools are on PATH, Offline (with the missing tool named) otherwise.
+    assert.ok([ENGINE_STATUS.LIVE, ENGINE_STATUS.OFFLINE].includes(byId['provenance.semantic.c2pa'].status));
+    assert.match(byId['provenance.semantic.c2pa'].detail, /c2patool/);
     assert.equal(byId['av.temporal.syncnet'].status, ENGINE_STATUS.AWAITING);
   } finally {
     server.close();

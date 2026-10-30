@@ -13,6 +13,7 @@ Authoritative design: `docs/LAYER2_Platform_Design_Document_FINAL.docx` (v2.0). 
   - `e2e/smoke.spec.js` (Playwright, `cd client && npx playwright test`) drives the real UI against the running stack; screenshots go to `docs/screenshots/<date>/`. Select engine rows with `ol.engines > li` (limitations are nested `li`).
 - `server/src/index.js` — Express API: uploads, background jobs, status/results, PDF/JSON reports
 - `server/src/analyzer.js` — FFprobe metadata, SHA-256, engine calls (with per-engine wall-clock timing), GDELT news search
+- `server/src/metadata-forensics.js`, `server/src/c2pa.js` — built-in engines that read file metadata (ffprobe, exiftool) and C2PA Content Credentials (`c2patool`). Both report only NOT_DETECTED or INCONCLUSIVE, never DETECTED (`never_detected` in the registry, enforced in `normalize.js`), and are excluded from the summary line (`summary_excluded`). C2PA: absence of credentials is not evidence of forgery; a valid manifest means integrity since signing, not truth, and one that declares AI-generated content carries a warning.
 - `server/src/layer1.js` — Layer 1 adapter: service first, one-shot subprocess fallback, schema validation, verdict mapping, limitations, encoder-build guard
 - `services/layer1/` — the warm Layer 1 HTTP service (runs in the dfd-v2 venv; `npm run layer1`, port 9300)
 - `server/src/models/Analysis.js` — Mongo job record: QUEUED → PROCESSING → COMPLETED | FAILED

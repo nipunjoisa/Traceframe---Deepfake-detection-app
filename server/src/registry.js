@@ -25,6 +25,7 @@ const deepfakebenchEngine = (suffix, label, technique, env, extra) => ({
 });
 
 import { METADATA_FORENSICS_LIMITATIONS } from './metadata-forensics.js';
+import { C2PA_LIMITATIONS } from './c2pa.js';
 
 export const ENGINE_REGISTRY = {
   layer1_clip: {
@@ -62,6 +63,7 @@ export const ENGINE_REGISTRY = {
     technique: 'Container',
     label: 'Container / metadata forensics',
     builtin: true,
+    binaries: ['ffprobe'],
     never_detected: true,
     summary_excluded: true,
     timeout_ms: 30000,
@@ -98,15 +100,20 @@ export const ENGINE_REGISTRY = {
     timeout_ms: 120000,
     awaiting: 'No SyncNet service integrated yet',
   },
+  // Reads signed Content Credentials with the official c2patool (server/src/c2pa.js). Never DETECTED.
   c2pa: {
     engine_id: 'provenance.semantic.c2pa',
     domain: 'Provenance',
     technique: 'Semantic',
-    label: 'C2PA manifest verifier',
-    placeholder: true,
+    label: 'C2PA Content Credentials verifier',
+    builtin: true,
+    binaries: ['c2patool'],
+    never_detected: true,
+    summary_excluded: true,
+    timeout_ms: 30000,
+    limitations: C2PA_LIMITATIONS,
     unavailable_note:
-      'C2PA verification SDK is not installed; no provenance check was performed. ' +
-      'A missing manifest is not evidence of manipulation.',
+      'c2patool is not installed; no provenance check was performed. A missing manifest is not evidence of manipulation.',
   },
 };
 
