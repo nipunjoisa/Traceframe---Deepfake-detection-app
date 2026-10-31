@@ -47,7 +47,7 @@ export default function App() {
 
   function playSample() {
     setError(null);
-    setResult({ report: recordedSample.report, frames: recordedSample.frames, wave: recordedSample.waveform, frameSrc: (f) => recordedSample.thumbnails[f.index], filename: recordedSample.sample.clip, videoUrl: null, recorded: true });
+    setResult({ report: recordedSample.report, frames: recordedSample.frames, wave: recordedSample.waveform, frameSrc: (f) => recordedSample.thumbnails[f.index], filename: recordedSample.sample.clip, videoUrl: null, recorded: true, sample: recordedSample.sample });
     setView('results');
   }
 
@@ -62,7 +62,7 @@ export default function App() {
       {view === 'loading' && <Loading {...run} />}
       {view === 'results' && result && (
         <Results report={result.report} frames={result.frames} frameSrc={result.frameSrc} wave={result.wave} rows={rows} openSet={result.report.open_set} summary={result.report.summary?.line} filename={result.filename} durationS={durationS}
-          videoUrl={result.videoUrl} recorded={result.recorded} onRestart={home} />
+          videoUrl={result.videoUrl} recorded={result.recorded} sample={result.sample} onRestart={home} />
       )}
     </>
   );

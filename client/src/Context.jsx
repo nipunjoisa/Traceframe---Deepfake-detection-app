@@ -51,6 +51,9 @@ export function ContextPanel({ context }) {
         </div>
       )}
       {errors.map((e) => <p key={e} className="t-caption c-amber">⚠ {e}</p>)}
+      {context.adjudication && (
+        <p className="t-caption c-ash">Claim adjudication: <b>{context.adjudication.verdict}</b> (placeholder: no adjudication model exists, so no claim is judged true or false).</p>
+      )}
       <p className="t-caption c-ash" style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14 }}>{CONTEXT_STANDING_NOTE}</p>
     </section>
   );

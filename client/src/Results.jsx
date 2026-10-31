@@ -4,6 +4,7 @@ import { downloadPdf } from './reportPdf.js';
 import { FrameStrip, Waveform } from './Media.jsx';
 import { AuditPanel, DownloadLinks, RunStatus, StandingNote } from './Panels.jsx';
 import { ContextPanel } from './Context.jsx';
+import { DiagnosticsList, RecordedBanner, TranscriptDetail } from './Extras.jsx';
 
 // Shape + colour, so colour is never the only cue. Labels are verbatim.
 const VERDICTS = {
@@ -161,6 +162,16 @@ function Row({ en, i, shared, showConfidence = true }) {
           {en.warnings.map((w) => <p key={w} className="t-caption c-amber">⚠ {w}</p>)}
           {own.length > 0 && <Limitations items={own} />}
           {en.transcript && <p className="t-body c-mist" style={{ fontStyle: 'italic' }}>“{typeof en.transcript === 'string' ? en.transcript : en.transcript.text || JSON.stringify(en.transcript)}”</p>}
+          <TranscriptDetail transcript={en.transcript} />
+          {en.evidenceItems?.length > 0 && (
+            <details>
+              <summary className="t-caption c-ash" style={{ cursor: 'pointer' }}>Evidence reported by this engine ({en.evidenceItems.length})</summary>
+              <ul className="t-caption c-mist" style={{ margin: '8px 0 0', paddingLeft: 18, display: 'grid', gap: 2 }}>
+                {en.evidenceItems.map((e, i) => <li key={i}>{e.metric ?? e.label}{e.start_s !== undefined ? ` @ ${e.start_s}–${e.end_s} s` : ''}: {String(e.value)}</li>)}
+              </ul>
+            </details>
+          )}
+          {(en.version || en.calibration) && <p className="t-caption c-ash">Version: {en.version ?? 'unreported'} · Calibration: {en.calibration ?? 'unknown'}</p>}
           {typeof en.durationMs === 'number' && <p className="t-caption c-ash">Ran in {(en.durationMs / 1000).toFixed(1)} s.</p>}
         </div>
       </details>
@@ -224,7 +235,7 @@ function OpenSetCard({ openSet }) {
   );
 }
 
-export function Results({ report, frames, frameSrc, wave, rows, openSet, summary, filename, durationS, videoUrl, recorded, onRestart }) {
+export function Results({ report, frames, frameSrc, wave, rows, openSet, summary, filename, durationS, videoUrl, recorded, sample, onRestart }) {
   const canvas = useRef(null);
   const video = useRef(null);
   useBrain(canvas, { spin: 0.08, frames: [{ x: 0.1, y: 0, scale: 1.1, dim: 0.22 }] });
@@ -247,6 +258,8 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
               <div><dt className="t-label-sm c-ash">Duration</dt><dd className="t-h2xs" style={{ margin: 0 }}>{typeof durationS === 'number' ? durationS.toFixed(1) + ' s' : '—'}</dd></div>
             </dl>
             {summary && <p className="t-body" style={{ marginTop: 'var(--spacing-30)', maxWidth: 380 }}>{summary}</p>}
+            {report.summary?.coverage_note && <p className="t-caption c-ash" style={{ marginTop: 'var(--spacing-12)', maxWidth: 380 }}>{report.summary.coverage_note}</p>}
+            {recorded && <RecordedBanner sample={sample} />}
             <p className="t-body c-mist" style={{ marginTop: 'var(--spacing-12)', maxWidth: 380 }}>
               Each engine reports on its own. There is deliberately no combined score.
             </p>
@@ -272,6 +285,7 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
             <Disagreements report={report} />
             <Groups rows={rows} report={report} />
             <ContextPanel context={report.context} />
+            <DiagnosticsList diagnostics={report.diagnostics} />
             <OpenSetCard openSet={openSet} />
             {frames?.frames?.length > 0 && (
               <details className="media-collapse" style={{ marginTop: 'var(--spacing-30)' }}>

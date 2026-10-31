@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { attachPager } from './pager.js';
 import { useBrain } from './useBrain.js';
+import { EngineStatus, PROTOTYPE_DISCLAIMER } from './Extras.jsx';
 
 const ALLOWED = ['mp4', 'mov', 'webm', 'mkv', 'avi'];
 
@@ -38,7 +39,7 @@ function UploadForm({ limits, error, onAnalyze, onSample }) {
             onChange={(e) => choose(e.target.files[0])} />
           <span className="drop-title"><u>Choose a clip</u> or drop it here</span>
           <span className="t-caption c-ash drop-hint" style={{ display: 'block', marginTop: 'var(--spacing-6)' }}>
-            MP4 · MOV · WEBM · MKV · AVI · up to {maxMb} MB
+            MP4 · MOV · WEBM · MKV · AVI · up to {maxMb} MB{limits?.audio_max_seconds ? ` · audio engines analyse the first ${limits.audio_max_seconds} s of longer videos` : ''}
           </span>
           {previewUrl && (
             <video className="drop-preview" src={previewUrl} controls muted playsInline autoPlay preload="metadata"
@@ -64,6 +65,8 @@ function UploadForm({ limits, error, onAnalyze, onSample }) {
           </div>
         </div>
       )}
+      <EngineStatus />
+      <p className="t-caption c-ash fade" style={{ '--d': 4 }}>{PROTOTYPE_DISCLAIMER}</p>
     </>
   );
 }

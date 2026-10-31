@@ -21,6 +21,10 @@ export function engineRows(report) {
     rawLabel: f.raw_score_label || null,
     limitations: f.limitations || [],
     intro: f.intro || null,
+    // Everything the engine reported that the card does not already show (frames scored, logits, thresholds ...).
+    evidenceItems: (f.evidence?.items || []).filter((e) => !/^(anomaly|observed) /.test(String(e.metric))),
+    version: f.provenance?.engine_version ?? null,
+    calibration: f.calibration ?? null,
     reason: f.inconclusive_reason || null,
     durationMs: typeof f.execution?.duration_ms === 'number' ? f.execution.duration_ms : null,
     warnings: f.warnings || [],
