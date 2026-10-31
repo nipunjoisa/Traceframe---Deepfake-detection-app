@@ -78,7 +78,7 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await expect(page.locator('section.engine-group .conf')).toHaveCount(0);
   await expect(layer1).toContainText('closed-source');
   await expect(layer1).toContainText('In-domain recall');
-  await expect(layer1.locator('details details summary')).toContainText(/Show all \d+ limitations/);
+  await expect(layer1.getByText(/Show all \d+ limitations/)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Container metadata' })).toContainText('never reports DETECTED');
   const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   console.log('PAGE_HEIGHT_PX', pageHeight);
@@ -97,7 +97,8 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   const runStatus = page.getByRole('region', { name: 'Engine run status' });
   await expect(runStatus).toContainText('engines ran');
   await expect(runStatus).toContainText('Layer 1 unified detector');
-  await expect(runStatus).toContainText('Unavailable'); // SyncNet is not configured
+  await expect(runStatus).toContainText('SyncNet audio-visual synchrony'); // a real engine now (was unavailable before)
+  await expect(runStatus).not.toContainText('Unavailable');
   await expect(runStatus).toContainText('C2PA Content Credentials verifier'); // real engine now, not a placeholder
   await expect(runStatus).not.toContainText('Placeholder, not run');
   await runStatus.evaluate((el) => el.scrollIntoView({ block: 'start' }));
@@ -279,4 +280,38 @@ test('1080p: the summary line and every engine verdict are above the fold, with 
   }
   await page.screenshot({ path: path.join(shots, 'fold-1080p.png') });
   await page.screenshot({ path: path.join(shots, 'full-page-1080p.png'), fullPage: true });
+});
+
+test('context tier: invisible by default; with the flag on, a privacy disclosure and a non-reproducible audit block appear', async ({ page }) => {
+  await page.goto('/#analyze');
+  await page.waitForTimeout(2500);
+  await expect(page.getByRole('note', { name: 'Privacy disclosure' })).toHaveCount(0);
+
+  await page.route('**/api/v1/limits', async (route) => {
+    const body = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...body, context_tier: { enabled: true, disclosure: 'The optional context tier is switched on for this server. If you analyse a clip, sampled video frames and the speech transcript would be sent to an external AI provider.' } } });
+  });
+  await page.route('**/api/v1/analyses/*/results', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { ...body, context_tier: { provider: 'stub', model_id: 'stub-context-model-0 (canned response, no network)', prompt: 'Describe the clip.', response: 'STUB RESPONSE (canned)', created_at: '2026-10-31T00:00:00Z', error: null, reproducible: false, marker: 'NOT part of the reproducible forensic record: the output of an AI model can differ every time it is run and cannot be re-verified from the file.' } } });
+  });
+  await page.reload();
+  await page.waitForTimeout(2500);
+  const disclosure = page.getByRole('note', { name: 'Privacy disclosure' });
+  await expect(disclosure).toContainText('frames and the speech transcript would be sent to an external AI provider');
+  await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
+  await page.getByRole('button', { name: /Analyze clip/ }).click();
+  const audit = page.getByRole('region', { name: 'Audit' });
+  await expect(audit).toBeVisible({ timeout: 10 * 60 * 1000 });
+  const block = page.getByRole('group', { name: 'Non-reproducible context output' });
+  await expect(block).toContainText('NOT part of the reproducible forensic record');
+  await expect(block).toContainText('stub-context-model-0');
+  await expect(block).toContainText('Describe the clip.');
+  await expect(block).toContainText('STUB RESPONSE');
+  // never a verdict: the engine rows are unchanged and no row belongs to the tier
+  await expect(page.locator('ol.engines > li', { hasText: 'stub' })).toHaveCount(0);
+  await block.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  await block.screenshot({ path: path.join(shots, '10-context-tier-audit.png') });
 });

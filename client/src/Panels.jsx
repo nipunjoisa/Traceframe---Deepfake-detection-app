@@ -124,7 +124,24 @@ export function AuditPanel({ report }) {
         </div>
       ))}
       <p className="t-caption c-ash">{audit.notes}</p>
+      {report.context_tier && <ContextTierRecord tier={report.context_tier} />}
     </section>
+  );
+}
+
+// Output of the optional context tier. Shown apart from the forensic record, with its model, prompt, time and raw response.
+function ContextTierRecord({ tier }) {
+  return (
+    <div role="group" aria-label="Non-reproducible context output" style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14, display: 'grid', gap: 6 }}>
+      <p className="t-label-sm c-amber">{tier.marker}</p>
+      <p className="t-caption c-ash">Context tier (context only, never a detection)</p>
+      <Fact k="Model identifier" v={tier.model_id ?? 'none'} mono />
+      <Fact k="Provider" v={tier.provider} />
+      <Fact k="Timestamp" v={tier.created_at ? new Date(tier.created_at).toLocaleString() : null} />
+      <Fact k="Prompt" v={tier.prompt} />
+      <Fact k="Raw response" v={tier.response} />
+      {tier.error && <p className="t-caption c-amber">⚠ {tier.error}</p>}
+    </div>
   );
 }
 

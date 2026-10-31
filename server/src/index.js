@@ -1,3 +1,4 @@
+import { CONTEXT_TIER_DISCLOSURE, contextTierEnabled } from './context-tier.js';
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
@@ -41,7 +42,12 @@ app.use(express.json());
 
 app.get('/health', (_, res) => res.json({ status: 'ok', version: '2.0.0', stack: 'MERN' }));
 app.get('/api/v1/limits', (_, res) =>
-  res.json({ max_upload_mb: maxUploadMb, audio_max_seconds: Number(process.env.AUDIO_MAX_SECONDS || 120) }),
+  res.json({
+    max_upload_mb: maxUploadMb,
+    audio_max_seconds: Number(process.env.AUDIO_MAX_SECONDS || 120),
+    // Only present when the optional context tier is on; the upload screen shows the disclosure from here.
+    ...(contextTierEnabled() ? { context_tier: { enabled: true, disclosure: CONTEXT_TIER_DISCLOSURE } } : {}),
+  }),
 );
 
 // Engine status from real health checks of each configured service.

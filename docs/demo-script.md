@@ -1,80 +1,130 @@
-> **Note (2026-10-30):** this script predates the new UI and Layer 1. Panel names (signal meter, engine cards) have changed; see README "The front end" and the Layer 1 section. Clip 2 now shows Layer 1 NOT_DETECTED while DeepFakeBench and AASIST DETECT: use it to demonstrate disagreement and why Layer 1 is weak evidence.
+# TraceFrame live demo: walkthrough and examiner answers
 
-# TraceFrame demo script (8 minutes)
+About 12 minutes plus questions. Everything shown comes from real engine runs; the only canned thing is the
+"Recorded sample" button, which says so on screen. There is no combined score and no REAL/FAKE label anywhere, and
+that is the point of the demo.
 
-**Before you present:** run `npm run demo`, then `npm run preflight` (it must print **READY**). Have the three clips from `npm run demo:clips` ready in `demo-clips/`. Each analysis takes about 15–20 s once the services are warm. To show news search, run the query below once beforehand so GDELT's answer is cached; GDELT rate-limits heavily.
+## 0. Before the room fills (10 minutes)
 
-The numbers below are the actual outputs from rehearsal runs on an Apple M5 CPU. Nothing has been tuned. If a number differs slightly on the day, report what the screen shows.
+1. Terminal in the repo: `npm run demo`. Wait about a minute (models load). Leave it running.
+2. `npm run preflight` in a second terminal. It must end `READY: 0 failing`. SyncNet and C2PA should be `Live`.
+3. If clips are missing: `npm run demo:clips` (downloads `1_real_face.mp4`, `2_deepfake_face.webm`, makes `3_tts_no_face.mp4`).
+4. Warm the news cache the day of the demo (GDELT rate-limits and answers 429 under load; entries now last 7 days):
+   `node scripts/warm-gdelt.mjs`. Check `server/cache/gdelt/` has entries. Do not rely on live GDELT in the room.
+5. Open http://localhost:5173, theme dark, browser at 1080p. Run clip 3 once as a rehearsal (about 5 seconds) so
+   every model is warm. Then return to the upload screen.
+6. Fallback if anything misbehaves: **Recorded sample** (upload screen) replays a saved real run, labelled as such.
 
-**Safety net:** if a model service is down on the day, click **▶ Play recorded sample** under the upload box. It replays the saved output of a real run on clip 2, and every panel carries an orange **Recorded sample** label. Say out loud that it is a recording, not a live run.
+## 1. The 60-second opening
+"TraceFrame is not a detector. It is an orchestrator: it sends a clip to independent engines and shows, per engine,
+what was checked, what it found and how far to trust it. There is deliberately no overall score. When engines
+disagree we show you the disagreement, because that is information."
 
----
+Point at: the engine count on the upload screen ("N of M engines live", health-checked), and the line "No fused verdict".
 
-## 0:00–1:00 · What Layer 2 is
+## 2. Clip 1: real talking head (`1_real_face.mp4`, a public-domain White House address)
+Upload it, optionally typing a claim in the news box (use a cached query, e.g. *Nancy Reagan*).
+While the pipeline stages tick, say: engines run concurrently, each with its own timeout; a slow or dead engine
+becomes INCONCLUSIVE, never a silent pass.
 
-- Open http://localhost:5173. The hero shows the **live engine count** ("3 of 6 engines live now"), taken from health checks, and the unfinished modules tagged **Planned**.
-- "Layer 2 is an orchestrator, not a detector. It sends a video to independent engines and shows each one's result separately. There is never one fused score and never a REAL/FAKE label."
-- Point at the **Engine status** panel (from live health checks; it refreshes every 30 s): DeepfakeBench, AASIST and Whisper are **Live** (green). Layer 1, SyncNet and C2PA are **Awaiting model/SDK** with a Planned tag. Be explicit that Layer 1 has no trained checkpoint yet.
+What the results show (verdict by engine):
+- Layer 1, Xception, EfficientNet-B4, UCF, SPSL: all NOT DETECTED. AASIST: NOT DETECTED.
+- SyncNet: **NOT DETECTED**: audio and lips agree within 0 frames, SyncNet confidence 8.19 (a speaking face, so the measurement is trusted). Say: this is the one engine that checks audio against mouth movement.
+- C2PA: INCONCLUSIVE, "no Content Credentials found": absence is not evidence of anything.
+- Container metadata: INCONCLUSIVE with anomalies (encoder tag, no camera data). Say: that is normal for a file that has
+  passed through ffmpeg; this engine does not judge, it lists.
+Headline: "No signals detected by the engines that ran (uncalibrated)".
 
-## 1:00–3:00 · Clip 1: real face, real speech (`1_real_face.mp4`)
+Say: "Note the amber marker on each NOT DETECTED row: *weak evidence, see limitations*. A clear result from an
+uncalibrated research model is not a clearance." Expand one row to show limitations and raw output.
 
-*Source: 2016-03-12 White House weekly address, Wikimedia Commons, public domain.*
+## 3. Clip 2: the known deepfake (`2_deepfake_face.webm`, RepresentUs "Putin" ad, disclosed as not real)
+This is the centrepiece. Results:
+- **DETECTED**: DeepFakeBench Xception, UCF and SPSL; AASIST (the audio is flagged as synthetic speech).
+- **NOT DETECTED**: DeepFakeBench EfficientNet-B4 and Layer 1.
+- SyncNet: **INCONCLUSIVE (marginal)**: offset -2 frames (80 ms) at confidence 6.06. That sits between the in-sync band (up to 1 frame) and the out-of-sync band (3 or more), so we do not call it. Say: the audio is not clearly out of sync, which fits a face swap onto an actor with the original recording; it is a limit of this check, not a finding either way.
+Headline: "Multiple independent signals detected", with the **engine disagreement notice** above the engines.
 
-Drag it onto the upload box, optionally with the news query `Nancy Reagan`, and click **Analyse video**. While it runs, point at the **Live pipeline**: each engine tile moves from Queued to Running to Done (or Unavailable) as the real job progresses. The page polls the job and nothing is animated on a timer. What it should show:
+### How to present it (say this)
+"Three face detectors say DETECTED and two say NOT DETECTED, on the same clip. Many tools would average that into 60%
+and hide it, or let a majority vote decide. We refuse to, for three reasons.
+1. **The disagreement is the finding.** These detectors look at different things (spatial texture, common forgery
+   features, the phase spectrum) and generalise differently to a video none of them was trained on. One of them
+   missing a deepfake tells you exactly how much to trust a NOT DETECTED from that family.
+2. **Agreement is not confirmation.** Four of the face engines are DeepFakeBench models trained on the same dataset
+   (FaceForensics++, c23). Three of them agreeing is not three independent witnesses, and the page says so.
+   (Point to the notice: *these are separate reports, not a vote*.)
+3. **The miss is documented, not hidden.** Layer 1 scored this clip at logit -2.62 against a threshold of +1.96, so it
+   was not close. Our own evaluation says why that is unsurprising: even on faces from its own training data it
+   flags only about 36% to 50% of fakes at its operating threshold, and on commercial closed-source generators it is
+   at chance (AUC 0.483). The card says all of this."
+Then: "So the right reading is not 'the platform is unsure'. It is: *several independent signals, one of them
+from a model that is known to miss this kind of clip, and here is who said what*. A human decides."
 
-- **Signal meter:** 0 flagged · 2 not flagged · 3 inconclusive/unavailable, straight from the report's counts.
-- **Sampled frames:** the face frames DeepfakeBench actually scored, each with its own per-frame score (all low, 0.005–0.15).
-- **Waveform:** extracted with FFmpeg from the upload, with Whisper's transcript segments shaded.
+Do not say: "three out of five", "majority", "consensus", "probably fake", or give any percentage.
 
-- **Summary line:** "Insufficient engine coverage to assess". Explain why: 3 of the 5 detection engines cannot run yet, and the platform says so rather than implying the video is clean.
-- **Face forensics → DeepfakeBench:** NOT_DETECTED, UNCALIBRATED. Mean fake probability ≈ 0.04, per-frame range 0.005–0.15, face found in 26 of 32 sampled frames.
-- **Audio forensics → AASIST:** NOT_DETECTED, UNCALIBRATED (bona fide scored higher).
-- **Context → Whisper:** TRANSCRIBED. "Hello everybody. This past week we lost an American icon… former first lady Nancy Reagan…". It is informational and never a detection.
-- **Layer 1 (frozen `layer1_v1`):** NOT_DETECTED, UNCALIBRATED, with its limitations on the card. Say it plainly: a Layer 1 NOT_DETECTED is weak evidence; on commercial generators it is at chance.
-- **Open-set card:** *RAW SCORE ONLY, NOT INTERPRETED*. The unseen-content score tracks dataset identity, not generator novelty, so it is shown for transparency and is not evidence of an unseen generator.
-- Point at the standing note: **NOT_DETECTED is not evidence of authenticity.**
+## 4. Clip 3: synthetic speech, no face (`3_tts_no_face.mp4`, macOS text-to-speech over a plain background)
+- AASIST: **DETECTED** (synthetic speech). Layer 1: NOT DETECTED (weak evidence marker).
+- The four face detectors and SyncNet: INCONCLUSIVE, *not applicable: no face*.
+Headline: "Signals detected in one domain; others inconclusive".
 
-## 3:00–5:00 · Clip 2: known face deepfake (`2_deepfake_face.webm`)
+Say: "There is no face, so the face engines correctly decline. Declining is not a gap: coverage is judged only on what
+is in the clip (it has audio, no face), so one real verdict from the audio engine is a covered clip. Before this fix
+the platform wrongly said 'insufficient coverage' here." Expand the coverage note in the sidebar to show it.
 
-*Source: RepresentUs "Putin" ad (2020), Wikimedia Commons, CC BY 3.0. Its makers disclose that the footage is not real.*
+## 5. Things to show in passing (30 seconds each)
+- **Run status and timing**: per-engine state and wall-clock time; engines run concurrently.
+- **Audit panel**: SHA-256 taken at ingestion, encoder build, model versions. Mention the Layer 1 encoder-build guard.
+- **Frames and waveform** (collapsed by default): per-frame scores are raw and uncalibrated.
+- **News context** (GDELT): says plainly that absence of coverage is weak evidence, GDELT has gaps for non-English and
+  local news, and context is never a detection.
+- **Downloads**: PDF and JSON carry the same itemised findings and limitations.
+- **Keyboard**: Tab reaches every row; Enter opens it.
 
-What it should show:
+## 6. Questions you will be asked, with honest answers
 
-- **Signal meter:** 2 flagged · 0 not flagged · 3 inconclusive/unavailable.
-- **Sampled frames:** 24 face frames, most with red per-frame scores above 0.5. This is the strongest visual of the demo.
-- **DeepfakeBench:** DETECTED, UNCALIBRATED. Mean fake probability ≈ 0.72, per-frame range 0.29–0.96, 22 of 24 face frames above 0.5.
-- **AASIST:** DETECTED (raw score ≈ 1.0). Say plainly that the source does not tell us whether the voice is synthetic, so this result cannot be checked.
-- **Summary line:** still "Insufficient engine coverage to assess", and the coverage note says "2 engine(s) nevertheless reported DETECTED (Face, Audio)". The signal is visible, but coverage is still too low to assess the video.
-- Point at the **UNCALIBRATED** badges and cautions, and the validation note "Trained on FaceForensics++; real-world video is outside the validated range."
-- Honest caveat: in testing, the same detector **missed** a second RepresentUs deepfake ("Kim Jong-Un"; mean 0.20, NOT_DETECTED). FF++-trained detectors generalise poorly, which is why NOT_DETECTED never means authentic.
+**Why is there no single score?** Because any single number would be a fusion of engines with different training data,
+different failure modes and no calibration. A number invents certainty we do not have. Not one engine is calibrated
+yet (`CALIBRATION_REGISTRY` is empty), so every score on screen is labelled raw. The summary line uses a fixed
+qualitative vocabulary and no percentages.
 
-## 5:00–6:30 · Clip 3: synthetic speech, no face (`3_tts_no_face.mp4`)
+**Why did Layer 1 miss clip 2?** It is a research model trained on benchmark data (GenVidBench, CoCoVideo and
+FF++/DF40 faces). At its operating threshold it detects 36% of fakes on its own face test set and 50% on a held-out
+face-swap method; this clip is out of its benchmark domain, and the manipulation method of the ad is not recorded, so we
+cannot say whether it is a type Layer 1 saw. One clip supports no rate. See `docs/layer1-clip2-miss.md`.
 
-*Source: generated locally with macOS text-to-speech over a plain background.*
+**What happens on commercial closed-source generators (Veo, Kling, Grok Imagine, Wan)?** Layer 1 is at chance on
+them (pooled AUC 0.483; it flags about 12% of Wan 2.6 fakes and under 1% of the others at its threshold), so its
+NOT DETECTED must never be read as reassurance. Those clips need other signals: provenance (C2PA) when it exists,
+and human review. We state that on the card rather than tune thresholds to look better.
 
-- **Pipeline / frames:** DeepfakeBench runs but finds no face, so the frame strip shows evenly spaced frames labelled "not scored".
+**What is the container-metadata engine for?** Our own research found metadata separates real from fake at AUC
+0.99-1.00 on benchmarks, and that this is dataset leakage, not a real-world signal. So the engine does the opposite
+of classifying: it lists anomalies (encoder strings, missing camera data, exact-integer durations, re-encoding) and may
+only answer NOT DETECTED or INCONCLUSIVE, never DETECTED. It exists so an investigator sees how the file was handled,
+and it is kept out of the headline.
 
-What it should show:
+**Why can C2PA never fire with no trust anchors configured?** C2PA reports DETECTED only when a valid manifest from a
+*trusted* signer declares the content AI-generated. Without a trust list, every signer is untrusted, and an untrusted
+"AI-generated" manifest cannot be told apart from one attached to authentic footage to discredit it, so it is shown
+as INCONCLUSIVE with the declaration quoted. Which issuers to trust is the operator's decision; none is bundled
+(`C2PA_TRUST_ANCHORS`). So on this laptop C2PA is a provenance reader, not a detector.
 
-- **AASIST:** DETECTED, raw score 1.0, UNCALIBRATED, with "Validated only on ASVspoof2019 LA; real-world audio is outside the validated range."
-- **DeepfakeBench:** INCONCLUSIVE / OUT_OF_VALIDATED_RANGE: "a face was found in only 0 of 32 sampled frames". The engine refuses to guess.
-- **Whisper:** the full transcript with timestamps.
-- Honest caveat: AASIST also scored a real 1961 JFK recording as spoof-leaning (0.57, reported INCONCLUSIVE as a low-confidence read). Out-of-domain audio produces false positives.
+**Why is SyncNet included when it can be defeated by design?** Wav2Lip and similar lip-sync generators are trained
+against a SyncNet expert discriminator, so SyncNet is weakest exactly against forgeries built to beat it, and its NOT
+DETECTED is not reassurance; the card says so. We include it because it measures something nothing else does (whether
+audio and lips agree), it catches crude dubbing and mismatched tracks, and an honest platform reports what each
+instrument can and cannot see. Dubbing and translation also cause benign desync, so DETECTED means *offset*, not *fake*.
+Its weights are research-use only, shown on the card. In our tests a speaker with unrelated speech lands at low
+confidence and reads INCONCLUSIVE, not DETECTED.
 
-## 6:30–7:30 · The report
+**Is this validated?** No. It is a research prototype. Layer 1 is a preliminary single-seed model, the DeepFakeBench
+engines are trained on one older benchmark, thresholds were chosen on controlled variants, and nothing is calibrated.
+The disclaimer on screen says it is not legal or scientific proof.
 
-- Download the **PDF** and the **JSON** for clip 2. Show that findings are itemized by domain → technique → engine, with engine version, outcome, raw score and calibration on every line. The audit section (SHA-256 computed at ingestion, metadata) is marked "not a forensic signal".
-- If engines disagree within a domain, a note appears: "Engines disagree in this domain: see both results".
-
-## 7:30–8:00 · Limitations and next steps
-
-- No Layer 1 checkpoint, no calibration mappings, SyncNet/C2PA not integrated, claim adjudication is a placeholder (always UNVERIFIABLE), no auth and single user.
-- Next: freeze Layer 1, then calibrate each engine on held-out data. Only after that may the summary say "No signals detected within validated ranges".
-
----
-
-### If something goes wrong live
-
-- **Engine shows *Adapter ready, service offline*.** The analysis still completes and that engine is INCONCLUSIVE with the reason. Say so; that behaviour is the point of the design.
-- **News search shows RATE_LIMITED.** That is GDELT throttling. The UI says so, and nothing is invented.
-- **Restart everything:** Ctrl+C the demo terminal, `npm run demo`, `npm run preflight`.
+## 7. If something goes wrong
+- An engine shows INCONCLUSIVE with "timed out": say so. That is the design working; do not rerun silently.
+  SyncNet does face detection on CPU and is the most likely to time out when many engines run at once.
+- News panel says rate-limited: expected from GDELT; point to the cached queries and move on.
+- Page will not load: `npm run preflight`, then restart `npm run demo`.
+- Last resort: **Recorded sample**.

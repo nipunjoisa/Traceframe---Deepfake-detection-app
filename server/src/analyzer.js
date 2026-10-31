@@ -10,6 +10,7 @@ import { searchGdelt } from './gdelt.js';
 import { ENGINE_REGISTRY } from './registry.js';
 import { analyseMetadata } from './metadata-forensics.js';
 import { C2paUnavailable, verifyC2pa } from './c2pa.js';
+import { runContextTier } from './context-tier.js';
 import { analyseLayer1, layer1Configured } from './layer1.js';
 const exec = promisify(execFile);
 
@@ -271,6 +272,9 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
   } finally {
     if (audioFile !== file) await fs.rm(audioFile, { force: true });
   }
+  // Optional context tier (default off): context only, never an engine finding.
+  const whisper = engines.find((e) => e.engine_id === 'whisper');
+  const context_tier = await runContextTier({ transcript: whisper?.response?.text ?? null });
   return {
     schema_version: '2.0',
     analyzed_at: new Date().toISOString(),
@@ -280,6 +284,7 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
     metadata,
     engines,
     context,
+    ...(context_tier ? { context_tier } : {}),
   };
 }
 

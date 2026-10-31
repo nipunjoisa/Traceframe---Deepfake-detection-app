@@ -1,9 +1,9 @@
 {
  "sample": {
   "label": "Recorded sample",
-  "analysis_id": "6ae4cc4f9b3b6235d3000244",
+  "analysis_id": "6ae61a2c379a77bf282bd85b",
   "clip": "2_deepfake_face.webm (RepresentUs \"Putin\" ad, disclosed as not real)",
-  "recorded_at": "2026-10-30T16:57:04.713Z",
+  "recorded_at": "2026-10-31T16:42:19.304Z",
   "note": "Saved output of a real engine run, replayed without contacting the engines."
  },
  "progress": [
@@ -64,7 +64,7 @@
    "key": "syncnet",
    "label": "SyncNet audio-visual synchrony",
    "engine_id": "av.temporal.syncnet",
-   "state": "unavailable"
+   "state": "done"
   },
   {
    "key": "c2pa",
@@ -80,8 +80,8 @@
  ],
  "report": {
   "schema_version": "3.0",
-  "analysis_id": "6ae4cc4f9b3b6235d3000244",
-  "analyzed_at": "2026-10-30T16:57:04.713Z",
+  "analysis_id": "6ae61a2c379a77bf282bd85b",
+  "analyzed_at": "2026-10-31T16:42:19.304Z",
   "summary": {
    "line": "Multiple independent signals detected",
    "coverage_note": "1 of 7 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 6 of 6 reported outcome(s) come from uncalibrated engines.",
@@ -172,9 +172,10 @@
     "placeholder": false,
     "limitations": [
      "Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.",
-     "DETECTED here means a valid, signature-verified manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.",
+     "DETECTED here requires BOTH a verified signature AND a trusted signer, and means the manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.",
+     "A valid signature from an untrusted or unknown signer that declares AI generation is INCONCLUSIVE, with the declaration quoted: without a trust chain, such a manifest cannot be distinguished from one attached to authentic footage to discredit it.",
      "NOT_DETECTED means a manifest is present and verifies. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful. Manifests that only record \"edited with AI tools\" are reported verbatim and stay NOT_DETECTED.",
-     "No trust list is configured, so a signer is reported as \"valid but not on a trust list\" unless c2patool reports it as trusted. An untrusted signer proves integrity since signing, not the signer's identity.",
+     "Signers count as trusted only if their certificate chains to an anchor in the trust list configured by C2PA_TRUST_ANCHORS (passed to c2patool). With no trust list configured, no signer is trusted and DETECTED cannot occur. An untrusted signer proves integrity since signing, not the signer's identity.",
      "A manifest that fails verification, or a format c2patool cannot read (for example WebM), is reported as unverifiable, not as a forgery."
     ],
     "warnings": [],
@@ -259,7 +260,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 1766
+     "duration_ms": 1605
     },
     "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
     "runtime": {
@@ -275,7 +276,7 @@
      "encoder_matches_reference": true,
      "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
      "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-     "inference_seconds": 1.7498
+     "inference_seconds": 1.5908
     }
    },
    {
@@ -446,7 +447,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 16016
+     "duration_ms": 3051
     },
     "raw_score_label": null,
     "runtime": null
@@ -619,7 +620,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 17154
+     "duration_ms": 31498
     },
     "raw_score_label": null,
     "runtime": null
@@ -792,7 +793,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 16643
+     "duration_ms": 4777
     },
     "raw_score_label": null,
     "runtime": null
@@ -965,7 +966,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 16038
+     "duration_ms": 1496
     },
     "raw_score_label": null,
     "runtime": null
@@ -1056,7 +1057,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 72
+     "duration_ms": 66
     },
     "raw_score_label": null,
     "runtime": null
@@ -1146,7 +1147,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 2228
+     "duration_ms": 2655
     },
     "raw_score_label": null,
     "runtime": null
@@ -1217,7 +1218,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 2530
+     "duration_ms": 2975
     },
     "raw_score_label": null,
     "runtime": null
@@ -1231,9 +1232,9 @@
     "confidence": null,
     "raw_score": null,
     "calibration": "UNCALIBRATED",
-    "caution": null,
+    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
     "informational": false,
-    "inconclusive_reason": "unavailable",
+    "inconclusive_reason": "marginal",
     "requires": [
      "face",
      "audio"
@@ -1244,24 +1245,66 @@
     "analysis_window": null,
     "applicability": "APPLICABLE",
     "evidence": {
-     "items": []
+     "items": [
+      {
+       "metric": "observed AV offset (frames at 25 fps)",
+       "value": -2
+      },
+      {
+       "metric": "observed AV offset (ms)",
+       "value": -80
+      },
+      {
+       "metric": "observed SyncNet confidence",
+       "value": 6.064
+      },
+      {
+       "metric": "observed face tracks analysed",
+       "value": 1
+      },
+      {
+       "metric": "observed seconds analysed",
+       "value": 10.04
+      },
+      {
+       "metric": "observed confidence floor",
+       "value": 3
+      },
+      {
+       "metric": "observed out-of-sync from (frames)",
+       "value": 3
+      },
+      {
+       "metric": "observed track 0 (offset frames, confidence)",
+       "value": "-2, 6.064"
+      }
+     ]
     },
     "attribution": null,
     "ood_score": null,
     "provenance": {
-     "engine_version": "not run",
+     "engine_version": "SyncNet syncnet_v2 (joonson/syncnet_python, Oxford VGG weights; research use only)",
      "model_hash": null,
      "source": "external adapter",
-     "validated_on": [],
+     "validated_on": [
+      "Talking faces in broadcast television (Chung and Zisserman, 2016)"
+     ],
      "wrapper_version": "3.0.0"
     },
-    "notes": "Not configured: set SYNCNET_API_URL to a trusted adapter endpoint. The engine did not run.",
+    "notes": "The measured offset (-2 frames) lies between the in-sync band (up to 1) and the out-of-sync band (from 3). Measures audio-lip offset only. Research-use-only weights.",
     "placeholder": false,
-    "limitations": [],
+    "limitations": [
+     "Wav2Lip and related lip-sync generators are trained against a SyncNet expert discriminator, so SyncNet is weakest against precisely the forgeries optimised to defeat it. A NOT_DETECTED is not reassurance.",
+     "It says nothing about fully generated scenes whose audio was synthesised in sync (the case Layer 1 targets), nor about face swaps whose audio is the original recording.",
+     "Dubbing, translation, re-encoding, editing and broadcast delay all cause benign desync, so DETECTED means the audio and lips are offset, not that the clip is fake.",
+     "A face that is not speaking, or audio that is not speech, gives low confidence; that is reported as not applicable, never as desynchronisation. Container start-time offsets are normalised away, so only offsets in the content are measured.",
+     "Licence: the SyncNet weights (Oxford VGG) are research-use only; the S3FD face detector has no separate terms stated. This engine is for research and evaluation, not for production or commercial use.",
+     "Uncalibrated: thresholds (in sync up to 1 frame, out of sync from 3 frames, confidence floor 3.0) were chosen on controlled variants of one clip, not on a validation set."
+    ],
     "warnings": [],
     "execution": {
-     "status": "UNAVAILABLE",
-     "duration_ms": 3
+     "status": "COMPLETED",
+     "duration_ms": 63064
     },
     "raw_score_label": null,
     "runtime": null
@@ -1364,7 +1407,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 1766
+         "duration_ms": 1605
         },
         "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
         "runtime": {
@@ -1380,7 +1423,7 @@
          "encoder_matches_reference": true,
          "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
          "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-         "inference_seconds": 1.7498
+         "inference_seconds": 1.5908
         }
        },
        {
@@ -1551,7 +1594,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 16016
+         "duration_ms": 3051
         },
         "raw_score_label": null,
         "runtime": null
@@ -1724,7 +1767,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 17154
+         "duration_ms": 31498
         },
         "raw_score_label": null,
         "runtime": null
@@ -1897,7 +1940,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 16643
+         "duration_ms": 4777
         },
         "raw_score_label": null,
         "runtime": null
@@ -2075,7 +2118,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 16038
+         "duration_ms": 1496
         },
         "raw_score_label": null,
         "runtime": null
@@ -2177,7 +2220,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 2228
+         "duration_ms": 2655
         },
         "raw_score_label": null,
         "runtime": null
@@ -2203,9 +2246,9 @@
         "confidence": null,
         "raw_score": null,
         "calibration": "UNCALIBRATED",
-        "caution": null,
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
         "informational": false,
-        "inconclusive_reason": "unavailable",
+        "inconclusive_reason": "marginal",
         "requires": [
          "face",
          "audio"
@@ -2216,24 +2259,66 @@
         "analysis_window": null,
         "applicability": "APPLICABLE",
         "evidence": {
-         "items": []
+         "items": [
+          {
+           "metric": "observed AV offset (frames at 25 fps)",
+           "value": -2
+          },
+          {
+           "metric": "observed AV offset (ms)",
+           "value": -80
+          },
+          {
+           "metric": "observed SyncNet confidence",
+           "value": 6.064
+          },
+          {
+           "metric": "observed face tracks analysed",
+           "value": 1
+          },
+          {
+           "metric": "observed seconds analysed",
+           "value": 10.04
+          },
+          {
+           "metric": "observed confidence floor",
+           "value": 3
+          },
+          {
+           "metric": "observed out-of-sync from (frames)",
+           "value": 3
+          },
+          {
+           "metric": "observed track 0 (offset frames, confidence)",
+           "value": "-2, 6.064"
+          }
+         ]
         },
         "attribution": null,
         "ood_score": null,
         "provenance": {
-         "engine_version": "not run",
+         "engine_version": "SyncNet syncnet_v2 (joonson/syncnet_python, Oxford VGG weights; research use only)",
          "model_hash": null,
          "source": "external adapter",
-         "validated_on": [],
+         "validated_on": [
+          "Talking faces in broadcast television (Chung and Zisserman, 2016)"
+         ],
          "wrapper_version": "3.0.0"
         },
-        "notes": "Not configured: set SYNCNET_API_URL to a trusted adapter endpoint. The engine did not run.",
+        "notes": "The measured offset (-2 frames) lies between the in-sync band (up to 1) and the out-of-sync band (from 3). Measures audio-lip offset only. Research-use-only weights.",
         "placeholder": false,
-        "limitations": [],
+        "limitations": [
+         "Wav2Lip and related lip-sync generators are trained against a SyncNet expert discriminator, so SyncNet is weakest against precisely the forgeries optimised to defeat it. A NOT_DETECTED is not reassurance.",
+         "It says nothing about fully generated scenes whose audio was synthesised in sync (the case Layer 1 targets), nor about face swaps whose audio is the original recording.",
+         "Dubbing, translation, re-encoding, editing and broadcast delay all cause benign desync, so DETECTED means the audio and lips are offset, not that the clip is fake.",
+         "A face that is not speaking, or audio that is not speech, gives low confidence; that is reported as not applicable, never as desynchronisation. Container start-time offsets are normalised away, so only offsets in the content are measured.",
+         "Licence: the SyncNet weights (Oxford VGG) are research-use only; the S3FD face detector has no separate terms stated. This engine is for research and evaluation, not for production or commercial use.",
+         "Uncalibrated: thresholds (in sync up to 1 frame, out of sync from 3 frames, confidence floor 3.0) were chosen on controlled variants of one clip, not on a validation set."
+        ],
         "warnings": [],
         "execution": {
-         "status": "UNAVAILABLE",
-         "duration_ms": 3
+         "status": "COMPLETED",
+         "duration_ms": 63064
         },
         "raw_score_label": null,
         "runtime": null
@@ -2289,9 +2374,10 @@
         "placeholder": false,
         "limitations": [
          "Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.",
-         "DETECTED here means a valid, signature-verified manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.",
+         "DETECTED here requires BOTH a verified signature AND a trusted signer, and means the manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.",
+         "A valid signature from an untrusted or unknown signer that declares AI generation is INCONCLUSIVE, with the declaration quoted: without a trust chain, such a manifest cannot be distinguished from one attached to authentic footage to discredit it.",
          "NOT_DETECTED means a manifest is present and verifies. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful. Manifests that only record \"edited with AI tools\" are reported verbatim and stay NOT_DETECTED.",
-         "No trust list is configured, so a signer is reported as \"valid but not on a trust list\" unless c2patool reports it as trusted. An untrusted signer proves integrity since signing, not the signer's identity.",
+         "Signers count as trusted only if their certificate chains to an anchor in the trust list configured by C2PA_TRUST_ANCHORS (passed to c2patool). With no trust list configured, no signer is trusted and DETECTED cannot occur. An untrusted signer proves integrity since signing, not the signer's identity.",
          "A manifest that fails verification, or a format c2patool cannot read (for example WebM), is reported as unverifiable, not as a forgery."
         ],
         "warnings": [],
@@ -2400,7 +2486,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 72
+         "duration_ms": 66
         },
         "raw_score_label": null,
         "runtime": null
@@ -2483,7 +2569,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 2530
+         "duration_ms": 2975
         },
         "raw_score_label": null,
         "runtime": null
@@ -2556,7 +2642,7 @@
   "audit": {
    "file_sha256": "1fe9e6034c4734f6fc18742fdcbcc0ccba5f3e0c384aa6e4027db7c2fb2d27b8",
    "hash_stage": "INGESTION",
-   "hashed_at": "2026-10-30T16:56:47.517Z",
+   "hashed_at": "2026-10-31T16:41:16.219Z",
    "metadata": {
     "duration_seconds": 33.4,
     "width": 1920,

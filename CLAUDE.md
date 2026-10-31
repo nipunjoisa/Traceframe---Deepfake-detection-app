@@ -23,6 +23,8 @@ Authoritative design: `docs/LAYER2_Platform_Design_Document_FINAL.docx` (v2.0). 
 - `deepfakebench-service/` — Python FastAPI wrapper of official SCLBD/DeepfakeBench detectors + FF++ c23 weights + dlib alignment (`deepfakebench-service/setup.sh`, then `npm run deepfakebench`). One process serves four detectors (Xception, EfficientNet-B4, UCF, SPSL; `/score/<name>`), registered as four SEPARATE engines. Never average, vote or fuse them; they share one training set, so agreement is not independent corroboration. Always UNCALIBRATED; trained on FaceForensics++ only; Xception missed one of two known deepfakes in testing.
 - `scripts/` — `npm run demo` (start everything), `npm run preflight` (READY / NOT READY), `npm run demo:clips` (demo clips into gitignored `demo-clips/`). Engine status comes from real health checks (`server/src/health.js`).
 - `aasist-service/` — Python FastAPI wrapper of the official clovaai/aasist model + ASVspoof2019 LA weights (`aasist-service/setup.sh`, then `npm run aasist`). Always UNCALIBRATED; validated only on ASVspoof2019 LA; known false positives on real-world speech. Do not tune thresholds to make results look better.
+- `syncnet-service/` — SyncNet audio-visual synchrony (`syncnet-service/setup.sh`, then `npm run syncnet`, port 9400, own venv). Wraps joonson/syncnet_python; all torch work runs in a killable worker process because single CPU forward passes were seen to stall for minutes (see its README). Offset in frames at 25 fps + SyncNet confidence; DETECTED needs |offset| >= 3 with confidence >= 3.0, NOT_DETECTED |offset| <= 1, no face/audio/speech/too short or low confidence is INCONCLUSIVE `not_applicable`. UNCALIBRATED; weights are RESEARCH-USE ONLY (Oxford VGG), stated on its card. Weakest against lip-sync generators trained against it (Wav2Lip), so its NOT_DETECTED is not reassurance.
+- `server/src/context-tier.js` — optional AI context tier, SCAFFOLDING: stub provider only, no network, `CONTEXT_TIER_ENABLED` default OFF (invisible when off). Output has no outcome, is never a finding, is excluded from coverage, and is shown in the audit panel marked NOT part of the reproducible forensic record.
 - `whisper-service/` — Python FastAPI + faster-whisper transcription service (`npm run whisper`). Whisper is context understanding (`context.semantic.whisper`, informational, status TRANSCRIBED), never a detection outcome, and is excluded from the summary counts.
 
 ## Layer 1 (frozen `layer1_v1`)
@@ -47,6 +49,7 @@ Layer 1 is the CLIP ViT-B/16 research model from the separate dfd-v2 project. It
 Engine finding shape: design doc §7.
 
 ## How
+- Tests: `npm test` runs server test files serially (some share the uploads folder). Live tests skip when the API is down.
 - Run: `docker compose up` (API + MongoDB); client via its own `package.json` dev script. Check `package.json` scripts and `.env.example` for current commands and variables rather than assuming.
 - Requires FFmpeg/FFprobe available to the server.
 - Verify changes by running a real upload end to end and checking the resulting job status and report. Run `npm test` (node:test, in `server/test/`; the recovery test uses a throwaway `traceframe_test` DB on local MongoDB). Add tests alongside any non-trivial change.

@@ -2,6 +2,7 @@
 // doc's section 7 EngineFinding shape. The API, PDF/JSON reports and UI only
 // consume what this module returns; adapters' raw output never passes through.
 import { ENGINE_REGISTRY, DIAGNOSTICS, CALIBRATION_REGISTRY } from './registry.js';
+import { normalizeContextTier } from './context-tier.js';
 
 export const WRAPPER_VERSION = '3.0.0';
 export const OUTCOMES = ['DETECTED', 'NOT_DETECTED', 'INCONCLUSIVE'];
@@ -626,6 +627,8 @@ export function buildReport(stored, { analysisId = null } = {}) {
     skipped,
     diagnostics,
     context: normalizeContext(stored.context),
+    // Present only when the optional context tier was on for this analysis. Never a finding, never counted.
+    ...(stored.context_tier ? { context_tier: normalizeContextTier(stored.context_tier) } : {}),
     audit: {
       file_sha256: stored.file_sha256,
       hash_stage: stored.hash_stage ?? 'LEGACY_AFTER_PROBE',

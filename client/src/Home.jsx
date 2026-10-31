@@ -47,6 +47,11 @@ function UploadForm({ limits, error, onAnalyze, onSample }) {
           )}
           {previewUrl && <button type="button" className="drop-change" onClick={() => { if (input.current) { input.current.value = ''; input.current.click(); } }}>Change clip</button>}
         </div>
+        {limits?.context_tier?.enabled && (
+          <p className="t-caption c-amber" role="note" aria-label="Privacy disclosure" style={{ margin: 0, maxWidth: 'none' }}>
+            <b>Privacy:</b> {limits.context_tier.disclosure}
+          </p>
+        )}
         <label className="t-caption c-ash" style={{ display: 'grid', gap: 'var(--spacing-6)' }}>
           Optional: search news for a claim about this clip (GDELT)
           <input className="t-body" value={query} maxLength={250} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. Nancy Reagan"
