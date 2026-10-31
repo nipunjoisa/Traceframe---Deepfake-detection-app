@@ -28,7 +28,7 @@ test('engine statuses come from real health checks', async () => {
     // Built-in engines are Live when their tools are on PATH, Offline (with the missing tool named) otherwise.
     assert.ok([ENGINE_STATUS.LIVE, ENGINE_STATUS.OFFLINE].includes(byId['provenance.semantic.c2pa'].status));
     assert.match(byId['provenance.semantic.c2pa'].detail, /c2patool/);
-    assert.equal(byId['av.temporal.syncnet'].status, ENGINE_STATUS.AWAITING);
+    assert.equal(byId['av.temporal.syncnet'].status, ENGINE_STATUS.OFFLINE); // now a real engine; URL not set in this test
   } finally {
     server.close();
   }

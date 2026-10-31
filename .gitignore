@@ -13,3 +13,5 @@ deepfakebench-service/weights/
 demo-clips/
 client/test-results/
 client/playwright-report/
+syncnet-service/third_party/
+syncnet-service/weights/

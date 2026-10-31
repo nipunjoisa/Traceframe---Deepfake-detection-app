@@ -165,6 +165,10 @@ def to_tensor(face_bgr: np.ndarray) -> torch.Tensor:
     return (tensor - 0.5) / 0.5
 
 
+# dlib, OpenCV and torch are not safe to drive from several threads at once (a native heap-corruption crash inside
+# dlib was seen with four detector requests in flight). All analysis runs one request at a time; TraceFrame's
+# four detector engines therefore queue here, and the face cache makes the 2nd to 4th cheap.
+_infer_lock = threading.Lock()
 _face_cache = OrderedDict()  # sha256 -> (frames, faces, scored, fps); faces are shared by all detectors
 _face_cache_lock = threading.Lock()
 _key_locks = {}
@@ -198,6 +202,11 @@ def extract_faces(path: str, key: str):
 
 
 def analyze(path: str, key: str, detector: Detector) -> dict:
+    with _infer_lock:
+        return _analyze_locked(path, key, detector)
+
+
+def _analyze_locked(path: str, key: str, detector: Detector) -> dict:
     n_frames, faces, scored, fps = extract_faces(path, key)
 
     result = {

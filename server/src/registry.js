@@ -29,6 +29,16 @@ const deepfakebenchEngine = (suffix, label, technique, env, extra) => ({
 import { METADATA_FORENSICS_LIMITATIONS } from './metadata-forensics.js';
 import { C2PA_LIMITATIONS } from './c2pa.js';
 
+// Shown on the SyncNet card and in the PDF/JSON. Order matters: the first two are the ones a reader must not miss.
+export const SYNCNET_LIMITATIONS = [
+  'Wav2Lip and related lip-sync generators are trained against a SyncNet expert discriminator, so SyncNet is weakest against precisely the forgeries optimised to defeat it. A NOT_DETECTED is not reassurance.',
+  'It says nothing about fully generated scenes whose audio was synthesised in sync (the case Layer 1 targets), nor about face swaps whose audio is the original recording.',
+  'Dubbing, translation, re-encoding, editing and broadcast delay all cause benign desync, so DETECTED means the audio and lips are offset, not that the clip is fake.',
+  'A face that is not speaking, or audio that is not speech, gives low confidence; that is reported as not applicable, never as desynchronisation. Container start-time offsets are normalised away, so only offsets in the content are measured.',
+  'Licence: the SyncNet weights (Oxford VGG) are research-use only; the S3FD face detector has no separate terms stated. This engine is for research and evaluation, not for production or commercial use.',
+  'Uncalibrated: thresholds (in sync up to 1 frame, out of sync from 3 frames, confidence floor 3.0) were chosen on controlled variants of one clip, not on a validation set.',
+];
+
 export const ENGINE_REGISTRY = {
   layer1_clip: {
     engine_id: 'face.spatial.layer1',
@@ -106,10 +116,14 @@ export const ENGINE_REGISTRY = {
     technique: 'Temporal',
     label: 'SyncNet audio-visual synchrony',
     env: 'SYNCNET_API_URL',
-    timeout_ms: 120000,
-    awaiting: 'No SyncNet service integrated yet',
+    // Face detection on CPU plus SyncNet scoring: the service's own time budget is 100 s.
+    timeout_ms: 150000,
     requires: ['face', 'audio'],
+    validated_on: ['Talking faces in broadcast television (Chung and Zisserman, 2016)'],
+    validation_note: 'Measures audio-lip offset only. Research-use-only weights.',
+    limitations: SYNCNET_LIMITATIONS,
   },
+
   // Reads signed Content Credentials with the official c2patool (server/src/c2pa.js). Never DETECTED.
   c2pa: {
     engine_id: 'provenance.semantic.c2pa',
