@@ -195,7 +195,7 @@ test('a corrupt upload ends back on the upload slide with the reason visible', a
   await expect(message).not.toBeEmpty({ timeout: 90000 });
   await expect(page.getByRole('heading', { name: 'Check a clip.' })).toBeInViewport();
   await expect(message).toBeInViewport();
-  await expect(message).toContainText('could not be read as a video');
+  await expect(message).toContainText('does not look like a video');
   await expect(message).not.toContainText('/Users/');
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(shots, '07-corrupt-upload-error.png') });

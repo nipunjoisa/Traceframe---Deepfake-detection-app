@@ -77,7 +77,7 @@ test('a corrupt video becomes a FAILED job with a reason; no result, no engine v
   }
   assert.equal(status.status, 'FAILED');
   assert.ok(status.error && status.error.length > 0, 'a reason is recorded');
-  assert.match(status.error, /could not be read as a video/);
+  assert.match(status.error, /does not look like a video/);
   assert.doesNotMatch(status.error, /\/Users\/|\/uploads\/|Command failed|ffprobe -v/, 'no server paths or command lines in a user-facing error');
   const results = await fetch(`${api}/api/v1/analyses/${id}/results`);
   assert.equal(results.status, 409);

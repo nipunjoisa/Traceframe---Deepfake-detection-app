@@ -74,6 +74,10 @@ async function getCompletedReport(req, res) {
 
 app.post('/api/v1/analyses', upload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ detail: 'Unsupported or missing video extension' });
+  if (req.file.size === 0) {
+    await fs.rm(req.file.path, { force: true });
+    return res.status(400).json({ detail: 'The file is empty (0 bytes), so there is nothing to analyse.' });
+  }
   if ((req.body.query || '').length > 250) {
     await fs.rm(req.file.path, { force: true });
     return res.status(400).json({ detail: 'Search query too long' });

@@ -17,17 +17,29 @@ const env = process.env;
 const allowed = new Set(['.mp4', '.mov', '.mkv', '.webm', '.avi']);
 const result = (engine_id, domain, technique, extras = {}) => ({ engine_id, engine_version: '2.0.0', domain, technique, execution_status: 'COMPLETED', outcome: 'INCONCLUSIVE', finding: '', raw_score: null, calibrated_confidence: null, calibration_status: 'NOT_CALIBRATED', evidence: [], limitations: [], ...extras });
 
+// Plain-language reason a file could not be analysed. Never includes a path, a command line or raw tool output.
+// `head` is the first bytes of the file: random data and a cut-short MP4 give the same tool message, but only the
+// latter starts with a real container signature.
+export function describeUnreadable({ size = null, stderr = '', head = null } = {}) {
+  const text = String(stderr);
+  if (size === 0) return 'This file is empty (0 bytes), so there is nothing to analyse.';
+  const looksLikeContainer = head ? /ftyp|RIFF|\x1a\x45\xdf\xa3/.test(Buffer.from(head).toString('latin1')) : true;
+  if (/moov atom not found/i.test(text) && looksLikeContainer) return 'This video looks cut short (its index is missing), for example from an interrupted upload or download. Try the original file.';
+  if (/invalid data found|moov atom not found/i.test(text)) return 'This file does not look like a video. It may be corrupt, cut short, or another kind of file renamed to a video extension.';
+  return 'This file could not be read as a video. It may be corrupt or in an unsupported format.';
+}
+
 export async function probe(file) {
   let stdout;
+  const size = (await fs.stat(file).catch(() => null))?.size ?? null;
+  const head = await fs.open(file, 'r').then(async (h) => { const b = Buffer.alloc(16); await h.read(b, 0, 16, 0); await h.close(); return b; }).catch(() => null);
   try {
     ({ stdout } = await exec('ffprobe', ['-v', 'error', '-show_format', '-show_streams', '-of', 'json', file]));
   } catch (error) {
-    // FFprobe's own message names the stored file and the command line; neither belongs in a user-facing error.
-    const detail = String(error.stderr || '').split(file).join('the file').split('\n').map((line) => line.trim()).filter(Boolean).pop();
-    throw new Error(`This file could not be read as a video${detail ? ` (FFprobe: ${detail.slice(0, 160)})` : ''}.`);
+    throw new Error(describeUnreadable({ size, stderr: error.stderr, head }));
   }
   const data = JSON.parse(stdout), streams = data.streams || [], video = streams.find(s => s.codec_type === 'video'), audio = streams.find(s => s.codec_type === 'audio');
-  if (!video) throw new Error('No video stream detected');
+  if (!video) throw new Error(audio ? 'This file has no video track (audio only). TraceFrame analyses video clips; upload a video.' : 'No video stream was found in this file. TraceFrame analyses video clips.');
   const [n, d] = String(video.avg_frame_rate || '0/0').split('/').map(Number);
   const stat = await fs.stat(file);
   return { duration_seconds: Number(Number(data.format?.duration || video.duration || 0).toFixed(2)), width: video.width, height: video.height, fps: d ? Number((n / d).toFixed(3)) : 0, video_codec: video.codec_name, audio_codec: audio?.codec_name || null, has_audio: Boolean(audio), container: data.format?.format_name, size_bytes: stat.size, metadata_tags: data.format?.tags || {}, frame_count: Number(video.nb_frames || 0) };
