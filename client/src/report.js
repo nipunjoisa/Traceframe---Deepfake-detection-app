@@ -12,6 +12,9 @@ export function engineRows(report) {
     confidence: typeof f.confidence === 'number' ? f.confidence : null,
     raw: !f.informational && typeof f.raw_score === 'number' ? f.raw_score : null,
     uncalibrated: f.calibration !== 'CALIBRATED' && !f.informational && f.caution !== null,
+    // Not CALIBRATED and not context: its NOT_DETECTED always carries an inline caveat on the collapsed row.
+    weakWhenClear: f.calibration !== 'CALIBRATED' && !f.informational,
+    model: f.caution !== null,
     caution: f.caution || null,
     note: f.notes,
     transcript: f.evidence?.transcript || null,

@@ -270,6 +270,13 @@ test('1080p: the summary line and every engine verdict are above the fold, with 
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   console.log('PAGE_HEIGHT_1080P', height);
   expect(height).toBeLessThan(5000);
+  // every NOT DETECTED from a non-calibrated engine carries an inline caveat on its COLLAPSED row
+  for (let i = 0; i < n; i++) {
+    const row = rows.nth(i);
+    if ((await row.locator('.verdict').innerText()).trim() === 'NOT DETECTED') {
+      await expect(row.locator(':scope > details > summary'), `row ${i}`).toContainText(/(weak evidence|not a clearance), see limitations/);
+    }
+  }
   await page.screenshot({ path: path.join(shots, 'fold-1080p.png') });
   await page.screenshot({ path: path.join(shots, 'full-page-1080p.png'), fullPage: true });
 });

@@ -128,7 +128,10 @@ function Row({ en, i, shared, showConfidence = true }) {
           <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 12px', minWidth: 0 }}>
             <span className="c-ash" aria-hidden="true" style={{ width: 14 }}>{open ? '▾' : '▸'}</span>
             <span className="t-h2xs">{en.engine || '—'}</span>
-            <span className="t-label-sm c-ash">{[en.domain, en.technique].filter(Boolean).join(' · ')}{en.uncalibrated ? ' · uncalibrated' : ''}{en.limitations.length ? ' · limitations inside' : ''}</span>
+            <span className="t-label-sm c-ash">{[en.domain, en.technique].filter(Boolean).join(' · ')}{en.uncalibrated ? ' · uncalibrated' : ''}{en.limitations.length && !(en.weakWhenClear && en.verdict === 'NOT DETECTED') ? ' · limitations inside' : ''}</span>
+            {en.weakWhenClear && en.verdict === 'NOT DETECTED' && (
+              <span className="t-label-sm c-amber">{en.model ? 'weak evidence, see limitations' : 'not a clearance, see limitations'}</span>
+            )}
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 'none' }}>
             {showConfidence && typeof en.confidence === 'number' && <span className="conf">{Math.round(en.confidence * 100)}%</span>}
