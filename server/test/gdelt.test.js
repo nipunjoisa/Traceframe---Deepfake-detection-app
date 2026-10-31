@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { fetchArticles, gdeltQuery, RATE_LIMIT_MESSAGE, searchGdelt } from '../src/gdelt.js';
+import { cacheTtlMs, fetchArticles, gdeltQuery, RATE_LIMIT_MESSAGE, searchGdelt } from '../src/gdelt.js';
 
 const ARTICLES = [{ title: 'Flood update', url: 'https://example.org/a', source: 'example.org', date: '20261023' }];
 const tooMany = () => Object.assign(new Error('Request failed with status code 429'), { response: { status: 429 } });
@@ -108,4 +108,18 @@ test('queries are sanitised for the GDELT DOC syntax and keep non-Latin scripts'
   assert.equal(gdeltQuery('"flood", Bengaluru?! (2026)'), 'flood Bengaluru 2026');
   assert.equal(gdeltQuery('曼联 足球'), '曼联 足球');
   assert.equal(gdeltQuery('Jean-Luc Mélenchon'), 'Jean-Luc Mélenchon');
+});
+
+test('cache TTL defaults to 7 days and is configurable in hours', async () => {
+  assert.equal(cacheTtlMs({}), 7 * 24 * 3600 * 1000);
+  assert.equal(cacheTtlMs({ GDELT_CACHE_TTL_HOURS: '48' }), 48 * 3600 * 1000);
+  assert.equal(cacheTtlMs({ GDELT_CACHE_TTL_HOURS: 'nonsense' }), 7 * 24 * 3600 * 1000);
+  // a 3-day-old entry is still served from cache under the default, and is stale under a 24 h TTL
+  const cacheDir = await tempDir();
+  const old = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
+  await fs.writeFile(path.join(cacheDir, `${(await import('../src/gdelt.js')).cacheKey('old query')}.json`), JSON.stringify({ query: 'old query', retrieved_at: old, articles: ARTICLES }));
+  const fresh = await searchGdelt('old query', { cacheDir, request: async () => { throw new Error('should not be called'); } });
+  assert.equal(fresh.source, 'cache');
+  const stale = await searchGdelt('old query', { cacheDir, ttlMs: 24 * 3600 * 1000, retryDelayMs: 0, request: async () => { throw Object.assign(new Error('x'), { response: { status: 500 } }); } });
+  assert.equal(stale.source, 'stale-cache');
 });

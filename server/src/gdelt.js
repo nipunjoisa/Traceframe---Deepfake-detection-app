@@ -15,6 +15,14 @@ export const RATE_LIMIT_MESSAGE =
   'GDELT is rate-limiting requests (HTTP 429). No news results could be retrieved right now; ' +
   'try again in a minute.';
 
+// Cache lifetime: GDELT_CACHE_TTL_HOURS, default 7 days. News about past events does not change, and a short
+// TTL forces a scramble to re-warm the cache on demo day.
+export const DEFAULT_CACHE_TTL_HOURS = 168;
+export function cacheTtlMs(env = process.env) {
+  const hours = Number(env.GDELT_CACHE_TTL_HOURS);
+  return (Number.isFinite(hours) && hours > 0 ? hours : DEFAULT_CACHE_TTL_HOURS) * 3600 * 1000;
+}
+
 export function cacheKey(query) {
   return crypto.createHash('sha256').update(query.trim().toLowerCase()).digest('hex');
 }
@@ -52,7 +60,7 @@ const isRetryable = (error) => error.response?.status === 429 || !error.response
 export async function searchGdelt(query, options = {}) {
   const {
     cacheDir = process.env.GDELT_CACHE_DIR || DEFAULT_CACHE_DIR,
-    ttlMs = Number(process.env.GDELT_CACHE_TTL_HOURS || 24) * 3600 * 1000,
+    ttlMs = cacheTtlMs(),
     retryDelayMs = Number(process.env.GDELT_RETRY_DELAY_MS || 5000),
     request = fetchArticles,
     now = () => Date.now(),
