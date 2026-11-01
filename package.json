@@ -15,6 +15,7 @@
     "aasist": "cd aasist-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9100",
     "demo": "node scripts/demo.mjs",
     "preflight": "node scripts/preflight.mjs",
+    "warm-news": "node scripts/warm-news.mjs",
     "syncnet": "cd syncnet-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9400",
     "deepfakebench": "cd deepfakebench-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9200",
     "layer1": "sh -c 'cd services/layer1 && exec \"${LAYER1_PYTHON:-$HOME/.venvs/dfd-v2/bin/python}\" service.py'",
