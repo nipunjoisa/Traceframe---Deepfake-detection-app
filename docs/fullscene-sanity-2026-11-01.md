@@ -76,7 +76,7 @@ Raw service decisions (before the margin gate): AIGVDet real 0/50 DETECTED, fake
 ## Reading it
 
 - **Neither engine is degenerate** (neither says almost everything DETECTED nor almost everything NOT_DETECTED), so both stay enabled by default.
-- **AIGVDet is conservative**: no real clip in the raw decisions was flagged (0/50) and 17/50 fakes raw; after the margin gate only 7 fakes stay DETECTED and 21 become INCONCLUSIVE (marginal). It says NOT_DETECTED on most Text2Video/ModelScope/MuseV/SVD clips, i.e. a NOT_DETECTED from it is weak evidence, as the card states.
+- **AIGVDet is conservative**: no real clip in the raw decisions was flagged (0/50) and 17/50 fakes raw; after the margin gate only 7 fakes stay DETECTED and 21 become INCONCLUSIVE (marginal). It says NOT_DETECTED on most ModelScope, MuseV and SVD clips, i.e. a NOT_DETECTED from it is weak evidence, as the card states.
 - **DeMamba false-positives on real video**: 13/50 of the real clips (its uploader reports a real recall of 0.83 on GenVideo, i.e. about 17%; here 26%), and it flagged the real White House demo clip 1 at 0.9987. A DETECTED from it must never be read as proof. Its high recall on VideoCrafter2/Pika/ModelScope/CogVideo partly reflects overlap with its training generators.
 - **Short clips are not applicable**: the 7 Text2Video-Zero fakes (8 frames at 4 fps) are INCONCLUSIVE not_applicable for AIGVDet, and DeMamba needs 8 sampled frames so the MuseV, SVD and Text2Video-Zero clips (1 to 2 s) are not applicable: INCONCLUSIVE, not a false negative.
 - **Agreement with Layer 1**: AIGVDet 54 of 62 clips where both gave a definite verdict; DeMamba 62 of 77 clips where both gave a definite verdict. Layer 1 is in-domain here, so agreement is not a measure of either engine.
