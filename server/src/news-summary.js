@@ -41,6 +41,7 @@ export const SYSTEM_PROMPT = [
   'Output strict JSON only, no other text, exactly this shape:',
   `{"relevance":"relevant_found"|"partially_relevant"|"none_found"|"cannot_tell","matched":[article numbers],"summary":"at most ${MAX_SUMMARY_WORDS} words; EVERY sentence ends with citations like [2]","gaps":"what the headlines do not cover"}`,
   'If relevance is "none_found", matched must be [].',
+  'Citation format: write each article number in its own square brackets, for example [2][3]. Never write ranges such as [2-6] or lists such as [2, 3]. Every sentence, including one about the headlines that are not relevant, must end with at least one such citation.',
 ].join('\n');
 
 // Articles are the only thing taken from the caller, and only these four fields, clipped.
