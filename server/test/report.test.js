@@ -126,7 +126,9 @@ test('opposite outcomes in the same domain produce a disagreement note', () => {
   ];
   const disagreements = findDisagreements(findings);
   assert.deepEqual(disagreements, [
-    { domain: 'Face', note: DISAGREEMENT_NOTE, detected: ['face.a'], not_detected: ['face.b'], inconclusive: [], no_vote_note: DISAGREEMENT_NO_VOTE_NOTE },
+    { domain: 'Face', note: DISAGREEMENT_NOTE, detected: ['face.a'], not_detected: ['face.b'], inconclusive: [], no_vote_note: DISAGREEMENT_NO_VOTE_NOTE,
+      // families, not engines (a finding without a family falls back to its own id)
+      detected_families: ['face.a'], not_detected_families: ['face.b'], inconclusive_families: [] },
   ]);
   const groups = groupFindings(findings);
   assert.equal(groups.find((g) => g.domain === 'Face').disagreement.note, DISAGREEMENT_NOTE);
