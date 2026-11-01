@@ -78,3 +78,30 @@ SKIPPED: `ANTHROPIC_API_KEY` is not set in the environment and Ollama is not run
 
 ## Verification (summary session)
 Server suite 155/155 (15 new). Playwright 23 passed, 4 skipped (the real-provider spec, which needs `E2E_REAL_NEWS=1`, and an a11y variant). Preflight READY, 0 failing. `vite build` OK. Page height at 1080p with the flag off: 3,670 px (unchanged baseline); in the mocked summary spec (clip 3, 3 headlines) 3,973 px with the flag off and 4,546 px with the flag on and the summary open (the button alone adds one line).
+
+# Session 3: visible AI summary (Part A) and full-scene engines (Part B)
+
+## Decisions taken
+- `npm run demo:ai*` go through `scripts/demo-ai.mjs`, which sets the flag and provider and nothing else. It refuses to start when an API is already running on the port with a different summariser setting (that API would ignore the flag), and for `anthropic` it exits at once if `ANTHROPIC_API_KEY` is not in the shell. `demo:ai:local` starts `ollama serve` itself if needed.
+- Ollama default model is `qwen2.5:7b-instruct`; `qwen2.5:3b-instruct` stays the documented fallback.
+- The 7b model first failed validation on "Nancy Reagan" (5 of 5): it wrote a range citation `[2-6]` and an uncited sentence. Validation was NOT loosened. Only the system prompt was changed, in two steps: (1) explicit citation format (each number in its own brackets, no ranges, every sentence cited); this fixed Nancy (5/5 accepted) but broke "FIFA..." (0/5: the model dropped the `gaps` key); (2) "all four keys are required, gaps is never left out"; both queries 5/5 accepted. At temperature 0 the output is deterministic, so 5 runs of a query are identical; the rate says "this prompt and model pass or fail for this input", not a probability.
+- AIGVDet: the code default threshold 0.5 was used, not the paper's 0.1 (recorded on the card). DeMamba: sigmoid 0.5.
+- DeMamba stays enabled by default: the "disable if degenerate" rule is for engines that say almost everything DETECTED or NOT_DETECTED, and in the sanity run it did neither (13/50 real and 29/50 fake DETECTED). But it flags 26% of real clips and the real demo clip 1 (0.9987), which changes clip 1's headline. Switch it off by removing `DEMAMBA_API_URL` from `server/.env`; the demo script says so.
+- The CoCoVideo sanity run could not be done (the videos are not on this machine); GenVidBench was used instead, with the caveats in `docs/fullscene-sanity-2026-11-01.md`.
+- The informational transcription row (Whisper, verdict N/A) may now sit just below the 1080p fold; every detection verdict is still above it, and the fold test was changed to say so.
+- Disagreement notices list training-data families, not engines (`detected_families` etc.), the headline joins more than two groups as "A, B and C".
+
+## Part A
+- Local model installed: `brew install ollama` (0.40.13), `ollama pull qwen2.5:7b-instruct`, 4.7 GB on disk (`~/.ollama` 4.4 GB). Free disk was 795 GiB before and 791 GiB after the model; the full-scene weights add about 1.1 GB.
+- Live check (real UI, real news providers, real local model, flag on):
+  - "Nancy Reagan" (6 GDELT articles): chip "Partly relevant"; summary "One headline mentions Nancy Reagan working with Todd Bridges in the TV show Diffrent Strokes [1]. The other headlines do not focus on her [2][3][4][5][6]."; matched [1]; validation passed; 5/5 accepted with the final prompt.
+  - "FIFA president slaps Lamine Yamal" (8 Google News articles): chip "No relevant headlines in these results"; summary "None of the headlines mention a FIFA president slapping Lamine Yamal [1][2][3][4][5][6][7][8]."; gaps "All headlines are unrelated to the search text."; 5/5 accepted. Observation, not changed: several of those headlines are about FIFA, Yamal and a slap-related altercation at the World Cup final, so "unrelated" is a strong reading; the chip is the model's judgement and the validator only checks form.
+  - Audit records are in the UI audit panel (provider, model, timestamp, both prompts, raw response, validation); no key exists in the local-model path. Screenshots: `docs/screenshots/2026-11-01/real-ai-*.png`.
+- Anthropic live check skipped: `ANTHROPIC_API_KEY` is not set.
+
+## Part B
+See `docs/fullscene-engine-survey.md` (go/no-go and evidence) and `docs/fullscene-sanity-2026-11-01.md`. Built: AIGVDet and DeMamba (third-party). Not built: D3 (no decision threshold), ReStraV (no weights released), UNITE (no release found).
+- Weights (SHA-256 in `fullscene-service/weights.sha256`): AIGVDet original.pth c2df6f47...d59bdd (Hugging Face mirror only), optical.pth 23a167ba...893b19 and raft-things.pth fcfa4125...a7e1 (each byte-identical between Google Drive and the mirror), DeMamba best_acc.pth f89897c7...56ce17 (third-party). None committed.
+- Verification: 162 server tests pass (7 new in `fullscene.test.js`, 15 in `news-summary.test.js`); Playwright 25 pass, 6 skipped (the real-provider and real-AI specs need an env flag).
+- Page height at 1080p (recorded sample of clip 2, collapsed rows): 3,670 px before the new engines, 4,129 px after (two rows, the full-scene group header and its shared limitations note). With the AI summary closed the news panel adds the button line only.
+- Clean restart: everything stopped, then `npm run demo:ai:local`. The Mac was **on battery** (84%) for this restart; AC power could not be arranged from here. Clip times on this stack: 11.1 s, 23.1 s, 4.0 s.

@@ -139,7 +139,7 @@ function Row({ en, i, shared, showConfidence = true }) {
             <span className={`verdict ${v.cls}`} style={{ fontSize: 'var(--text-heading-2xs)' }}>{icon}<span>{en.verdict}</span></span>
           </span>
         </summary>
-        <div className="engine-row" style={{ gap: 8, padding: '4px 0 18px' }}>
+        <div className="engine-row" style={{ gap: 8, padding: '4px 0 18px', overflowWrap: 'anywhere', minWidth: 0 }}>
           {en.intro && <p className="t-caption c-ash" style={{ maxWidth: 'none' }}>{en.intro}</p>}
           {en.note && <p className="t-caption c-mist" style={{ maxWidth: 'none' }}>{en.note}</p>}
           {en.reason && en.verdict === 'INCONCLUSIVE' && <p className="t-caption c-ash">Reason: {REASONS[en.reason] ?? en.reason}.</p>}
