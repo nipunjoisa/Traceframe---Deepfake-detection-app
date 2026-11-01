@@ -82,7 +82,7 @@ export function validateSummary(raw, input) {
   if (words(data.summary) > MAX_SUMMARY_WORDS) errors.push('summary too long');
   if (words(data.gaps) > MAX_GAPS_WORDS) errors.push('gaps too long');
   const cited = new Set();
-  for (const sentence of data.summary.trim().split(/(?<=[.!?])\s+(?=[A-Z"“(\[])/)) {
+  for (const sentence of data.summary.trim().split(/(?<=[.!?])\s+/)) {
     const tail = /((?:\[\d+\])+)\s*[.!?]?$/.exec(sentence.trim());
     if (!tail) { errors.push('a sentence has no citation'); continue; }
   }
