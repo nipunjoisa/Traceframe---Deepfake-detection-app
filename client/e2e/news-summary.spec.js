@@ -17,7 +17,8 @@ async function open(page, { flag = true, provider = 'ollama', summary }) {
   await page.route('**/api/v1/limits', async (route) => {
     const r = await route.fetch();
     const body = await r.json();
-    await route.fulfill({ response: r, json: flag ? { ...body, news_summary: { enabled: true, provider, model: 'm' } } : body });
+    const { news_summary: _real, ...without } = body; // the running stack may have the flag on: flag-off tests must not see it
+    await route.fulfill({ response: r, json: flag ? { ...without, news_summary: { enabled: true, provider, model: 'm' } } : without });
   });
   await page.route('**/api/v1/analyses/*/results', async (route) => {
     const r = await route.fetch();

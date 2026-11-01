@@ -1,9 +1,9 @@
 {
   "1_real_face.mp4": {
-    "analysis_id": "6ae756f5dc826ee424464ddc",
-    "seconds": 13.073,
+    "analysis_id": "6ae75871d6450154c9f60574",
+    "seconds": 11.051,
     "summary": {
-      "line": "Signals detected in one domain (full-scene visual); Layer 1 and four DeepFakeBench models and AASIST synthetic-speech detector and SyncNet audio-visual synchrony did not detect",
+      "line": "Signals detected in one domain (full-scene visual); Layer 1, four DeepFakeBench models, AASIST synthetic-speech detector and SyncNet audio-visual synchrony did not detect",
       "coverage_note": "1 of 9 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 8 of 8 reported outcome(s) come from uncalibrated engines.",
       "mostly_inconclusive": false,
       "counts": {
@@ -106,7 +106,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 11
+          "duration_ms": 9
         },
         "raw_score_label": null,
         "runtime": null
@@ -191,7 +191,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 1774
+          "duration_ms": 1936
         },
         "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
         "runtime": {
@@ -207,7 +207,7 @@
           "encoder_matches_reference": true,
           "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
           "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-          "inference_seconds": 1.7552
+          "inference_seconds": 1.9091
         }
       },
       {
@@ -284,7 +284,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 8225
+          "duration_ms": 8892
         },
         "raw_score_label": null,
         "runtime": null
@@ -353,7 +353,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 1771
+          "duration_ms": 1807
         },
         "raw_score_label": null,
         "runtime": null
@@ -540,7 +540,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 9905
+          "duration_ms": 7098
         },
         "raw_score_label": null,
         "runtime": null
@@ -727,7 +727,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 10896
+          "duration_ms": 6081
         },
         "raw_score_label": null,
         "runtime": null
@@ -914,7 +914,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 12479
+          "duration_ms": 10207
         },
         "raw_score_label": null,
         "runtime": null
@@ -1101,7 +1101,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 11446
+          "duration_ms": 8197
         },
         "raw_score_label": null,
         "runtime": null
@@ -1198,7 +1198,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 79
+          "duration_ms": 118
         },
         "raw_score_label": null,
         "runtime": null
@@ -1290,7 +1290,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 2629
+          "duration_ms": 2356
         },
         "raw_score_label": null,
         "runtime": null
@@ -1363,7 +1363,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 3439
+          "duration_ms": 3160
         },
         "raw_score_label": null,
         "runtime": null
@@ -1451,7 +1451,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 8835
+          "duration_ms": 9838
         },
         "raw_score_label": null,
         "runtime": null
@@ -1459,8 +1459,8 @@
     ]
   },
   "2_deepfake_face.webm": {
-    "analysis_id": "6ae75702dc826ee424464e0d",
-    "seconds": 21.07,
+    "analysis_id": "6ae7587cd6450154c9f605a3",
+    "seconds": 23.091,
     "summary": {
       "line": "Signals detected in three domains (full-scene visual, face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice",
       "coverage_note": "2 of 9 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 7 of 7 reported outcome(s) come from uncalibrated engines.",
@@ -1567,7 +1567,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 30
+          "duration_ms": 8
         },
         "raw_score_label": null,
         "runtime": null
@@ -1652,7 +1652,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 2266
+          "duration_ms": 2921
         },
         "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
         "runtime": {
@@ -1668,7 +1668,7 @@
           "encoder_matches_reference": true,
           "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
           "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-          "inference_seconds": 2.2516
+          "inference_seconds": 2.9046
         }
       },
       {
@@ -1745,7 +1745,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 7970
+          "duration_ms": 8967
         },
         "raw_score_label": null,
         "runtime": null
@@ -1814,7 +1814,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 8982
+          "duration_ms": 10284
         },
         "raw_score_label": null,
         "runtime": null
@@ -1993,7 +1993,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 18957
+          "duration_ms": 20139
         },
         "raw_score_label": null,
         "runtime": null
@@ -2172,7 +2172,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 20308
+          "duration_ms": 21165
         },
         "raw_score_label": null,
         "runtime": null
@@ -2351,7 +2351,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 18476
+          "duration_ms": 22837
         },
         "raw_score_label": null,
         "runtime": null
@@ -2530,7 +2530,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 19460
+          "duration_ms": 21746
         },
         "raw_score_label": null,
         "runtime": null
@@ -2623,7 +2623,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 79
+          "duration_ms": 107
         },
         "raw_score_label": null,
         "runtime": null
@@ -2715,7 +2715,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 2654
+          "duration_ms": 3183
         },
         "raw_score_label": null,
         "runtime": null
@@ -2788,7 +2788,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 3333
+          "duration_ms": 4023
         },
         "raw_score_label": null,
         "runtime": null
@@ -2876,7 +2876,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 14938
+          "duration_ms": 16779
         },
         "raw_score_label": null,
         "runtime": null
@@ -2884,8 +2884,8 @@
     ]
   },
   "3_tts_no_face.mp4": {
-    "analysis_id": "6ae75717dc826ee424464e46",
-    "seconds": 4.022,
+    "analysis_id": "6ae75893d6450154c9f605de",
+    "seconds": 4.021,
     "summary": {
       "line": "Signals detected in two domains (full-scene visual, audio); Layer 1 and AIGVDet did not detect — see disagreement notice",
       "coverage_note": "0 of 4 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). Coverage is assessed only for what is in the clip: no face track was found, so 5 engine(s) that need it are not applicable and are not counted as gaps. 4 of 4 reported outcome(s) come from uncalibrated engines.",
@@ -2991,7 +2991,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 24
+          "duration_ms": 26
         },
         "raw_score_label": null,
         "runtime": null
@@ -3076,7 +3076,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 804
+          "duration_ms": 537
         },
         "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
         "runtime": {
@@ -3092,7 +3092,7 @@
           "encoder_matches_reference": true,
           "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
           "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-          "inference_seconds": 0.7936
+          "inference_seconds": 0.5282
         }
       },
       {
@@ -3167,7 +3167,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 3198
+          "duration_ms": 3371
         },
         "raw_score_label": null,
         "runtime": null
@@ -3236,7 +3236,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 3450
+          "duration_ms": 581
         },
         "raw_score_label": null,
         "runtime": null
@@ -3301,7 +3301,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 2435
+          "duration_ms": 10
         },
         "raw_score_label": null,
         "runtime": null
@@ -3366,7 +3366,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 2436
+          "duration_ms": 12
         },
         "raw_score_label": null,
         "runtime": null
@@ -3431,7 +3431,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 2436
+          "duration_ms": 10
         },
         "raw_score_label": null,
         "runtime": null
@@ -3496,7 +3496,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 2436
+          "duration_ms": 10
         },
         "raw_score_label": null,
         "runtime": null
@@ -3593,7 +3593,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 246
+          "duration_ms": 101
         },
         "raw_score_label": null,
         "runtime": null
@@ -3673,7 +3673,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 1080
+          "duration_ms": 780
         },
         "raw_score_label": null,
         "runtime": null
@@ -3741,7 +3741,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 1480
+          "duration_ms": 1406
         },
         "raw_score_label": null,
         "runtime": null
@@ -3796,7 +3796,7 @@
         "warnings": [],
         "execution": {
           "status": "COMPLETED",
-          "duration_ms": 2389
+          "duration_ms": 2236
         },
         "raw_score_label": null,
         "runtime": null

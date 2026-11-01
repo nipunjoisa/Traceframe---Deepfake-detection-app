@@ -1,9 +1,9 @@
 {
  "sample": {
   "label": "Recorded sample",
-  "analysis_id": "6ae720d397b164176306c897",
-  "clip": "2_deepfake_face.webm (RepresentUs \"Putin\" ad, disclosed as not real)",
-  "recorded_at": "2026-11-01T11:22:13.223Z",
+  "analysis_id": "6ae7587cd6450154c9f605a3",
+  "clip": "2_deepfake_face.webm (RepresentUs ad, disclosed as not real), all engines incl. full-scene",
+  "recorded_at": "2026-11-01T15:19:47.734Z",
   "note": "Saved output of a real engine run, replayed without contacting the engines."
  },
  "progress": [
@@ -22,6 +22,18 @@
    "key": "layer1_clip",
    "label": "Layer 1 unified detector (CLIP ViT-B/16)",
    "engine_id": "face.spatial.layer1",
+   "state": "done"
+  },
+  {
+   "key": "aigvdet",
+   "label": "AIGVDet (RGB + optical flow)",
+   "engine_id": "fullscene.temporal.aigvdet",
+   "state": "done"
+  },
+  {
+   "key": "demamba",
+   "label": "DeMamba (X-CLIP + Mamba, third-party fine-tune)",
+   "engine_id": "fullscene.temporal.demamba",
    "state": "done"
   },
   {
@@ -80,20 +92,21 @@
  ],
  "report": {
   "schema_version": "3.0",
-  "analysis_id": "6ae720d397b164176306c897",
-  "analyzed_at": "2026-11-01T11:22:13.223Z",
+  "analysis_id": "6ae7587cd6450154c9f605a3",
+  "analyzed_at": "2026-11-01T15:19:47.734Z",
   "summary": {
-   "line": "Signals detected in two domains (face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice",
-   "coverage_note": "1 of 7 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 6 of 6 reported outcome(s) come from uncalibrated engines.",
+   "line": "Signals detected in three domains (full-scene visual, face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice",
+   "coverage_note": "2 of 9 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 7 of 7 reported outcome(s) come from uncalibrated engines.",
    "mostly_inconclusive": false,
    "counts": {
-    "detected": 4,
+    "detected": 5,
     "not_detected": 2,
-    "inconclusive": 1,
-    "total": 7
+    "inconclusive": 2,
+    "total": 9
    },
    "not_applicable": 0,
    "detected_domains": [
+    "FullScene",
     "Face",
     "Audio"
    ],
@@ -150,6 +163,8 @@
     "informational": false,
     "inconclusive_reason": "unverifiable",
     "requires": [],
+    "family": null,
+    "weights": null,
     "intro": null,
     "summary_excluded": true,
     "status": "INCONCLUSIVE",
@@ -185,7 +200,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 30
+     "duration_ms": 8
     },
     "raw_score_label": null,
     "runtime": null
@@ -203,6 +218,12 @@
     "informational": false,
     "inconclusive_reason": null,
     "requires": [],
+    "family": {
+     "key": "layer1",
+     "label": "Layer 1",
+     "training_data": "GenVidBench, CoCoVideo, FF++/DF40 faces"
+    },
+    "weights": null,
     "intro": null,
     "summary_excluded": false,
     "status": "NOT_DETECTED",
@@ -264,7 +285,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 2211
+     "duration_ms": 2921
     },
     "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
     "runtime": {
@@ -280,8 +301,156 @@
      "encoder_matches_reference": true,
      "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
      "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-     "inference_seconds": 2.1982
+     "inference_seconds": 2.9046
     }
+   },
+   {
+    "engine_id": "fullscene.temporal.aigvdet",
+    "label": "AIGVDet (RGB + optical flow)",
+    "domain": "FullScene",
+    "technique": "Temporal",
+    "outcome": "INCONCLUSIVE",
+    "confidence": null,
+    "raw_score": 0.5513,
+    "calibration": "UNCALIBRATED",
+    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "informational": false,
+    "inconclusive_reason": "marginal",
+    "requires": [],
+    "family": {
+     "key": "aigvdet-moonvalley",
+     "label": "AIGVDet",
+     "training_data": "Moonvalley text-to-video (550 clips) vs YouTube-VOS reals"
+    },
+    "weights": {
+     "source": "Official AIGVDet release (Google Drive; optical.pth and RAFT hash-identical to it; original.pth from the Hugging Face mirror OrkaZeta/AIGVDet)",
+     "licence": "academic research only, commercial use prohibited (README); RAFT BSD-3-Clause"
+    },
+    "intro": null,
+    "summary_excluded": false,
+    "status": "INCONCLUSIVE",
+    "analysis_window": null,
+    "applicability": "APPLICABLE",
+    "evidence": {
+     "items": [
+      {
+       "metric": "rgb_branch_mean_fake_probability_uncalibrated",
+       "value": 0.8572
+      },
+      {
+       "metric": "optical_flow_branch_mean_fake_probability_uncalibrated",
+       "value": 0.2454
+      },
+      {
+       "metric": "frame_pairs_scored",
+       "value": 7
+      },
+      {
+       "metric": "frames_downscaled_above_px",
+       "value": 960
+      }
+     ],
+     "reported_outcome": "DETECTED",
+     "margin": 0.103
+    },
+    "attribution": null,
+    "ood_score": null,
+    "provenance": {
+     "engine_version": "AIGVDet (multimediaFor/AIGVDet, commit 5e0d5dd; ResNet-50 RGB + RAFT optical-flow branches)",
+     "model_hash": "c2df6f477a590f4b+23a167ba7adccb64+fcfa4125d6418f4d",
+     "source": "external adapter",
+     "validated_on": [
+      "Moonvalley text-to-video vs YouTube-VOS (AIGVDet paper)"
+     ],
+     "wrapper_version": "3.0.0"
+    },
+    "notes": "Low-confidence read (marginal read, uncalibrated): engine reported DETECTED but its normalised margin from its own decision boundary is 0.10, below 0.2. Trained on one generator; closed-source commercial generators are outside the validated range.",
+    "placeholder": false,
+    "limitations": [
+     "Trained on only 550 text-to-video clips from one generator (Moonvalley) against 550 real YouTube-VOS clips (AIGVDet paper). Anything unlike that data is out of its validated range.",
+     "Verdict uses the authors' code default of 0.5 on 0.5 x RGB-branch + 0.5 x optical-flow-branch. The paper itself evaluates at 0.1; a lower threshold was not used and nothing was tuned on any clip.",
+     "Deviations from the reference demo, for speed: 8 adjacent-frame pairs spread over the clip (not every frame), frames wider than 960 px shrunk before optical flow. Weights: licence is academic research only, commercial use prohibited.",
+     "Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector's training data; expect it to miss them. Layer 1 is at chance on them too.",
+     "Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.",
+     "Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
+     "Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable)."
+    ],
+    "warnings": [],
+    "execution": {
+     "status": "COMPLETED",
+     "duration_ms": 8967
+    },
+    "raw_score_label": null,
+    "runtime": null
+   },
+   {
+    "engine_id": "fullscene.temporal.demamba",
+    "label": "DeMamba (X-CLIP + Mamba, third-party fine-tune)",
+    "domain": "FullScene",
+    "technique": "Temporal",
+    "outcome": "DETECTED",
+    "confidence": null,
+    "raw_score": 0.9934,
+    "calibration": "UNCALIBRATED",
+    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "informational": false,
+    "inconclusive_reason": null,
+    "requires": [],
+    "family": {
+     "key": "genvideo-100k",
+     "label": "DeMamba (third-party)",
+     "training_data": "GenVideo-100K (2023-24 open-source generators; Kinetics-400 / Youku reals)"
+    },
+    "weights": {
+     "source": "THIRD-PARTY: huggingface.co/Ahsanz/DeMamba-GenVideo100K best_acc.pth (not released by the DeMamba authors)",
+     "licence": "Apache-2.0 per the uploader's model card (unverified); DeMamba code Apache-2.0"
+    },
+    "intro": null,
+    "summary_excluded": false,
+    "status": "DETECTED",
+    "analysis_window": null,
+    "applicability": "APPLICABLE",
+    "evidence": {
+     "items": [
+      {
+       "metric": "fake_probability_uncalibrated",
+       "value": 0.9934
+      },
+      {
+       "metric": "frames_sampled",
+       "value": 32
+      }
+     ]
+    },
+    "attribution": null,
+    "ood_score": null,
+    "provenance": {
+     "engine_version": "DeMamba X-CLIP+Mamba, THIRD-PARTY fine-tune (Ahsanz/DeMamba-GenVideo100K best_acc.pth), not the authors' release",
+     "model_hash": "f89897c72b595aa85a524e59083919cebb0b92161d2a694a2cbffbdd8456ce17",
+     "source": "external adapter",
+     "validated_on": [
+      "GenVideo validation set (uploader's own report)"
+     ],
+     "wrapper_version": "3.0.0"
+    },
+    "notes": "Generated-video signal present (X-CLIP + Mamba clip score above the engine's default threshold 0.5). Third-party checkpoint; the uploader reports 83% real recall on GenVideo.",
+    "placeholder": false,
+    "limitations": [
+     "THIRD-PARTY fine-tune: the checkpoint was trained and uploaded by an individual Hugging Face user (Ahsanz) on GenVideo-100K using the DeMamba code. The DeMamba authors have released code and data but no checkpoint. It is not the authors' model and its provenance is unverified beyond its SHA-256.",
+     "The uploader's own validation reports a real-video recall of 0.83 on GenVideo (about 17% of real clips flagged), and an AP of 0.21 on the Sora subset. Real clips of any kind may be flagged.",
+     "Trained on GenVideo-100K (2023-24 open-source generators, real videos from Kinetics-400 and Youku). Verdict is the sigmoid-0.5 rule of the uploader's evaluation script; nothing was tuned on any clip.",
+     "Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector's training data; expect it to miss them. Layer 1 is at chance on them too.",
+     "Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.",
+     "Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
+     "Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable)."
+    ],
+    "warnings": [],
+    "execution": {
+     "status": "COMPLETED",
+     "duration_ms": 10284
+    },
+    "raw_score_label": null,
+    "runtime": null
    },
    {
     "engine_id": "face.spatial.deepfakebench",
@@ -298,6 +467,12 @@
     "requires": [
      "face"
     ],
+    "family": {
+     "key": "deepfakebench",
+     "label": "DeepFakeBench models",
+     "training_data": "FaceForensics++ (c23)"
+    },
+    "weights": null,
     "intro": null,
     "summary_excluded": false,
     "status": "DETECTED",
@@ -451,7 +626,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 18129
+     "duration_ms": 20139
     },
     "raw_score_label": null,
     "runtime": null
@@ -471,6 +646,12 @@
     "requires": [
      "face"
     ],
+    "family": {
+     "key": "deepfakebench",
+     "label": "DeepFakeBench models",
+     "training_data": "FaceForensics++ (c23)"
+    },
+    "weights": null,
     "intro": null,
     "summary_excluded": false,
     "status": "NOT_DETECTED",
@@ -624,7 +805,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 17677
+     "duration_ms": 21165
     },
     "raw_score_label": null,
     "runtime": null
@@ -644,6 +825,12 @@
     "requires": [
      "face"
     ],
+    "family": {
+     "key": "deepfakebench",
+     "label": "DeepFakeBench models",
+     "training_data": "FaceForensics++ (c23)"
+    },
+    "weights": null,
     "intro": null,
     "summary_excluded": false,
     "status": "DETECTED",
@@ -797,7 +984,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 16394
+     "duration_ms": 22837
     },
     "raw_score_label": null,
     "runtime": null
@@ -817,6 +1004,12 @@
     "requires": [
      "face"
     ],
+    "family": {
+     "key": "deepfakebench",
+     "label": "DeepFakeBench models",
+     "training_data": "FaceForensics++ (c23)"
+    },
+    "weights": null,
     "intro": null,
     "summary_excluded": false,
     "status": "DETECTED",
@@ -970,7 +1163,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 16865
+     "duration_ms": 21746
     },
     "raw_score_label": null,
     "runtime": null
@@ -988,6 +1181,8 @@
     "informational": false,
     "inconclusive_reason": "anomalies",
     "requires": [],
+    "family": null,
+    "weights": null,
     "intro": "Why this engine exists: file metadata can look like a strong real-versus-fake signal on benchmarks, but our own research found that is leakage, not a real-world signal, so this engine only lists anomalies in how the file was made and never reports DETECTED.",
     "summary_excluded": true,
     "status": "INCONCLUSIVE",
@@ -1061,7 +1256,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 78
+     "duration_ms": 107
     },
     "raw_score_label": null,
     "runtime": null
@@ -1081,6 +1276,8 @@
     "requires": [
      "audio"
     ],
+    "family": null,
+    "weights": null,
     "intro": null,
     "summary_excluded": false,
     "status": "DETECTED",
@@ -1151,7 +1348,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 2208
+     "duration_ms": 3183
     },
     "raw_score_label": null,
     "runtime": null
@@ -1171,6 +1368,8 @@
     "requires": [
      "audio"
     ],
+    "family": null,
+    "weights": null,
     "intro": null,
     "summary_excluded": false,
     "status": "TRANSCRIBED",
@@ -1222,7 +1421,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 2785
+     "duration_ms": 4023
     },
     "raw_score_label": null,
     "runtime": null
@@ -1243,6 +1442,8 @@
      "face",
      "audio"
     ],
+    "family": null,
+    "weights": null,
     "intro": null,
     "summary_excluded": false,
     "status": "INCONCLUSIVE",
@@ -1308,7 +1509,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 12677
+     "duration_ms": 16779
     },
     "raw_score_label": null,
     "runtime": null
@@ -1331,7 +1532,15 @@
       "face.spatial.deepfakebench_effnb4"
      ],
      "inconclusive": [],
-     "no_vote_note": "These are separate reports, not a vote: no engine overrules another, nothing is averaged, and the number of engines on either side is not a measure of certainty (several engines share training data)."
+     "no_vote_note": "These are separate reports, not a vote: no engine overrules another, nothing is averaged, and the number of engines on either side is not a measure of certainty (several engines share training data). Families are listed, not engines.",
+     "detected_families": [
+      "DeepFakeBench models"
+     ],
+     "not_detected_families": [
+      "Layer 1",
+      "DeepFakeBench models"
+     ],
+     "inconclusive_families": []
     },
     "techniques": [
      {
@@ -1350,6 +1559,12 @@
         "informational": false,
         "inconclusive_reason": null,
         "requires": [],
+        "family": {
+         "key": "layer1",
+         "label": "Layer 1",
+         "training_data": "GenVidBench, CoCoVideo, FF++/DF40 faces"
+        },
+        "weights": null,
         "intro": null,
         "summary_excluded": false,
         "status": "NOT_DETECTED",
@@ -1411,7 +1626,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 2211
+         "duration_ms": 2921
         },
         "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
         "runtime": {
@@ -1427,7 +1642,7 @@
          "encoder_matches_reference": true,
          "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
          "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-         "inference_seconds": 2.1982
+         "inference_seconds": 2.9046
         }
        },
        {
@@ -1445,6 +1660,12 @@
         "requires": [
          "face"
         ],
+        "family": {
+         "key": "deepfakebench",
+         "label": "DeepFakeBench models",
+         "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
         "intro": null,
         "summary_excluded": false,
         "status": "DETECTED",
@@ -1598,7 +1819,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 18129
+         "duration_ms": 20139
         },
         "raw_score_label": null,
         "runtime": null
@@ -1618,6 +1839,12 @@
         "requires": [
          "face"
         ],
+        "family": {
+         "key": "deepfakebench",
+         "label": "DeepFakeBench models",
+         "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
         "intro": null,
         "summary_excluded": false,
         "status": "NOT_DETECTED",
@@ -1771,7 +1998,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 17677
+         "duration_ms": 21165
         },
         "raw_score_label": null,
         "runtime": null
@@ -1791,6 +2018,12 @@
         "requires": [
          "face"
         ],
+        "family": {
+         "key": "deepfakebench",
+         "label": "DeepFakeBench models",
+         "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
         "intro": null,
         "summary_excluded": false,
         "status": "DETECTED",
@@ -1944,7 +2177,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 16394
+         "duration_ms": 22837
         },
         "raw_score_label": null,
         "runtime": null
@@ -1969,6 +2202,12 @@
         "requires": [
          "face"
         ],
+        "family": {
+         "key": "deepfakebench",
+         "label": "DeepFakeBench models",
+         "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
         "intro": null,
         "summary_excluded": false,
         "status": "DETECTED",
@@ -2122,7 +2361,167 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 16865
+         "duration_ms": 21746
+        },
+        "raw_score_label": null,
+        "runtime": null
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "domain": "FullScene",
+    "title": "Full-scene AI video",
+    "disagreement": null,
+    "techniques": [
+     {
+      "technique": "Temporal",
+      "findings": [
+       {
+        "engine_id": "fullscene.temporal.aigvdet",
+        "label": "AIGVDet (RGB + optical flow)",
+        "domain": "FullScene",
+        "technique": "Temporal",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": 0.5513,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": "marginal",
+        "requires": [],
+        "family": {
+         "key": "aigvdet-moonvalley",
+         "label": "AIGVDet",
+         "training_data": "Moonvalley text-to-video (550 clips) vs YouTube-VOS reals"
+        },
+        "weights": {
+         "source": "Official AIGVDet release (Google Drive; optical.pth and RAFT hash-identical to it; original.pth from the Hugging Face mirror OrkaZeta/AIGVDet)",
+         "licence": "academic research only, commercial use prohibited (README); RAFT BSD-3-Clause"
+        },
+        "intro": null,
+        "summary_excluded": false,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+         "items": [
+          {
+           "metric": "rgb_branch_mean_fake_probability_uncalibrated",
+           "value": 0.8572
+          },
+          {
+           "metric": "optical_flow_branch_mean_fake_probability_uncalibrated",
+           "value": 0.2454
+          },
+          {
+           "metric": "frame_pairs_scored",
+           "value": 7
+          },
+          {
+           "metric": "frames_downscaled_above_px",
+           "value": 960
+          }
+         ],
+         "reported_outcome": "DETECTED",
+         "margin": 0.103
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+         "engine_version": "AIGVDet (multimediaFor/AIGVDet, commit 5e0d5dd; ResNet-50 RGB + RAFT optical-flow branches)",
+         "model_hash": "c2df6f477a590f4b+23a167ba7adccb64+fcfa4125d6418f4d",
+         "source": "external adapter",
+         "validated_on": [
+          "Moonvalley text-to-video vs YouTube-VOS (AIGVDet paper)"
+         ],
+         "wrapper_version": "3.0.0"
+        },
+        "notes": "Low-confidence read (marginal read, uncalibrated): engine reported DETECTED but its normalised margin from its own decision boundary is 0.10, below 0.2. Trained on one generator; closed-source commercial generators are outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+         "Trained on only 550 text-to-video clips from one generator (Moonvalley) against 550 real YouTube-VOS clips (AIGVDet paper). Anything unlike that data is out of its validated range.",
+         "Verdict uses the authors' code default of 0.5 on 0.5 x RGB-branch + 0.5 x optical-flow-branch. The paper itself evaluates at 0.1; a lower threshold was not used and nothing was tuned on any clip.",
+         "Deviations from the reference demo, for speed: 8 adjacent-frame pairs spread over the clip (not every frame), frames wider than 960 px shrunk before optical flow. Weights: licence is academic research only, commercial use prohibited.",
+         "Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector's training data; expect it to miss them. Layer 1 is at chance on them too.",
+         "Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.",
+         "Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
+         "Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable)."
+        ],
+        "warnings": [],
+        "execution": {
+         "status": "COMPLETED",
+         "duration_ms": 8967
+        },
+        "raw_score_label": null,
+        "runtime": null
+       },
+       {
+        "engine_id": "fullscene.temporal.demamba",
+        "label": "DeMamba (X-CLIP + Mamba, third-party fine-tune)",
+        "domain": "FullScene",
+        "technique": "Temporal",
+        "outcome": "DETECTED",
+        "confidence": null,
+        "raw_score": 0.9934,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [],
+        "family": {
+         "key": "genvideo-100k",
+         "label": "DeMamba (third-party)",
+         "training_data": "GenVideo-100K (2023-24 open-source generators; Kinetics-400 / Youku reals)"
+        },
+        "weights": {
+         "source": "THIRD-PARTY: huggingface.co/Ahsanz/DeMamba-GenVideo100K best_acc.pth (not released by the DeMamba authors)",
+         "licence": "Apache-2.0 per the uploader's model card (unverified); DeMamba code Apache-2.0"
+        },
+        "intro": null,
+        "summary_excluded": false,
+        "status": "DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+         "items": [
+          {
+           "metric": "fake_probability_uncalibrated",
+           "value": 0.9934
+          },
+          {
+           "metric": "frames_sampled",
+           "value": 32
+          }
+         ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+         "engine_version": "DeMamba X-CLIP+Mamba, THIRD-PARTY fine-tune (Ahsanz/DeMamba-GenVideo100K best_acc.pth), not the authors' release",
+         "model_hash": "f89897c72b595aa85a524e59083919cebb0b92161d2a694a2cbffbdd8456ce17",
+         "source": "external adapter",
+         "validated_on": [
+          "GenVideo validation set (uploader's own report)"
+         ],
+         "wrapper_version": "3.0.0"
+        },
+        "notes": "Generated-video signal present (X-CLIP + Mamba clip score above the engine's default threshold 0.5). Third-party checkpoint; the uploader reports 83% real recall on GenVideo.",
+        "placeholder": false,
+        "limitations": [
+         "THIRD-PARTY fine-tune: the checkpoint was trained and uploaded by an individual Hugging Face user (Ahsanz) on GenVideo-100K using the DeMamba code. The DeMamba authors have released code and data but no checkpoint. It is not the authors' model and its provenance is unverified beyond its SHA-256.",
+         "The uploader's own validation reports a real-video recall of 0.83 on GenVideo (about 17% of real clips flagged), and an AP of 0.21 on the Sora subset. Real clips of any kind may be flagged.",
+         "Trained on GenVideo-100K (2023-24 open-source generators, real videos from Kinetics-400 and Youku). Verdict is the sigmoid-0.5 rule of the uploader's evaluation script; nothing was tuned on any clip.",
+         "Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector's training data; expect it to miss them. Layer 1 is at chance on them too.",
+         "Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.",
+         "Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
+         "Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable)."
+        ],
+        "warnings": [],
+        "execution": {
+         "status": "COMPLETED",
+         "duration_ms": 10284
         },
         "raw_score_label": null,
         "runtime": null
@@ -2154,6 +2553,8 @@
         "requires": [
          "audio"
         ],
+        "family": null,
+        "weights": null,
         "intro": null,
         "summary_excluded": false,
         "status": "DETECTED",
@@ -2224,7 +2625,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 2208
+         "duration_ms": 3183
         },
         "raw_score_label": null,
         "runtime": null
@@ -2257,6 +2658,8 @@
          "face",
          "audio"
         ],
+        "family": null,
+        "weights": null,
         "intro": null,
         "summary_excluded": false,
         "status": "INCONCLUSIVE",
@@ -2322,7 +2725,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 12677
+         "duration_ms": 16779
         },
         "raw_score_label": null,
         "runtime": null
@@ -2352,6 +2755,8 @@
         "informational": false,
         "inconclusive_reason": "unverifiable",
         "requires": [],
+        "family": null,
+        "weights": null,
         "intro": null,
         "summary_excluded": true,
         "status": "INCONCLUSIVE",
@@ -2387,7 +2792,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 30
+         "duration_ms": 8
         },
         "raw_score_label": null,
         "runtime": null
@@ -2417,6 +2822,8 @@
         "informational": false,
         "inconclusive_reason": "anomalies",
         "requires": [],
+        "family": null,
+        "weights": null,
         "intro": "Why this engine exists: file metadata can look like a strong real-versus-fake signal on benchmarks, but our own research found that is leakage, not a real-world signal, so this engine only lists anomalies in how the file was made and never reports DETECTED.",
         "summary_excluded": true,
         "status": "INCONCLUSIVE",
@@ -2490,7 +2897,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 78
+         "duration_ms": 107
         },
         "raw_score_label": null,
         "runtime": null
@@ -2522,6 +2929,8 @@
         "requires": [
          "audio"
         ],
+        "family": null,
+        "weights": null,
         "intro": null,
         "summary_excluded": false,
         "status": "TRANSCRIBED",
@@ -2573,7 +2982,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 2785
+         "duration_ms": 4023
         },
         "raw_score_label": null,
         "runtime": null
@@ -2597,7 +3006,15 @@
      "face.spatial.deepfakebench_effnb4"
     ],
     "inconclusive": [],
-    "no_vote_note": "These are separate reports, not a vote: no engine overrules another, nothing is averaged, and the number of engines on either side is not a measure of certainty (several engines share training data)."
+    "no_vote_note": "These are separate reports, not a vote: no engine overrules another, nothing is averaged, and the number of engines on either side is not a measure of certainty (several engines share training data). Families are listed, not engines.",
+    "detected_families": [
+     "DeepFakeBench models"
+    ],
+    "not_detected_families": [
+     "Layer 1",
+     "DeepFakeBench models"
+    ],
+    "inconclusive_families": []
    }
   ],
   "skipped": [],
@@ -2653,7 +3070,7 @@
   "audit": {
    "file_sha256": "1fe9e6034c4734f6fc18742fdcbcc0ccba5f3e0c384aa6e4027db7c2fb2d27b8",
    "hash_stage": "INGESTION",
-   "hashed_at": "2026-11-01T11:21:55.043Z",
+   "hashed_at": "2026-11-01T15:19:24.866Z",
    "metadata": {
     "duration_seconds": 33.4,
     "width": 1920,

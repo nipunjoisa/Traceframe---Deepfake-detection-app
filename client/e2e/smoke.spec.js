@@ -174,7 +174,9 @@ test('recorded sample replays a saved real run and is always labelled as one', a
   await expect(disagreement).toContainText('Engines disagree in this domain');
   await expect(disagreement).toContainText('nothing is averaged');
   await expect(disagreement).toContainText('not a vote');
-  await expect(disagreement).toContainText('DeepFakeBench UCF');
+  // families, not engines: the DeepFakeBench models appear as one family
+  await expect(disagreement).toContainText('DETECTED: DeepFakeBench models');
+  await expect(disagreement).toContainText('Families are listed, not engines');
   await expect(page.getByRole('region', { name: 'Engine run status' })).toContainText('engines ran');
   await expect(page.getByText('Server downloads are available for live analyses only.')).toBeVisible();
   const text = await page.locator('body').innerText();
@@ -330,7 +332,7 @@ test('1080p: the summary line and every engine verdict are above the fold, with 
   await page.getByRole('button', { name: /Recorded sample/ }).click();
   await expect(page.locator('ol.engines > li').first()).toBeVisible();
   await page.waitForTimeout(3000);
-  await expect(page.getByText(/^Signals detected in two domains \(face-visual, audio\)/)).toBeInViewport();
+  await expect(page.getByText(/^Signals detected in three domains \(full-scene visual, face-visual, audio\)/)).toBeInViewport();
   const rows = page.locator('ol.engines > li');
   const n = await rows.count();
   const offscreen = [];
@@ -338,7 +340,8 @@ test('1080p: the summary line and every engine verdict are above the fold, with 
     const row = rows.nth(i);
     const verdict = (await row.locator('.verdict').innerText()).trim();
     const box = await row.locator(':scope > details > summary').boundingBox();
-    if (box.y + box.height > 1080) offscreen.push(`${await row.locator('.t-h2xs').first().innerText()} (${verdict}) at y=${Math.round(box.y + box.height)}`);
+    // the informational transcription row has no verdict (N/A): it may sit just below the fold
+    if (verdict !== 'N/A' && box.y + box.height > 1080) offscreen.push(`${await row.locator('.t-h2xs').first().innerText()} (${verdict}) at y=${Math.round(box.y + box.height)}`);
   }
   expect(offscreen, 'engine verdicts below the fold').toEqual([]);
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
