@@ -1,0 +1,39 @@
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Full-scene engines through the real stack (needs `npm run demo` with fullscene-service installed).
+const here = path.dirname(fileURLToPath(import.meta.url));
+const shots = path.resolve(here, '../../docs/screenshots', process.env.E2E_SHOTS_DATE || '2026-11-01');
+fs.mkdirSync(shots, { recursive: true });
+
+test('AIGVDet and DeMamba cards: family, third-party label, limitations, no fused score, coverage note', async ({ page }) => {
+  await page.goto('/#analyze');
+  await page.waitForTimeout(2500);
+  await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
+  await page.getByRole('button', { name: /Analyze clip/ }).click();
+  await expect(page.locator('ol.engines > li').first()).toBeVisible({ timeout: 10 * 60 * 1000 });
+  const aig = page.locator('ol.engines > li', { hasText: 'AIGVDet' });
+  const dem = page.locator('ol.engines > li', { hasText: 'DeMamba' });
+  await expect(aig).toHaveCount(1);
+  await expect(dem).toHaveCount(1);
+  for (const row of [aig, dem]) {
+    await expect(row.locator('.verdict')).toHaveText(/DETECTED|NOT DETECTED|INCONCLUSIVE/);
+    await row.locator('summary').first().click();
+    await expect(row.getByTestId('engine-family')).toContainText('Training-data family');
+    await expect(row).toContainText(/uncalibrated/i);
+  }
+  await expect(aig.getByTestId('engine-family')).toContainText('Moonvalley');
+  await expect(dem.getByTestId('engine-family')).toContainText('THIRD-PARTY');
+  await expect(dem).toContainText('THIRD-PARTY fine-tune');
+  await expect(aig).toContainText('Closed-source commercial generators');
+  await expect(aig).toContainText('NOT_DETECTED is not reassurance');
+  // no combined score or label anywhere, and the headline never says "independent"
+  const body = await page.locator('body').innerText();
+  expect(body).not.toMatch(/independent (confirmation|detectors|engines)/i);
+  await expect(page.locator('body')).not.toContainText(/\bREAL\b.*\bFAKE\b|overall score|fused/i);
+  await dem.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: path.join(shots, 'fullscene-cards.png'), fullPage: true });
+});

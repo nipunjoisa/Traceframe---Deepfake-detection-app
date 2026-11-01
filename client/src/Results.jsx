@@ -171,6 +171,12 @@ function Row({ en, i, shared, showConfidence = true }) {
               </ul>
             </details>
           )}
+          {en.family && (
+            <p className="t-caption c-ash" data-testid="engine-family">
+              Training-data family: {en.family.label} ({en.family.training_data}). Engines of one family share training data, so they are not separate witnesses.
+              {en.weights ? ` Weights: ${en.weights.source}. Licence: ${en.weights.licence}.` : ''}{en.modelHash ? ` Weights SHA-256: ${en.modelHash}.` : ''}
+            </p>
+          )}
           {(en.version || en.calibration) && <p className="t-caption c-ash">Version: {en.version ?? 'unreported'} · Calibration: {en.calibration ?? 'unknown'}</p>}
           {typeof en.durationMs === 'number' && <p className="t-caption c-ash">Ran in {(en.durationMs / 1000).toFixed(1)} s.</p>}
         </div>

@@ -21,6 +21,9 @@ export function engineRows(report) {
     rawLabel: f.raw_score_label || null,
     limitations: f.limitations || [],
     intro: f.intro || null,
+    family: f.family || null,
+    weights: f.weights || null,
+    modelHash: f.provenance?.model_hash || null,
     // Everything the engine reported that the card does not already show (frames scored, logits, thresholds ...).
     evidenceItems: (f.evidence?.items || []).filter((e) => !/^(anomaly|observed) /.test(String(e.metric))),
     version: f.provenance?.engine_version ?? null,

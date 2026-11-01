@@ -53,6 +53,7 @@ export function renderPdf(report, stream) {
         pdf.fontSize(9).text(`    ${finding.notes}`);
         if (finding.caution) pdf.text(`    CAUTION: ${finding.caution}`);
         for (const warning of finding.warnings ?? []) pdf.text(`    WARNING: ${warning}`);
+        if (finding.family) pdf.text(`      Training-data family: ${finding.family.label} (${finding.family.training_data})${finding.weights ? `; weights: ${finding.weights.source}; licence: ${finding.weights.licence}` : ''}`);
         if (finding.limitations?.length) {
           pdf.text('    LIMITATIONS OF THIS ENGINE:');
           for (const limitation of finding.limitations) pdf.text(`      - ${limitation}`);
