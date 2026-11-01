@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import axios from 'axios';
 
-const GDELT_URL = 'https://api.gdeltproject.org/api/v2/doc/doc';
+const GDELT_URL = process.env.GDELT_URL || 'https://api.gdeltproject.org/api/v2/doc/doc';
 const DEFAULT_CACHE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'cache', 'gdelt');
 
 export const RATE_LIMIT_MESSAGE =
