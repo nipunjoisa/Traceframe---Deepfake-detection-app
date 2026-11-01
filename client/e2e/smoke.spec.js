@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const clip = path.resolve(here, '../../demo-clips/1_real_face.mp4');
-const shots = path.resolve(here, '../../docs/screenshots/2026-10-30', process.env.E2E_SHOTS_SUBDIR || '');
+const shots = path.resolve(here, '../../docs/screenshots', process.env.E2E_SHOTS_DATE || '2026-10-30', process.env.E2E_SHOTS_SUBDIR || '');
 fs.mkdirSync(shots, { recursive: true });
 const shot = (page, name) => page.screenshot({ path: path.join(shots, name + '.png') });
 
@@ -204,8 +204,100 @@ test('a corrupt upload ends back on the upload slide with the reason visible', a
 
 const query = (page) => page.locator('input[placeholder^="e.g."]');
 const CONTEXT_NOTE = [/not a detection engine/, /never produces DETECTED/, /weak evidence, not evidence of fabrication/, /non-English and local news/];
+const TERMS = [/Headlines and links only/, /no article text is stored or summarised/, /GDELT Project \(https:\/\/www\.gdeltproject\.org\/\)/, /personal, non-commercial/];
 
-test('news context panel renders a real non-empty GDELT result set (served from cache)', async ({ page }) => {
+// Runs a clip through the real engines but replaces the news result with `context` (and, for the loading/retry states,
+// the news job endpoints). Everything else on the page is the real report.
+async function withNews(page, { context, news }) {
+  await page.route('**/api/v1/analyses/*/results', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), context } });
+  });
+  if (news) await news(page);
+  await page.goto('/#analyze');
+  await page.waitForTimeout(2500);
+  await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
+  await page.getByRole('button', { name: /Analyze clip/ }).click();
+  const panel = page.getByRole('region', { name: 'News context' });
+  await expect(panel).toBeVisible({ timeout: 10 * 60 * 1000 });
+  return panel;
+}
+async function snap(page, panel, name) {
+  await panel.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(2500);
+  await panel.screenshot({ path: path.join(shots, `${name}.png`) });
+}
+async function noVerdict(panel) {
+  await expect(panel.locator('.verdict')).toHaveCount(0); // context never carries a verdict
+  for (const re of CONTEXT_NOTE) await expect(panel).toContainText(re);
+  for (const re of TERMS) await expect(panel).toContainText(re);
+}
+const article = (title, source, date, provider_label) => ({ title, url: `https://example.org/${encodeURIComponent(title)}`, source, date, provider_label });
+const base = { query: 'deepfake', claim_checks: [], errors: [], tried: [], rate_limited: false, adjudication: { verdict: 'UNVERIFIABLE' } };
+
+test('news panel, RESULTS: provider named in the header and on every article, with article age', async ({ page }) => {
+  const when = new Date(Date.now() - 2 * 86400000).toISOString();
+  const panel = await withNews(page, { context: { ...base, status: 'RETRIEVED', provider: 'google_news_rss', provider_label: 'Google News', news_source: 'live', news_retrieved_at: new Date().toISOString(), articles: [article('Deepfake law passes', 'The Guardian', when, 'Google News'), article('Deepfake scam warning', 'BBC', when, 'Google News')] } });
+  await expect(panel).toContainText('2 articles from Google News for “deepfake”');
+  await expect(panel.locator('li a')).toHaveCount(2);
+  await expect(panel.locator('li').first()).toContainText('The Guardian · 2 days ago · via Google News');
+  await expect(panel).toContainText('fetched live');
+  await noVerdict(panel);
+  await snap(page, panel, '01-news-results');
+});
+
+test('news panel, EMPTY: "the source answered and found no matching articles", provider named, not an error', async ({ page }) => {
+  const panel = await withNews(page, { context: { ...base, query: 'xqzvbn qrtplw', status: 'NO_RESULTS', provider: 'google_news_rss', provider_label: 'Google News', news_source: 'live', news_retrieved_at: new Date().toISOString(), articles: [] } });
+  await expect(panel).toContainText('The news source answered and found no matching articles (Google News)');
+  await expect(panel.getByRole('button', { name: /Retry/ })).toHaveCount(0);
+  await expect(panel).not.toContainText(/did not answer/);
+  await noVerdict(panel);
+  await snap(page, panel, '02-news-empty');
+});
+
+test('news panel, FAILED: plain language, providers tried, a Retry button that waits out the queue spacing, no raw errors', async ({ page }) => {
+  const panel = await withNews(page, {
+    context: { ...base, query: 'deepfake', status: 'FAILED', articles: [], news_source: null, retry_after_s: 4, tried: [{ provider: 'gdelt', label: 'GDELT', status: 'failed', reason: 'rate_limited' }, { provider: 'google_news_rss', label: 'Google News', status: 'failed', reason: 'timeout' }], errors: ['News sources did not answer (rate-limited, timed out). Tried: GDELT, Google News.'] },
+  });
+  await expect(panel).toContainText('News sources did not answer (rate-limited, timed out). Tried: GDELT, Google News.');
+  await expect(panel).toContainText(/Retry in [1-4] s/);
+  const button = panel.getByRole('button', { name: /Retry/ });
+  await expect(button).toBeDisabled();
+  await expect(panel).not.toContainText(/429|ECONN|Please limit|kalev|\/Users\//);
+  await snap(page, panel, '03-news-failed');
+  await expect(button).toBeEnabled({ timeout: 10000 }); // after the spacing it can be pressed
+  await noVerdict(panel);
+});
+
+test('news panel, LOADING then RESULTS: elapsed seconds and the provider being tried, then the answer', async ({ page }) => {
+  let polls = 0;
+  const panel = await withNews(page, {
+    context: { ...base, status: 'PENDING', job_id: 'n-test-1', articles: [] },
+    news: (p) => p.route('**/api/v1/news/n-test-1', async (route) => {
+      polls += 1;
+      if (polls < 4) return route.fulfill({ json: { id: 'n-test-1', query: 'deepfake', state: 'running', current_provider: polls < 2 ? 'GDELT' : 'Google News', tried: polls < 2 ? [] : [{ provider: 'gdelt', label: 'GDELT', status: 'failed', reason: 'rate_limited', ms: 12000 }], result: null } });
+      return route.fulfill({ json: { id: 'n-test-1', query: 'deepfake', state: 'done', tried: [], result: { status: 'ok', provider: 'google_news_rss', provider_label: 'Google News', articles: [article('Found it', 'BBC', new Date().toISOString(), 'Google News')], fetched_at: new Date().toISOString(), source: 'live', age_days: 0, tried: [], retry_after_s: 0, message: null } } });
+    }),
+  });
+  await expect(panel).toContainText(/Searching the news… \d+ s, trying (GDELT|Google News)/);
+  await snap(page, panel, '04-news-loading');
+  await expect(panel).toContainText('1 article from Google News for “deepfake”', { timeout: 15000 });
+  await expect(panel.locator('li a')).toHaveCount(1);
+  await noVerdict(panel);
+});
+
+test('news panel, STALE: older cached results are labelled "cached N days ago — live sources unavailable", never as live', async ({ page }) => {
+  const old = new Date(Date.now() - 9 * 86400000).toISOString();
+  const panel = await withNews(page, { context: { ...base, query: 'nancy reagan', status: 'RETRIEVED', provider: 'gdelt', provider_label: 'GDELT', news_source: 'stale-cache', age_days: 9, news_retrieved_at: old, articles: [article('Old story', 'example.org', old, 'GDELT')] } });
+  await expect(panel).toContainText('Cached 9 days ago (GDELT) — live sources unavailable');
+  await expect(panel).toContainText('older results, not a live search');
+  await expect(panel).not.toContainText('fetched live');
+  await expect(panel.locator('li a')).toHaveCount(1);
+  await noVerdict(panel);
+  await snap(page, panel, '05-news-stale');
+});
+
+test('news panel, REAL cached answer through the real API (no mocks)', async ({ page }) => {
   await page.goto('/#analyze');
   await page.waitForTimeout(2500);
   await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
@@ -213,42 +305,23 @@ test('news context panel renders a real non-empty GDELT result set (served from 
   await page.getByRole('button', { name: /Analyze clip/ }).click();
   const panel = page.getByRole('region', { name: 'News context' });
   await expect(panel).toBeVisible({ timeout: 10 * 60 * 1000 });
-  await expect(panel).toContainText('6 articles found for “Football Manchester United”');
+  await expect(panel).toContainText(/6 articles from GDELT for “Football Manchester United”/, { timeout: 30000 });
   await expect(panel.locator('li a[href^="http"]')).toHaveCount(6);
-  await expect(panel).toContainText('served from cache');
-  for (const re of CONTEXT_NOTE) await expect(panel).toContainText(re);
-  await expect(panel.locator('.verdict')).toHaveCount(0); // context never carries a verdict
-  await panel.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(2500);
-  await panel.screenshot({ path: path.join(shots, '08-context-panel.png') });
+  await noVerdict(panel);
 });
 
-for (const [name, context, expected] of [
-  ['empty', { status: 'NO_RESULTS', query: 'zzzz qqqq', articles: [], news_source: 'live', news_retrieved_at: '2026-10-30T10:00:00Z', rate_limited: false, claim_checks: [], errors: [] }, 'No articles were returned for “zzzz qqqq”'],
-  ['rate-limited', { status: 'RATE_LIMITED', query: 'flood', articles: [], rate_limited: true, claim_checks: [], errors: ['GDELT is rate-limiting requests (HTTP 429). No news results could be retrieved right now; try again in a minute.'] }, 'rate-limited'],
-  ['not requested', { status: 'NOT_REQUESTED', query: '', articles: [], claim_checks: [], errors: [] }, 'No claim text was entered'],
-]) {
-  test(`news context panel, ${name} case, says so plainly and keeps the standing note`, async ({ page }) => {
-    await page.route('**/api/v1/analyses/*/results', async (route) => {
-      const response = await route.fetch();
-      const body = await response.json();
-      await route.fulfill({ response, json: { ...body, context } });
-    });
-    await page.goto('/#analyze');
-    await page.waitForTimeout(2500);
-    await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
-    await page.getByRole('button', { name: /Analyze clip/ }).click();
-    const panel = page.getByRole('region', { name: 'News context' });
-    await expect(panel).toBeVisible({ timeout: 10 * 60 * 1000 });
-    await expect(panel).toContainText(expected);
-    await expect(panel.locator('li a')).toHaveCount(0);
-    for (const re of CONTEXT_NOTE) await expect(panel).toContainText(re);
-    await expect(panel.locator('.verdict')).toHaveCount(0);
-    await panel.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(2500);
-    await panel.screenshot({ path: path.join(shots, `09-context-panel-${name.replace(' ', '-')}.png`) });
+test('news panel, no query entered: the panel is absent, not an empty box', async ({ page }) => {
+  await page.route('**/api/v1/analyses/*/results', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), context: { status: 'NOT_REQUESTED', query: '', articles: [], claim_checks: [], errors: [] } } });
   });
-}
+  await page.goto('/#analyze');
+  await page.waitForTimeout(2500);
+  await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
+  await page.getByRole('button', { name: /Analyze clip/ }).click();
+  await expect(page.locator('ol.engines > li').first()).toBeVisible({ timeout: 10 * 60 * 1000 });
+  await expect(page.getByRole('region', { name: 'News context' })).toHaveCount(0);
+});
 
 test('1080p: the summary line and every engine verdict are above the fold, with the whole page far shorter than before', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -257,7 +330,7 @@ test('1080p: the summary line and every engine verdict are above the fold, with 
   await page.getByRole('button', { name: /Recorded sample/ }).click();
   await expect(page.locator('ol.engines > li').first()).toBeVisible();
   await page.waitForTimeout(3000);
-  await expect(page.getByText('Multiple independent signals detected')).toBeInViewport();
+  await expect(page.getByText(/^Signals detected in two domains \(face-visual, audio\)/)).toBeInViewport();
   const rows = page.locator('ol.engines > li');
   const n = await rows.count();
   const offscreen = [];

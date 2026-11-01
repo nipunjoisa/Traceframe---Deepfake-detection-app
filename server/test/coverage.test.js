@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildReport, SUMMARY_LINES } from '../src/normalize.js';
+import { buildReport, DETECTED_LINE, SUMMARY_LINES } from '../src/normalize.js';
 
 // Raw engine results as the analyzer stores them, shaped like the three demo clips.
 const run = (engine_id, response) => ({ engine_id, execution_status: 'COMPLETED', response });
@@ -39,7 +39,9 @@ test('clip 1 (face + audio, all verdicts): headline unchanged', () => {
 
 test('clip 2 (face + audio, mixed): signals in two domains', () => {
   const { summary } = clip2();
-  assert.equal(summary.line, SUMMARY_LINES.MULTIPLE);
+  // Domains, not engines: three DeepFakeBench models and AASIST detected, but the headline counts two domains.
+  assert.equal(summary.line, 'Signals detected in two domains (face-visual, audio); Layer 1 and one DeepFakeBench model did not detect \u2014 see disagreement notice');
+  assert.doesNotMatch(summary.line, /independent/i);
   assert.equal(summary.counts.detected, 4);
 });
 
@@ -47,7 +49,8 @@ test('clip 3 (audio only, no face): not "insufficient coverage" when AASIST retu
   const report = clip3();
   const { summary } = report;
   assert.notEqual(summary.line, SUMMARY_LINES.INSUFFICIENT);
-  assert.equal(summary.line, SUMMARY_LINES.ONE_DOMAIN);
+  assert.equal(summary.line, 'Signals detected in one domain (audio); Layer 1 did not detect');
+  assert.match(summary.line, DETECTED_LINE);
   assert.deepEqual(summary.modalities, { face: false, audio: true });
   assert.equal(summary.mostly_inconclusive, false);
   // 4 face detectors + SyncNet (needs a face) are not applicable, not gaps; Layer 1 and AASIST count.

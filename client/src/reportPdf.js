@@ -53,7 +53,7 @@ export function downloadPdf({ rows, filename, durationS, video, summary, disagre
   }
   y = my + 10;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...MUTED);
-  const intro = [summary, ...disagreements, 'Each engine reports independently. This report intentionally contains no combined real/fake score; read each verdict on its own.'].filter(Boolean).join(' ');
+  const intro = [summary, ...disagreements, 'Each engine reports on its own. This report intentionally contains no combined real/fake score; read each verdict on its own.'].filter(Boolean).join(' ');
   const note = doc.splitTextToSize(intro, W - 2 * M);
   doc.text(note, M, y); y += note.length * 13 + 22;
 

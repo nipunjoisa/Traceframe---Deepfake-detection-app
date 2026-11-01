@@ -1,6 +1,6 @@
 # TraceFrame MERN: Layer 2 (Deepfake Detection V2)
 
-TraceFrame is a forensic orchestration platform: **Upload → Analyse → Report**. It sends a video to independent detection engines and reports what each engine checked, what it found, and how certain it is. It never produces a single fused score or a REAL/FAKE label. The authoritative design is [docs/LAYER2_Platform_Design_Document_FINAL.docx](docs/LAYER2_Platform_Design_Document_FINAL.docx).
+TraceFrame is a forensic orchestration platform: **Upload → Analyse → Report**. It sends a video to separate detection engines and reports what each engine checked, what it found, and how certain it is. It never produces a single fused score or a REAL/FAKE label. The authoritative design is [docs/LAYER2_Platform_Design_Document_FINAL.docx](docs/LAYER2_Platform_Design_Document_FINAL.docx).
 
 ## Stack
 

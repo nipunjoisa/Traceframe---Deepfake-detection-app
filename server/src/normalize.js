@@ -448,13 +448,47 @@ export function groupFindings(findings) {
 // percentages, no REAL/FAKE. "No signals detected" is only allowed when most
 // applicable engines actually ran and returned NOT_DETECTED.
 export const SUMMARY_LINES = {
-  MULTIPLE: 'Multiple independent signals detected',
-  ONE_DOMAIN: 'Signals detected in one domain; others inconclusive',
   NONE: 'No signals detected within validated ranges',
   NONE_UNCALIBRATED: 'No signals detected by the engines that ran (uncalibrated)',
   UNFAMILIAR: 'Content flagged as unfamiliar to validated engines',
   INSUFFICIENT: 'Insufficient engine coverage to assess',
 };
+
+// When something is detected the headline counts DOMAINS, never engines, and never says "independent": engines in
+// one domain can share training data (the DeepFakeBench models all do), so how many of them agree says nothing about
+// confirmation. Each detected domain is named; engines that did not detect are named too, grouped by family.
+const DOMAIN_NAMES = { Face: 'face-visual', FullScene: 'full-scene', Audio: 'audio', AV: 'audio-visual', Provenance: 'provenance', Metadata: 'container metadata', Speech: 'speech', Identity: 'identity', Context: 'context' };
+const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const word = (n) => COUNT_WORDS[n] ?? String(n);
+export const DETECTED_LINE = /^Signals detected in (one|two|three|four|five|six|seven|eight|nine|\d+) domains? \(/;
+
+function familyOf(f) {
+  const id = String(f.engine_id ?? '');
+  if (id.includes('deepfakebench')) return { key: 'deepfakebench', one: 'DeepFakeBench model', many: 'DeepFakeBench models' };
+  if (id.includes('layer1')) return { key: 'layer1', one: 'Layer 1', many: 'Layer 1' };
+  return { key: id, one: f.label ?? id, many: f.label ?? id };
+}
+
+export function detectedSummaryLine(findings, disagreements = []) {
+  const domains = [...new Set(findings.filter((f) => f.outcome === 'DETECTED').map((f) => f.domain))];
+  const names = domains.map((d) => DOMAIN_NAMES[d] ?? String(d).toLowerCase());
+  let line = `Signals detected in ${word(domains.length)} domain${domains.length === 1 ? '' : 's'} (${names.join(', ')})`;
+  const groups = new Map();
+  for (const f of findings.filter((x) => x.outcome === 'NOT_DETECTED')) {
+    const fam = familyOf(f);
+    const g = groups.get(fam.key) ?? { fam, n: 0 };
+    g.n += 1;
+    groups.set(fam.key, g);
+  }
+  if (groups.size) {
+    const phrases = [...groups.values()].map(({ fam, n }) => (fam.key === 'deepfakebench' ? `${word(n)} ${n === 1 ? fam.one : fam.many}` : fam.one));
+    line += `; ${phrases.join(' and ')} did not detect`;
+    if (disagreements.some((d) => domains.includes(d.domain))) line += ' \u2014 see disagreement notice';
+  } else if (findings.some((f) => f.outcome === 'INCONCLUSIVE')) {
+    line += '; others inconclusive';
+  }
+  return line;
+}
 
 // Coverage is assessed only for the modalities present in the clip. An engine whose input is absent
 // (no face for a face detector, no audio for an audio engine) is not applicable and is not a coverage
@@ -486,8 +520,7 @@ export function buildSummary(allFindings, openSet, clip = { has_face: null, has_
 
   let line;
   if (insufficient) line = SUMMARY_LINES.INSUFFICIENT;
-  else if (detectedDomains.length >= 2) line = SUMMARY_LINES.MULTIPLE;
-  else if (detected.length >= 1) line = SUMMARY_LINES.ONE_DOMAIN;
+  else if (detected.length >= 1) line = detectedSummaryLine(findings, findDisagreements(findings));
   else if (flaggedUnfamiliar) line = SUMMARY_LINES.UNFAMILIAR;
   else if (calibratedNotDetected * 2 > counts.total) line = SUMMARY_LINES.NONE;
   else if (counts.not_detected * 2 > counts.total) line = SUMMARY_LINES.NONE_UNCALIBRATED;
@@ -526,6 +559,7 @@ export function buildSummary(allFindings, openSet, clip = { has_face: null, has_
     mostly_inconclusive: insufficient,
     counts,
     not_applicable: notApplicable,
+    detected_domains: detectedDomains,
     modalities: { face: clip.has_face ?? null, audio: clip.has_audio ?? null },
   };
 }

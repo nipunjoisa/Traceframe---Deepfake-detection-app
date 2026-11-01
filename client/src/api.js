@@ -34,3 +34,8 @@ export async function pollUntilDone(id, onUpdate, { intervalMs = 800, maxWaitMs 
   }
   throw new Error('Analysis is taking longer than expected; it may still finish. Refresh to check.');
 }
+
+// News context: start (or join) a search, then poll the job. `fresh` asks for a live retry instead of the cache.
+export const startNews = (query, fresh = false) =>
+  fetch('/api/v1/news', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, fresh }) }).then(json);
+export const getNews = (id) => fetch(`/api/v1/news/${id}`).then(json);

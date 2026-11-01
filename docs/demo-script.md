@@ -16,7 +16,7 @@ that is the point of the demo.
 6. Fallback if anything misbehaves: **Recorded sample** (upload screen) replays a saved real run, labelled as such.
 
 ## 1. The 60-second opening
-"TraceFrame is not a detector. It is an orchestrator: it sends a clip to independent engines and shows, per engine,
+"TraceFrame is not a detector. It is an orchestrator: it sends a clip to separate engines and shows, per engine,
 what was checked, what it found and how far to trust it. There is deliberately no overall score. When engines
 disagree we show you the disagreement, because that is information."
 
@@ -43,7 +43,7 @@ This is the centrepiece. Results:
 - **DETECTED**: DeepFakeBench Xception, UCF and SPSL; AASIST (the audio is flagged as synthetic speech).
 - **NOT DETECTED**: DeepFakeBench EfficientNet-B4 and Layer 1.
 - SyncNet: **INCONCLUSIVE (marginal)**: offset -2 frames (80 ms) at confidence 6.06. That sits between the in-sync band (up to 1 frame) and the out-of-sync band (3 or more), so we do not call it. Say: the audio is not clearly out of sync, which fits a face swap onto an actor with the original recording; it is a limit of this check, not a finding either way.
-Headline: "Multiple independent signals detected", with the **engine disagreement notice** above the engines.
+Headline: "Signals detected in two domains (face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice". Say what it counts: **domains, not engines**, with the four DeepFakeBench models treated as one family because they share a training set. The **engine disagreement notice** sits above the engines.
 
 ### How to present it (say this)
 "Three face detectors say DETECTED and two say NOT DETECTED, on the same clip. Many tools would average that into 60%
@@ -52,13 +52,13 @@ and hide it, or let a majority vote decide. We refuse to, for three reasons.
    features, the phase spectrum) and generalise differently to a video none of them was trained on. One of them
    missing a deepfake tells you exactly how much to trust a NOT DETECTED from that family.
 2. **Agreement is not confirmation.** Four of the face engines are DeepFakeBench models trained on the same dataset
-   (FaceForensics++, c23). Three of them agreeing is not three independent witnesses, and the page says so.
+   (FaceForensics++, c23). Three of them agreeing is not three separate witnesses, and the page says so.
    (Point to the notice: *these are separate reports, not a vote*.)
 3. **The miss is documented, not hidden.** Layer 1 scored this clip at logit -2.62 against a threshold of +1.96, so it
    was not close. Our own evaluation says why that is unsurprising: even on faces from its own training data it
    flags only about 36% to 50% of fakes at its operating threshold, and on commercial closed-source generators it is
    at chance (AUC 0.483). The card says all of this."
-Then: "So the right reading is not 'the platform is unsure'. It is: *several independent signals, one of them
+Then: "So the right reading is not 'the platform is unsure'. It is: *signals in two domains, and within the face domain a split verdict, one of the dissenters
 from a model that is known to miss this kind of clip, and here is who said what*. A human decides."
 
 Do not say: "three out of five", "majority", "consensus", "probably fake", or give any percentage.
@@ -66,7 +66,7 @@ Do not say: "three out of five", "majority", "consensus", "probably fake", or gi
 ## 4. Clip 3: synthetic speech, no face (`3_tts_no_face.mp4`, macOS text-to-speech over a plain background)
 - AASIST: **DETECTED** (synthetic speech). Layer 1: NOT DETECTED (weak evidence marker).
 - The four face detectors and SyncNet: INCONCLUSIVE, *not applicable: no face*.
-Headline: "Signals detected in one domain; others inconclusive".
+Headline: "Signals detected in one domain (audio); Layer 1 did not detect".
 
 Say: "There is no face, so the face engines correctly decline. Declining is not a gap: coverage is judged only on what
 is in the clip (it has audio, no face), so one real verdict from the audio engine is a covered clip. Before this fix

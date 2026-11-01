@@ -310,6 +310,7 @@ export function createNewsService({ env = process.env, config = newsConfig(env),
       age_days: result.source === 'stale-cache' || result.source === 'cache' ? ageDays : 0,
       tried: job.tried,
       retry_after_s: result.status === 'failed' ? retryAfterSeconds() : 0,
+      message: result.status === 'failed' ? failureMessage(job.tried) : null,
     };
     return job.result;
   }

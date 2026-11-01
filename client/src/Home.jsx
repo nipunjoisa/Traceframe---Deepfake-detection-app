@@ -110,7 +110,7 @@ export function Home({ limits, error, onAnalyze, onSample, goRef }) {
               </h1>
               <p className="t-label c-amber eyebrow fade" style={{ '--d': 4 }}>Stop guessing. Start verifying.</p>
               <p className="t-body fade" style={{ '--d': 5 }}>
-                Drop in any video clip. Independent engines examine it and report back one by one, so you can judge the evidence with context, conviction and clarity.
+                Drop in any video clip. Separate engines examine it and report back one by one, so you can judge the evidence with context, conviction and clarity.
               </p>
               <p className="fade" style={{ '--d': 6, marginTop: 'var(--spacing-30)' }}>
                 <a className="btn-primary" href="/#analyze" onClick={(e) => { e.preventDefault(); pager.current?.go(2); }}>Analyze a clip</a>

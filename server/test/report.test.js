@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildReport, buildSummary, DISAGREEMENT_NOTE,
-  DISAGREEMENT_NO_VOTE_NOTE, findDisagreements, groupFindings, SUMMARY_LINES } from '../src/normalize.js';
+  DETECTED_LINE, DISAGREEMENT_NO_VOTE_NOTE, findDisagreements, groupFindings, SUMMARY_LINES } from '../src/normalize.js';
 import { runEngines } from '../src/analyzer.js';
 
 const finding = (domain, outcome, technique = 'Spatial', calibration = 'UNCALIBRATED') => ({
@@ -24,15 +24,16 @@ test('summary line comes only from the fixed vocabulary, with no percentages or 
   ];
   for (const [findings, openSet] of cases) {
     const summary = buildSummary(findings, openSet);
-    assert.ok(VOCABULARY.includes(summary.line), summary.line);
+    assert.ok(VOCABULARY.includes(summary.line) || DETECTED_LINE.test(summary.line), summary.line);
+    assert.doesNotMatch(summary.line, /independent/i);
     const text = `${summary.line} ${summary.coverage_note}`;
     assert.doesNotMatch(text, /%|\bFAKE\b|\bREAL\b/);
   }
 });
 
 test('summary picks the right vocabulary entry', () => {
-  assert.equal(buildSummary([finding('Face', 'DETECTED'), finding('Audio', 'DETECTED')]).line, SUMMARY_LINES.MULTIPLE);
-  assert.equal(buildSummary([finding('Face', 'DETECTED'), finding('Face', 'DETECTED')]).line, SUMMARY_LINES.ONE_DOMAIN);
+  assert.equal(buildSummary([finding('Face', 'DETECTED'), finding('Audio', 'DETECTED')]).line, 'Signals detected in two domains (face-visual, audio)');
+  assert.equal(buildSummary([finding('Face', 'DETECTED'), finding('Face', 'DETECTED')]).line, 'Signals detected in one domain (face-visual)');
   const calibratedUnfamiliar = { outcome: null, status: 'UNFAMILIAR', calibration: 'CALIBRATED' };
   assert.equal(buildSummary([finding('Face', 'NOT_DETECTED')], calibratedUnfamiliar).line, SUMMARY_LINES.UNFAMILIAR);
   assert.equal(buildSummary([calibrated('Face', 'NOT_DETECTED')]).line, SUMMARY_LINES.NONE);
@@ -155,6 +156,16 @@ test('more engines in one domain agreeing does not upgrade the summary line', ()
   const face = (id) => ({ engine_id: id, domain: 'Face', technique: 'Spatial', outcome: 'DETECTED', calibration: 'UNCALIBRATED' });
   const one = buildSummary([face('face.a'), { engine_id: 'audio.x', domain: 'Audio', technique: 'Frequency', outcome: 'NOT_DETECTED', calibration: 'UNCALIBRATED' }], null);
   const many = buildSummary([face('face.a'), face('face.b'), face('face.c'), face('face.d'), { engine_id: 'audio.x', domain: 'Audio', technique: 'Frequency', outcome: 'NOT_DETECTED', calibration: 'UNCALIBRATED' }], null);
-  assert.equal(one.line, SUMMARY_LINES.ONE_DOMAIN);
-  assert.equal(many.line, SUMMARY_LINES.ONE_DOMAIN);
+  assert.equal(one.line, 'Signals detected in one domain (face-visual); audio.x did not detect');
+  assert.equal(many.line, one.line);
+});
+
+test('DeepFakeBench models are one family: any number of them detecting still reads as ONE domain, and dissent is named by family', () => {
+  const f = (engine_id, domain, outcome) => ({ engine_id, domain, technique: 'Spatial', outcome, calibration: 'UNCALIBRATED' });
+  const dfb = (n, outcome) => f(`face.spatial.deepfakebench_${n}`, 'Face', outcome);
+  const line = buildSummary([dfb('a', 'DETECTED'), dfb('b', 'DETECTED'), dfb('c', 'DETECTED'), dfb('d', 'NOT_DETECTED'), f('face.spatial.layer1', 'Face', 'NOT_DETECTED')], null).line;
+  assert.equal(line, 'Signals detected in one domain (face-visual); one DeepFakeBench model and Layer 1 did not detect \u2014 see disagreement notice');
+  const four = buildSummary([dfb('a', 'DETECTED'), dfb('b', 'DETECTED'), dfb('c', 'DETECTED'), dfb('d', 'DETECTED')], null).line;
+  assert.equal(four, 'Signals detected in one domain (face-visual)', 'four agreeing models are still one domain, not four signals');
+  for (const text of [line, four]) assert.doesNotMatch(text, /independent|multiple|majority|consensus/i);
 });

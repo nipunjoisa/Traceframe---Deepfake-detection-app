@@ -284,7 +284,7 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
           <section aria-live="polite" style={{ minWidth: 0 }}>
             <Disagreements report={report} />
             <Groups rows={rows} report={report} />
-            <ContextPanel context={report.context} />
+            <ContextPanel context={report.context} recorded={recorded} />
             <DiagnosticsList diagnostics={report.diagnostics} />
             <OpenSetCard openSet={openSet} />
             {frames?.frames?.length > 0 && (

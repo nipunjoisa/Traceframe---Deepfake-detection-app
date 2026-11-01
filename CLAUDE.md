@@ -1,7 +1,7 @@
 # TraceFrame MERN — Layer 2 (Deepfake Detection V2)
 
 ## Why
-Layer 2 is the forensic orchestration platform: **Upload → Analyse → Report**. It dispatches a video to independent detection engines and reports *what was checked, by which engine, what each found, and how certain it is*. It is NOT itself a detector. Layer 1 (the CLIP research model) is just one swappable engine behind a contract.
+Layer 2 is the forensic orchestration platform: **Upload → Analyse → Report**. It dispatches a video to separate detection engines and reports *what was checked, by which engine, what each found, and how certain it is*. It is NOT itself a detector. Layer 1 (the CLIP research model) is just one swappable engine behind a contract.
 
 Authoritative design: `docs/LAYER2_Platform_Design_Document_FINAL.docx` (v2.0). Read the relevant section before changing behavior; if code and doc conflict on a platform matter, the doc wins.
 

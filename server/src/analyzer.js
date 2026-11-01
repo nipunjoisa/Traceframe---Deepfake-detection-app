@@ -91,7 +91,7 @@ export function contextFromNews(base, result, job) {
     age_days: result.age_days,
     retry_after_s: result.retry_after_s,
     rate_limited: rateLimited && result.status === 'failed',
-    errors: [...(base.errors ?? []), ...(result.status === 'failed' ? [failureMessage(job.tried)] : [])],
+    errors: [...(base.errors ?? []), ...(result.status === 'failed' ? [result.message ?? failureMessage(job.tried)] : [])],
   };
 }
 
