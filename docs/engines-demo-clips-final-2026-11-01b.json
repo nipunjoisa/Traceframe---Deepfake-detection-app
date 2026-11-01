@@ -1,0 +1,3806 @@
+{
+  "1_real_face.mp4": {
+    "analysis_id": "6ae756f5dc826ee424464ddc",
+    "seconds": 13.073,
+    "summary": {
+      "line": "Signals detected in one domain (full-scene visual); Layer 1 and four DeepFakeBench models and AASIST synthetic-speech detector and SyncNet audio-visual synchrony did not detect",
+      "coverage_note": "1 of 9 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 8 of 8 reported outcome(s) come from uncalibrated engines.",
+      "mostly_inconclusive": false,
+      "counts": {
+        "detected": 1,
+        "not_detected": 7,
+        "inconclusive": 1,
+        "total": 9
+      },
+      "not_applicable": 0,
+      "detected_domains": [
+        "FullScene"
+      ],
+      "modalities": {
+        "face": true,
+        "audio": true
+      }
+    },
+    "open_set": {
+      "engine_id": "face.spatial.layer1.openset",
+      "label": "Unseen-content score (Layer 1, raw)",
+      "domain": "Face",
+      "technique": "Spatial",
+      "outcome": null,
+      "status": "RAW SCORE ONLY, NOT INTERPRETED",
+      "confidence": null,
+      "raw_score": 1344.0181320340773,
+      "calibration": "UNCALIBRATED",
+      "caution": null,
+      "applicability": "APPLICABLE",
+      "evidence": {
+        "items": [],
+        "ood_score": 1344.0181320340773,
+        "ood_in_sample_p95": 883.87,
+        "threshold": null
+      },
+      "attribution": null,
+      "ood_score": 1344.0181320340773,
+      "provenance": {
+        "engine_version": "f266067/55f916d2/r2 (layer1-v1.1, CLIP ViT-B/16)",
+        "model_hash": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
+        "source": "external adapter",
+        "validated_on": [
+          "GenVidBench",
+          "CoCoVideo",
+          "FF++ / DF40 faces (single face source)"
+        ],
+        "wrapper_version": "3.0.0"
+      },
+      "notes": "Layer 1 is wired in and returned a raw unseen-content score of 1344.0 (in-sample p95 reference 883.87; 32% of held-out in-distribution videos exceed it). This score was validated and found to track dataset identity rather than generator novelty: it separates datasets, not generators. In measurement it ranked closed-source fakes (AUROC 0.64), open-weight fakes (0.63) and real videos from the same set (0.63) alike, and a genuinely held-out generator scored 0.25, i.e. it looked less novel than familiar data. It is reported for transparency only and must not be read as evidence of an unseen generator.",
+      "placeholder": false
+    },
+    "findings": [
+      {
+        "engine_id": "provenance.semantic.c2pa",
+        "label": "C2PA Content Credentials verifier",
+        "domain": "Provenance",
+        "technique": "Semantic",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": null,
+        "informational": false,
+        "inconclusive_reason": "absent",
+        "requires": [],
+        "family": null,
+        "weights": null,
+        "intro": null,
+        "summary_excluded": true,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "c2pa manifest",
+              "value": "absent"
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "c2patool (C2PA Content Credentials)",
+          "model_hash": null,
+          "source": "built-in",
+          "validated_on": [],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "No Content Credentials found in this file. Absence of credentials is not evidence of forgery or manipulation.",
+        "placeholder": false,
+        "limitations": [
+          "Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.",
+          "DETECTED here requires BOTH a verified signature AND a trusted signer, and means the manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.",
+          "A valid signature from an untrusted or unknown signer that declares AI generation is INCONCLUSIVE, with the declaration quoted: without a trust chain, such a manifest cannot be distinguished from one attached to authentic footage to discredit it.",
+          "NOT_DETECTED means a manifest is present and verifies. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful. Manifests that only record \"edited with AI tools\" are reported verbatim and stay NOT_DETECTED.",
+          "Signers count as trusted only if their certificate chains to an anchor in the trust list configured by C2PA_TRUST_ANCHORS (passed to c2patool). With no trust list configured, no signer is trusted and DETECTED cannot occur. An untrusted signer proves integrity since signing, not the signer's identity.",
+          "A manifest that fails verification, or a format c2patool cannot read (for example WebM), is reported as unverifiable, not as a forgery."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 11
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.spatial.layer1",
+        "label": "Layer 1 unified detector (CLIP ViT-B/16)",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "NOT_DETECTED",
+        "confidence": null,
+        "raw_score": 0.15601993200504563,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [],
+        "family": {
+          "key": "layer1",
+          "label": "Layer 1",
+          "training_data": "GenVidBench, CoCoVideo, FF++/DF40 faces"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "NOT_DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "video_logit",
+              "value": -2.2863
+            },
+            {
+              "metric": "operating_threshold_logit",
+              "value": 1.9634
+            },
+            {
+              "metric": "temperature",
+              "value": 1.3544
+            },
+            {
+              "metric": "p_fake_temperature_scaled",
+              "value": 0.156
+            },
+            {
+              "metric": "unseen_content_score_raw",
+              "value": 1344.02
+            },
+            {
+              "metric": "unseen_content_in_sample_p95",
+              "value": 883.87
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": 1344.0181320340773,
+        "provenance": {
+          "engine_version": "f266067/55f916d2/r2 (layer1-v1.1, CLIP ViT-B/16)",
+          "model_hash": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
+          "source": "external adapter",
+          "validated_on": [
+            "GenVidBench",
+            "CoCoVideo",
+            "FF++ / DF40 faces (single face source)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Layer 1 did not flag this clip: video logit -2.29 at or below the operating threshold 1.963 (95% real TPR on the pooled validation sets). This is weak evidence, not a clearance; see limitations. Preliminary research model: near chance on commercial closed-source generators, and false-positive rate on real video varies by source (0.01 to 0.28).",
+        "placeholder": false,
+        "limitations": [
+          "Preliminary research model, one engine among several: not authoritative and not a validated product.",
+          "NOT_DETECTED from Layer 1 is weak evidence and does not clear a clip. On commercial closed-source generators (Grok Imagine, Kling 3.0, Veo 3.1, Wan 2.6) it is at chance: pooled AUC 0.483 (95% CI 0.441 to 0.520). At the operating threshold it flags about 12% of Wan 2.6 fakes and under 1% of Grok Imagine, Kling 3.0 and Veo 3.1 fakes (DF26, evaluation only).",
+          "In-domain recall is limited even on its own benchmarks: at the operating threshold it detects about 81% of fakes on its scene test set, 55% on Mora (held out) and CoCoVideo test, 81% on Jimeng (held out), but only 36% on face test_seen and 50% on the held-out simswap face method (dfd-v2 m40, frozen 12k checkpoint). A miss is common, including on faces of the kind it was trained on.",
+          "On held-out generators from its own training benchmarks the AUC is 0.93 (Mora) and 0.84 (Jimeng); this does not carry over to generators outside those benchmarks.",
+          "False-positive rate on real video varies by source, from about 0.01 to 0.28 against a 0.05 target (0.28 on CoCoVideo Jimeng reals): the operating threshold does not transfer across datasets.",
+          "The frozen checkpoint is a single training seed (seed 0); AUC on held-out generators varies by up to 0.10 between seeds.",
+          "Face evidence rests on a single face-data family (FF++ / DF40 origin); there is no evidence for other face sources.",
+          "The re-encode step is only reproducible on the reference encoder build; scores shift on other builds (see warnings on this result)."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 1774
+        },
+        "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
+        "runtime": {
+          "called_via": "service",
+          "device": "mps",
+          "recipe": "r2",
+          "ffmpeg": "ffmpeg version 9.0.2",
+          "libx264": "core 165 r3222 b35605a",
+          "torch": "2.14.1",
+          "open_clip": "3.3.0",
+          "reference_ffmpeg": "ffmpeg version 9.0.2",
+          "reference_libx264": "core 165 r3222 b35605a",
+          "encoder_matches_reference": true,
+          "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
+          "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
+          "inference_seconds": 1.7552
+        }
+      },
+      {
+        "engine_id": "fullscene.temporal.aigvdet",
+        "label": "AIGVDet (RGB + optical flow)",
+        "domain": "FullScene",
+        "technique": "Temporal",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": 0.5114,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": "marginal",
+        "requires": [],
+        "family": {
+          "key": "aigvdet-moonvalley",
+          "label": "AIGVDet",
+          "training_data": "Moonvalley text-to-video (550 clips) vs YouTube-VOS reals"
+        },
+        "weights": {
+          "source": "Official AIGVDet release (Google Drive; optical.pth and RAFT hash-identical to it; original.pth from the Hugging Face mirror OrkaZeta/AIGVDet)",
+          "licence": "academic research only, commercial use prohibited (README); RAFT BSD-3-Clause"
+        },
+        "intro": null,
+        "summary_excluded": false,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "rgb_branch_mean_fake_probability_uncalibrated",
+              "value": 0.4901
+            },
+            {
+              "metric": "optical_flow_branch_mean_fake_probability_uncalibrated",
+              "value": 0.5328
+            },
+            {
+              "metric": "frame_pairs_scored",
+              "value": 8
+            },
+            {
+              "metric": "frames_downscaled_above_px",
+              "value": 960
+            }
+          ],
+          "reported_outcome": "DETECTED",
+          "margin": 0.023
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "AIGVDet (multimediaFor/AIGVDet, commit 5e0d5dd; ResNet-50 RGB + RAFT optical-flow branches)",
+          "model_hash": "c2df6f477a590f4b+23a167ba7adccb64+fcfa4125d6418f4d",
+          "source": "external adapter",
+          "validated_on": [
+            "Moonvalley text-to-video vs YouTube-VOS (AIGVDet paper)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Low-confidence read (marginal read, uncalibrated): engine reported DETECTED but its normalised margin from its own decision boundary is 0.02, below 0.2. Trained on one generator; closed-source commercial generators are outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on only 550 text-to-video clips from one generator (Moonvalley) against 550 real YouTube-VOS clips (AIGVDet paper). Anything unlike that data is out of its validated range.",
+          "Verdict uses the authors' code default of 0.5 on 0.5 x RGB-branch + 0.5 x optical-flow-branch. The paper itself evaluates at 0.1; a lower threshold was not used and nothing was tuned on any clip.",
+          "Deviations from the reference demo, for speed: 8 adjacent-frame pairs spread over the clip (not every frame), frames wider than 960 px shrunk before optical flow. Weights: licence is academic research only, commercial use prohibited.",
+          "Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector's training data; expect it to miss them. Layer 1 is at chance on them too.",
+          "Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.",
+          "Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
+          "Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable)."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 8225
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "fullscene.temporal.demamba",
+        "label": "DeMamba (X-CLIP + Mamba, third-party fine-tune)",
+        "domain": "FullScene",
+        "technique": "Temporal",
+        "outcome": "DETECTED",
+        "confidence": null,
+        "raw_score": 0.9987,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [],
+        "family": {
+          "key": "genvideo-100k",
+          "label": "DeMamba (third-party)",
+          "training_data": "GenVideo-100K (2023-24 open-source generators; Kinetics-400 / Youku reals)"
+        },
+        "weights": {
+          "source": "THIRD-PARTY: huggingface.co/Ahsanz/DeMamba-GenVideo100K best_acc.pth (not released by the DeMamba authors)",
+          "licence": "Apache-2.0 per the uploader's model card (unverified); DeMamba code Apache-2.0"
+        },
+        "intro": null,
+        "summary_excluded": false,
+        "status": "DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "fake_probability_uncalibrated",
+              "value": 0.9987
+            },
+            {
+              "metric": "frames_sampled",
+              "value": 32
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeMamba X-CLIP+Mamba, THIRD-PARTY fine-tune (Ahsanz/DeMamba-GenVideo100K best_acc.pth), not the authors' release",
+          "model_hash": "f89897c72b595aa85a524e59083919cebb0b92161d2a694a2cbffbdd8456ce17",
+          "source": "external adapter",
+          "validated_on": [
+            "GenVideo validation set (uploader's own report)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Generated-video signal present (X-CLIP + Mamba clip score above the engine's default threshold 0.5). Third-party checkpoint; the uploader reports 83% real recall on GenVideo.",
+        "placeholder": false,
+        "limitations": [
+          "THIRD-PARTY fine-tune: the checkpoint was trained and uploaded by an individual Hugging Face user (Ahsanz) on GenVideo-100K using the DeMamba code. The DeMamba authors have released code and data but no checkpoint. It is not the authors' model and its provenance is unverified beyond its SHA-256.",
+          "The uploader's own validation reports a real-video recall of 0.83 on GenVideo (about 17% of real clips flagged), and an AP of 0.21 on the Sora subset. Real clips of any kind may be flagged.",
+          "Trained on GenVideo-100K (2023-24 open-source generators, real videos from Kinetics-400 and Youku). Verdict is the sigmoid-0.5 rule of the uploader's evaluation script; nothing was tuned on any clip.",
+          "Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector's training data; expect it to miss them. Layer 1 is at chance on them too.",
+          "Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.",
+          "Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
+          "Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable)."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 1771
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.spatial.deepfakebench",
+        "label": "DeepFakeBench face-forgery detector",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "NOT_DETECTED",
+        "confidence": null,
+        "raw_score": 0.9627,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+          "face"
+        ],
+        "family": {
+          "key": "deepfakebench",
+          "label": "DeepFakeBench models",
+          "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "NOT_DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "frames_sampled",
+              "value": 32
+            },
+            {
+              "metric": "frames_with_face",
+              "value": 26
+            },
+            {
+              "metric": "mean_fake_probability_uncalibrated",
+              "value": 0.0373
+            },
+            {
+              "metric": "min_frame_fake_probability",
+              "value": 0.0046
+            },
+            {
+              "metric": "max_frame_fake_probability",
+              "value": 0.1457
+            },
+            {
+              "metric": "frames_above_0_5",
+              "value": 0
+            }
+          ],
+          "frames": [
+            {
+              "time_s": 5.81,
+              "fake_probability": 0.0046
+            },
+            {
+              "time_s": 6.77,
+              "fake_probability": 0.0121
+            },
+            {
+              "time_s": 7.74,
+              "fake_probability": 0.0222
+            },
+            {
+              "time_s": 8.71,
+              "fake_probability": 0.029
+            },
+            {
+              "time_s": 9.68,
+              "fake_probability": 0.0199
+            },
+            {
+              "time_s": 10.64,
+              "fake_probability": 0.0476
+            },
+            {
+              "time_s": 11.61,
+              "fake_probability": 0.0179
+            },
+            {
+              "time_s": 12.58,
+              "fake_probability": 0.019
+            },
+            {
+              "time_s": 13.55,
+              "fake_probability": 0.0171
+            },
+            {
+              "time_s": 14.51,
+              "fake_probability": 0.0083
+            },
+            {
+              "time_s": 15.48,
+              "fake_probability": 0.011
+            },
+            {
+              "time_s": 16.45,
+              "fake_probability": 0.0449
+            },
+            {
+              "time_s": 17.42,
+              "fake_probability": 0.0541
+            },
+            {
+              "time_s": 18.39,
+              "fake_probability": 0.0252
+            },
+            {
+              "time_s": 19.35,
+              "fake_probability": 0.031
+            },
+            {
+              "time_s": 20.32,
+              "fake_probability": 0.0255
+            },
+            {
+              "time_s": 21.29,
+              "fake_probability": 0.0436
+            },
+            {
+              "time_s": 22.26,
+              "fake_probability": 0.0248
+            },
+            {
+              "time_s": 23.22,
+              "fake_probability": 0.0296
+            },
+            {
+              "time_s": 24.19,
+              "fake_probability": 0.0701
+            },
+            {
+              "time_s": 25.16,
+              "fake_probability": 0.016
+            },
+            {
+              "time_s": 26.13,
+              "fake_probability": 0.0513
+            },
+            {
+              "time_s": 27.09,
+              "fake_probability": 0.1265
+            },
+            {
+              "time_s": 28.06,
+              "fake_probability": 0.0404
+            },
+            {
+              "time_s": 29.03,
+              "fake_probability": 0.1457
+            },
+            {
+              "time_s": 30,
+              "fake_probability": 0.0319
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeepfakeBench Xception (SCLBD/DeepfakeBench v1.0.1 xception_best.pth, FF++ c23)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "FaceForensics++ (c23)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "No face-manipulation signal found (mean fake probability at or below 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+          "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+          "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 9905
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.spatial.deepfakebench_effnb4",
+        "label": "DeepFakeBench EfficientNet-B4",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "NOT_DETECTED",
+        "confidence": null,
+        "raw_score": 0.9836,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+          "face"
+        ],
+        "family": {
+          "key": "deepfakebench",
+          "label": "DeepFakeBench models",
+          "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "NOT_DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "frames_sampled",
+              "value": 32
+            },
+            {
+              "metric": "frames_with_face",
+              "value": 26
+            },
+            {
+              "metric": "mean_fake_probability_uncalibrated",
+              "value": 0.0164
+            },
+            {
+              "metric": "min_frame_fake_probability",
+              "value": 0.0004
+            },
+            {
+              "metric": "max_frame_fake_probability",
+              "value": 0.144
+            },
+            {
+              "metric": "frames_above_0_5",
+              "value": 0
+            }
+          ],
+          "frames": [
+            {
+              "time_s": 5.81,
+              "fake_probability": 0.0031
+            },
+            {
+              "time_s": 6.77,
+              "fake_probability": 0.0097
+            },
+            {
+              "time_s": 7.74,
+              "fake_probability": 0.0054
+            },
+            {
+              "time_s": 8.71,
+              "fake_probability": 0.0009
+            },
+            {
+              "time_s": 9.68,
+              "fake_probability": 0.0064
+            },
+            {
+              "time_s": 10.64,
+              "fake_probability": 0.005
+            },
+            {
+              "time_s": 11.61,
+              "fake_probability": 0.0055
+            },
+            {
+              "time_s": 12.58,
+              "fake_probability": 0.0052
+            },
+            {
+              "time_s": 13.55,
+              "fake_probability": 0.0005
+            },
+            {
+              "time_s": 14.51,
+              "fake_probability": 0.0016
+            },
+            {
+              "time_s": 15.48,
+              "fake_probability": 0.0019
+            },
+            {
+              "time_s": 16.45,
+              "fake_probability": 0.144
+            },
+            {
+              "time_s": 17.42,
+              "fake_probability": 0.0033
+            },
+            {
+              "time_s": 18.39,
+              "fake_probability": 0.0467
+            },
+            {
+              "time_s": 19.35,
+              "fake_probability": 0.0183
+            },
+            {
+              "time_s": 20.32,
+              "fake_probability": 0.0084
+            },
+            {
+              "time_s": 21.29,
+              "fake_probability": 0.0035
+            },
+            {
+              "time_s": 22.26,
+              "fake_probability": 0.0182
+            },
+            {
+              "time_s": 23.22,
+              "fake_probability": 0.0004
+            },
+            {
+              "time_s": 24.19,
+              "fake_probability": 0.0428
+            },
+            {
+              "time_s": 25.16,
+              "fake_probability": 0.0072
+            },
+            {
+              "time_s": 26.13,
+              "fake_probability": 0.0076
+            },
+            {
+              "time_s": 27.09,
+              "fake_probability": 0.0128
+            },
+            {
+              "time_s": 28.06,
+              "fake_probability": 0.0096
+            },
+            {
+              "time_s": 29.03,
+              "fake_probability": 0.0112
+            },
+            {
+              "time_s": 30,
+              "fake_probability": 0.0469
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeepfakeBench EfficientNet-B4 (Tan and Le 2019; SCLBD/DeepfakeBench v1.0.1 effnb4_best.pth, FF++ c23)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "FaceForensics++ (c23)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "No face-manipulation signal found (mean fake probability at or below 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+          "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+          "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 10896
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.spatial.deepfakebench_ucf",
+        "label": "DeepFakeBench UCF (common forgery features)",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "NOT_DETECTED",
+        "confidence": null,
+        "raw_score": 0.9963,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+          "face"
+        ],
+        "family": {
+          "key": "deepfakebench",
+          "label": "DeepFakeBench models",
+          "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "NOT_DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "frames_sampled",
+              "value": 32
+            },
+            {
+              "metric": "frames_with_face",
+              "value": 26
+            },
+            {
+              "metric": "mean_fake_probability_uncalibrated",
+              "value": 0.0037
+            },
+            {
+              "metric": "min_frame_fake_probability",
+              "value": 0.0013
+            },
+            {
+              "metric": "max_frame_fake_probability",
+              "value": 0.0131
+            },
+            {
+              "metric": "frames_above_0_5",
+              "value": 0
+            }
+          ],
+          "frames": [
+            {
+              "time_s": 5.81,
+              "fake_probability": 0.0034
+            },
+            {
+              "time_s": 6.77,
+              "fake_probability": 0.004
+            },
+            {
+              "time_s": 7.74,
+              "fake_probability": 0.0032
+            },
+            {
+              "time_s": 8.71,
+              "fake_probability": 0.0078
+            },
+            {
+              "time_s": 9.68,
+              "fake_probability": 0.0038
+            },
+            {
+              "time_s": 10.64,
+              "fake_probability": 0.0021
+            },
+            {
+              "time_s": 11.61,
+              "fake_probability": 0.0025
+            },
+            {
+              "time_s": 12.58,
+              "fake_probability": 0.0016
+            },
+            {
+              "time_s": 13.55,
+              "fake_probability": 0.002
+            },
+            {
+              "time_s": 14.51,
+              "fake_probability": 0.0021
+            },
+            {
+              "time_s": 15.48,
+              "fake_probability": 0.0028
+            },
+            {
+              "time_s": 16.45,
+              "fake_probability": 0.0044
+            },
+            {
+              "time_s": 17.42,
+              "fake_probability": 0.0019
+            },
+            {
+              "time_s": 18.39,
+              "fake_probability": 0.0037
+            },
+            {
+              "time_s": 19.35,
+              "fake_probability": 0.0028
+            },
+            {
+              "time_s": 20.32,
+              "fake_probability": 0.0131
+            },
+            {
+              "time_s": 21.29,
+              "fake_probability": 0.0064
+            },
+            {
+              "time_s": 22.26,
+              "fake_probability": 0.0033
+            },
+            {
+              "time_s": 23.22,
+              "fake_probability": 0.0022
+            },
+            {
+              "time_s": 24.19,
+              "fake_probability": 0.0026
+            },
+            {
+              "time_s": 25.16,
+              "fake_probability": 0.0013
+            },
+            {
+              "time_s": 26.13,
+              "fake_probability": 0.0017
+            },
+            {
+              "time_s": 27.09,
+              "fake_probability": 0.0028
+            },
+            {
+              "time_s": 28.06,
+              "fake_probability": 0.0029
+            },
+            {
+              "time_s": 29.03,
+              "fake_probability": 0.0057
+            },
+            {
+              "time_s": 30,
+              "fake_probability": 0.0053
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeepfakeBench UCF (Yan et al. 2023, uncovering common features; SCLBD/DeepfakeBench v1.0.1 ucf_best.pth, FF++ c23)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "FaceForensics++ (c23)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "No face-manipulation signal found (mean fake probability at or below 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+          "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+          "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 12479
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.frequency.deepfakebench_spsl",
+        "label": "DeepFakeBench SPSL (spatial-phase)",
+        "domain": "Face",
+        "technique": "Frequency",
+        "outcome": "NOT_DETECTED",
+        "confidence": null,
+        "raw_score": 0.8,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+          "face"
+        ],
+        "family": {
+          "key": "deepfakebench",
+          "label": "DeepFakeBench models",
+          "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "NOT_DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "frames_sampled",
+              "value": 32
+            },
+            {
+              "metric": "frames_with_face",
+              "value": 26
+            },
+            {
+              "metric": "mean_fake_probability_uncalibrated",
+              "value": 0.2
+            },
+            {
+              "metric": "min_frame_fake_probability",
+              "value": 0.0636
+            },
+            {
+              "metric": "max_frame_fake_probability",
+              "value": 0.3665
+            },
+            {
+              "metric": "frames_above_0_5",
+              "value": 0
+            }
+          ],
+          "frames": [
+            {
+              "time_s": 5.81,
+              "fake_probability": 0.1042
+            },
+            {
+              "time_s": 6.77,
+              "fake_probability": 0.1332
+            },
+            {
+              "time_s": 7.74,
+              "fake_probability": 0.0636
+            },
+            {
+              "time_s": 8.71,
+              "fake_probability": 0.1339
+            },
+            {
+              "time_s": 9.68,
+              "fake_probability": 0.3084
+            },
+            {
+              "time_s": 10.64,
+              "fake_probability": 0.1594
+            },
+            {
+              "time_s": 11.61,
+              "fake_probability": 0.2683
+            },
+            {
+              "time_s": 12.58,
+              "fake_probability": 0.3117
+            },
+            {
+              "time_s": 13.55,
+              "fake_probability": 0.1447
+            },
+            {
+              "time_s": 14.51,
+              "fake_probability": 0.167
+            },
+            {
+              "time_s": 15.48,
+              "fake_probability": 0.1091
+            },
+            {
+              "time_s": 16.45,
+              "fake_probability": 0.3665
+            },
+            {
+              "time_s": 17.42,
+              "fake_probability": 0.2221
+            },
+            {
+              "time_s": 18.39,
+              "fake_probability": 0.2628
+            },
+            {
+              "time_s": 19.35,
+              "fake_probability": 0.1741
+            },
+            {
+              "time_s": 20.32,
+              "fake_probability": 0.3548
+            },
+            {
+              "time_s": 21.29,
+              "fake_probability": 0.1736
+            },
+            {
+              "time_s": 22.26,
+              "fake_probability": 0.2254
+            },
+            {
+              "time_s": 23.22,
+              "fake_probability": 0.0827
+            },
+            {
+              "time_s": 24.19,
+              "fake_probability": 0.2254
+            },
+            {
+              "time_s": 25.16,
+              "fake_probability": 0.2314
+            },
+            {
+              "time_s": 26.13,
+              "fake_probability": 0.1201
+            },
+            {
+              "time_s": 27.09,
+              "fake_probability": 0.3228
+            },
+            {
+              "time_s": 28.06,
+              "fake_probability": 0.1941
+            },
+            {
+              "time_s": 29.03,
+              "fake_probability": 0.2001
+            },
+            {
+              "time_s": 30,
+              "fake_probability": 0.1407
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeepfakeBench SPSL (Liu et al. 2021, spatial-phase shallow learning; SCLBD/DeepfakeBench v1.0.1 spsl_best.pth, FF++ c23)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "FaceForensics++ (c23)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "No face-manipulation signal found (mean fake probability at or below 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+          "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+          "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 11446
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "metadata.container.forensics",
+        "label": "Container / metadata forensics",
+        "domain": "Metadata",
+        "technique": "Container",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": null,
+        "informational": false,
+        "inconclusive_reason": "anomalies",
+        "requires": [],
+        "family": null,
+        "weights": null,
+        "intro": "Why this engine exists: file metadata can look like a strong real-versus-fake signal on benchmarks, but our own research found that is leakage, not a real-world signal, so this engine only lists anomalies in how the file was made and never reports DETECTED.",
+        "summary_excluded": true,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "anomaly SOFTWARE_ENCODER_TAG",
+              "value": "Encoder or muxer strings present: Lavf63.1.102; Lavc63.1.102 libx264. The file passed through software, not straight off a capture device."
+            },
+            {
+              "metric": "anomaly REENCODE_SIGNATURE",
+              "value": "Encoder signature embedded in the video stream: \"x264 - core 165 r3222 b35605a - H.264/MPEG-4 AVC codec - Copyleft 2003-2025 - http://www.videol\". The video was (re-)encoded by this software."
+            },
+            {
+              "metric": "anomaly NO_CAMERA_METADATA",
+              "value": "No camera make, model or lens metadata. A direct capture would often carry it, but export, messaging apps and platforms strip it."
+            },
+            {
+              "metric": "anomaly NO_CREATION_TIME",
+              "value": "No creation time (absent or an all-zero date)."
+            },
+            {
+              "metric": "observed container",
+              "value": "mov,mp4,m4a,3gp,3g2,mj2"
+            },
+            {
+              "metric": "observed video_codec",
+              "value": "h264 High"
+            },
+            {
+              "metric": "observed resolution",
+              "value": "1280x720"
+            },
+            {
+              "metric": "observed frame_rate",
+              "value": 29.97
+            },
+            {
+              "metric": "observed pixel_format",
+              "value": "yuv420p"
+            },
+            {
+              "metric": "observed duration_s",
+              "value": 30.03
+            },
+            {
+              "metric": "observed overall_bitrate_bps",
+              "value": 781666
+            },
+            {
+              "metric": "observed audio",
+              "value": "aac 44100 Hz 2 ch"
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "metadata-forensics 1 (ffprobe + exiftool)",
+          "model_hash": null,
+          "source": "built-in",
+          "validated_on": [],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "4 container anomalies reported (SOFTWARE_ENCODER_TAG, REENCODE_SIGNATURE, NO_CAMERA_METADATA, NO_CREATION_TIME). These describe how the file was made or handled; they are not a verdict on its content.",
+        "placeholder": false,
+        "limitations": [
+          "Our own research (Paper 1) found that container metadata separates real from fake at AUC 0.99-1.00 on benchmarks, and that this is leakage, not a real-world signal. This engine therefore does not classify real versus fake: it reports anomalies, and it never reports DETECTED because that inference does not generalise off-benchmark.",
+          "Anomalies are observations about how the file was produced, stored or transferred. Ordinary editing, screen recording, messaging apps and social platforms all produce them on genuine footage.",
+          "NOT_DETECTED means only that none of the listed checks fired. It is not evidence of authenticity: metadata is trivially stripped or forged.",
+          "Reads file metadata only (ffprobe, exiftool and a scan of the first 4 MB for an encoder signature); no pixels or audio are examined."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 79
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "audio.frequency.aasist",
+        "label": "AASIST synthetic-speech detector",
+        "domain": "Audio",
+        "technique": "Frequency",
+        "outcome": "NOT_DETECTED",
+        "confidence": null,
+        "raw_score": 0.9885,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+          "audio"
+        ],
+        "family": null,
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "NOT_DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "bonafide_logit",
+              "value": 1.4436
+            },
+            {
+              "metric": "spoof_logit",
+              "value": -3.0082
+            },
+            {
+              "metric": "spoof_probability_softmax_uncalibrated",
+              "value": 0.0115
+            },
+            {
+              "metric": "duration_s",
+              "value": 30
+            },
+            {
+              "metric": "rms",
+              "value": 0.04338
+            },
+            {
+              "metric": "window_spoof_probability_uncalibrated",
+              "value": 0.0115,
+              "start_s": 0,
+              "end_s": 4.04
+            },
+            {
+              "metric": "window_spoof_probability_uncalibrated",
+              "value": 0.0519,
+              "start_s": 4.04,
+              "end_s": 8.07
+            },
+            {
+              "metric": "window_spoof_probability_uncalibrated",
+              "value": 0.0949,
+              "start_s": 8.07,
+              "end_s": 12.11
+            },
+            {
+              "metric": "window_spoof_probability_uncalibrated",
+              "value": 0.0009,
+              "start_s": 12.11,
+              "end_s": 16.15
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "AASIST (clovaai/aasist, ASVspoof2019 LA pretrained weights)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "ASVspoof2019 LA"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "No synthetic-speech signal found (bona fide class scored higher). Validated only on ASVspoof2019 LA; real-world audio is outside the validated range.",
+        "placeholder": false,
+        "limitations": [],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 2629
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "context.semantic.whisper",
+        "label": "Whisper speech transcription",
+        "domain": "Context",
+        "technique": "Semantic",
+        "outcome": null,
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": null,
+        "informational": true,
+        "inconclusive_reason": null,
+        "requires": [
+          "audio"
+        ],
+        "family": null,
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "TRANSCRIBED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [],
+          "transcript": {
+            "language": "en",
+            "language_probability": 0.981,
+            "duration_s": 30,
+            "text": "Hello everybody. This past week we lost an American icon and one of the most influential figures of her time, former first lady Nancy Reagan. Born in New York City and raised mostly in Chicago, Nancy Davis graduated from Smith College in 1943. As an actress, she appeared in 11 films. And off screen she starred in a real life Hollywood romance with",
+            "segments": [
+              {
+                "start": 0,
+                "end": 10.64,
+                "text": "Hello everybody. This past week we lost an American icon and one of the most influential"
+              },
+              {
+                "start": 10.64,
+                "end": 16.92,
+                "text": "figures of her time, former first lady Nancy Reagan. Born in New York City and raised"
+              },
+              {
+                "start": 16.92,
+                "end": 24,
+                "text": "mostly in Chicago, Nancy Davis graduated from Smith College in 1943. As an actress, she"
+              },
+              {
+                "start": 24,
+                "end": 29.76,
+                "text": "appeared in 11 films. And off screen she starred in a real life Hollywood romance with"
+              }
+            ]
+          }
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "faster-whisper-base",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Transcription only (context, not detection). The transcript is not evidence of authenticity or manipulation.",
+        "placeholder": false,
+        "limitations": [],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 3439
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "av.temporal.syncnet",
+        "label": "SyncNet audio-visual synchrony",
+        "domain": "AV",
+        "technique": "Temporal",
+        "outcome": "NOT_DETECTED",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+          "face",
+          "audio"
+        ],
+        "family": null,
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "NOT_DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "observed AV offset (frames at 25 fps)",
+              "value": 0
+            },
+            {
+              "metric": "observed AV offset (ms)",
+              "value": 0
+            },
+            {
+              "metric": "observed SyncNet confidence",
+              "value": 8.185
+            },
+            {
+              "metric": "observed face tracks analysed",
+              "value": 1
+            },
+            {
+              "metric": "observed seconds analysed",
+              "value": 10.12
+            },
+            {
+              "metric": "observed confidence floor",
+              "value": 3
+            },
+            {
+              "metric": "observed out-of-sync from (frames)",
+              "value": 3
+            },
+            {
+              "metric": "observed track 0 (offset frames, confidence)",
+              "value": "0, 8.185"
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "SyncNet syncnet_v2 (joonson/syncnet_python, Oxford VGG weights; research use only)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "Talking faces in broadcast television (Chung and Zisserman, 2016)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Audio and lips agree within 0 frame(s) (0 ms) with SyncNet confidence 8.19. Measures audio-lip offset only. Research-use-only weights.",
+        "placeholder": false,
+        "limitations": [
+          "Wav2Lip and related lip-sync generators are trained against a SyncNet expert discriminator, so SyncNet is weakest against precisely the forgeries optimised to defeat it. A NOT_DETECTED is not reassurance.",
+          "It says nothing about fully generated scenes whose audio was synthesised in sync (the case Layer 1 targets), nor about face swaps whose audio is the original recording.",
+          "Dubbing, translation, re-encoding, editing and broadcast delay all cause benign desync, so DETECTED means the audio and lips are offset, not that the clip is fake.",
+          "A face that is not speaking, or audio that is not speech, gives low confidence; that is reported as not applicable, never as desynchronisation. Container start-time offsets are normalised away, so only offsets in the content are measured.",
+          "Licence: the SyncNet weights (Oxford VGG) are research-use only; the S3FD face detector has no separate terms stated. This engine is for research and evaluation, not for production or commercial use.",
+          "Uncalibrated: thresholds (in sync up to 1 frame, out of sync from 3 frames, confidence floor 3.0) were chosen on controlled variants of one clip, not on a validation set."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 8835
+        },
+        "raw_score_label": null,
+        "runtime": null
+      }
+    ]
+  },
+  "2_deepfake_face.webm": {
+    "analysis_id": "6ae75702dc826ee424464e0d",
+    "seconds": 21.07,
+    "summary": {
+      "line": "Signals detected in three domains (full-scene visual, face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice",
+      "coverage_note": "2 of 9 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 7 of 7 reported outcome(s) come from uncalibrated engines.",
+      "mostly_inconclusive": false,
+      "counts": {
+        "detected": 5,
+        "not_detected": 2,
+        "inconclusive": 2,
+        "total": 9
+      },
+      "not_applicable": 0,
+      "detected_domains": [
+        "FullScene",
+        "Face",
+        "Audio"
+      ],
+      "modalities": {
+        "face": true,
+        "audio": true
+      }
+    },
+    "open_set": {
+      "engine_id": "face.spatial.layer1.openset",
+      "label": "Unseen-content score (Layer 1, raw)",
+      "domain": "Face",
+      "technique": "Spatial",
+      "outcome": null,
+      "status": "RAW SCORE ONLY, NOT INTERPRETED",
+      "confidence": null,
+      "raw_score": 1398.5597504987718,
+      "calibration": "UNCALIBRATED",
+      "caution": null,
+      "applicability": "APPLICABLE",
+      "evidence": {
+        "items": [],
+        "ood_score": 1398.5597504987718,
+        "ood_in_sample_p95": 883.87,
+        "threshold": null
+      },
+      "attribution": null,
+      "ood_score": 1398.5597504987718,
+      "provenance": {
+        "engine_version": "f266067/55f916d2/r2 (layer1-v1.1, CLIP ViT-B/16)",
+        "model_hash": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
+        "source": "external adapter",
+        "validated_on": [
+          "GenVidBench",
+          "CoCoVideo",
+          "FF++ / DF40 faces (single face source)"
+        ],
+        "wrapper_version": "3.0.0"
+      },
+      "notes": "Layer 1 is wired in and returned a raw unseen-content score of 1398.6 (in-sample p95 reference 883.87; 32% of held-out in-distribution videos exceed it). This score was validated and found to track dataset identity rather than generator novelty: it separates datasets, not generators. In measurement it ranked closed-source fakes (AUROC 0.64), open-weight fakes (0.63) and real videos from the same set (0.63) alike, and a genuinely held-out generator scored 0.25, i.e. it looked less novel than familiar data. It is reported for transparency only and must not be read as evidence of an unseen generator.",
+      "placeholder": false
+    },
+    "findings": [
+      {
+        "engine_id": "provenance.semantic.c2pa",
+        "label": "C2PA Content Credentials verifier",
+        "domain": "Provenance",
+        "technique": "Semantic",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": null,
+        "informational": false,
+        "inconclusive_reason": "unverifiable",
+        "requires": [],
+        "family": null,
+        "weights": null,
+        "intro": null,
+        "summary_excluded": true,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "c2pa manifest",
+              "value": "unverifiable: unsupported format"
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "c2patool (C2PA Content Credentials)",
+          "model_hash": null,
+          "source": "built-in",
+          "validated_on": [],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "This file format cannot be read by the C2PA verifier, so provenance could not be checked.",
+        "placeholder": false,
+        "limitations": [
+          "Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.",
+          "DETECTED here requires BOTH a verified signature AND a trusted signer, and means the manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.",
+          "A valid signature from an untrusted or unknown signer that declares AI generation is INCONCLUSIVE, with the declaration quoted: without a trust chain, such a manifest cannot be distinguished from one attached to authentic footage to discredit it.",
+          "NOT_DETECTED means a manifest is present and verifies. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful. Manifests that only record \"edited with AI tools\" are reported verbatim and stay NOT_DETECTED.",
+          "Signers count as trusted only if their certificate chains to an anchor in the trust list configured by C2PA_TRUST_ANCHORS (passed to c2patool). With no trust list configured, no signer is trusted and DETECTED cannot occur. An untrusted signer proves integrity since signing, not the signer's identity.",
+          "A manifest that fails verification, or a format c2patool cannot read (for example WebM), is reported as unverifiable, not as a forgery."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 30
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.spatial.layer1",
+        "label": "Layer 1 unified detector (CLIP ViT-B/16)",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "NOT_DETECTED",
+        "confidence": null,
+        "raw_score": 0.12653765606376238,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [],
+        "family": {
+          "key": "layer1",
+          "label": "Layer 1",
+          "training_data": "GenVidBench, CoCoVideo, FF++/DF40 faces"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "NOT_DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "video_logit",
+              "value": -2.6165
+            },
+            {
+              "metric": "operating_threshold_logit",
+              "value": 1.9634
+            },
+            {
+              "metric": "temperature",
+              "value": 1.3544
+            },
+            {
+              "metric": "p_fake_temperature_scaled",
+              "value": 0.1265
+            },
+            {
+              "metric": "unseen_content_score_raw",
+              "value": 1398.56
+            },
+            {
+              "metric": "unseen_content_in_sample_p95",
+              "value": 883.87
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": 1398.5597504987718,
+        "provenance": {
+          "engine_version": "f266067/55f916d2/r2 (layer1-v1.1, CLIP ViT-B/16)",
+          "model_hash": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
+          "source": "external adapter",
+          "validated_on": [
+            "GenVidBench",
+            "CoCoVideo",
+            "FF++ / DF40 faces (single face source)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Layer 1 did not flag this clip: video logit -2.62 at or below the operating threshold 1.963 (95% real TPR on the pooled validation sets). This is weak evidence, not a clearance; see limitations. Preliminary research model: near chance on commercial closed-source generators, and false-positive rate on real video varies by source (0.01 to 0.28).",
+        "placeholder": false,
+        "limitations": [
+          "Preliminary research model, one engine among several: not authoritative and not a validated product.",
+          "NOT_DETECTED from Layer 1 is weak evidence and does not clear a clip. On commercial closed-source generators (Grok Imagine, Kling 3.0, Veo 3.1, Wan 2.6) it is at chance: pooled AUC 0.483 (95% CI 0.441 to 0.520). At the operating threshold it flags about 12% of Wan 2.6 fakes and under 1% of Grok Imagine, Kling 3.0 and Veo 3.1 fakes (DF26, evaluation only).",
+          "In-domain recall is limited even on its own benchmarks: at the operating threshold it detects about 81% of fakes on its scene test set, 55% on Mora (held out) and CoCoVideo test, 81% on Jimeng (held out), but only 36% on face test_seen and 50% on the held-out simswap face method (dfd-v2 m40, frozen 12k checkpoint). A miss is common, including on faces of the kind it was trained on.",
+          "On held-out generators from its own training benchmarks the AUC is 0.93 (Mora) and 0.84 (Jimeng); this does not carry over to generators outside those benchmarks.",
+          "False-positive rate on real video varies by source, from about 0.01 to 0.28 against a 0.05 target (0.28 on CoCoVideo Jimeng reals): the operating threshold does not transfer across datasets.",
+          "The frozen checkpoint is a single training seed (seed 0); AUC on held-out generators varies by up to 0.10 between seeds.",
+          "Face evidence rests on a single face-data family (FF++ / DF40 origin); there is no evidence for other face sources.",
+          "The re-encode step is only reproducible on the reference encoder build; scores shift on other builds (see warnings on this result)."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 2266
+        },
+        "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
+        "runtime": {
+          "called_via": "service",
+          "device": "mps",
+          "recipe": "r2",
+          "ffmpeg": "ffmpeg version 9.0.2",
+          "libx264": "core 165 r3222 b35605a",
+          "torch": "2.14.1",
+          "open_clip": "3.3.0",
+          "reference_ffmpeg": "ffmpeg version 9.0.2",
+          "reference_libx264": "core 165 r3222 b35605a",
+          "encoder_matches_reference": true,
+          "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
+          "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
+          "inference_seconds": 2.2516
+        }
+      },
+      {
+        "engine_id": "fullscene.temporal.aigvdet",
+        "label": "AIGVDet (RGB + optical flow)",
+        "domain": "FullScene",
+        "technique": "Temporal",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": 0.5513,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": "marginal",
+        "requires": [],
+        "family": {
+          "key": "aigvdet-moonvalley",
+          "label": "AIGVDet",
+          "training_data": "Moonvalley text-to-video (550 clips) vs YouTube-VOS reals"
+        },
+        "weights": {
+          "source": "Official AIGVDet release (Google Drive; optical.pth and RAFT hash-identical to it; original.pth from the Hugging Face mirror OrkaZeta/AIGVDet)",
+          "licence": "academic research only, commercial use prohibited (README); RAFT BSD-3-Clause"
+        },
+        "intro": null,
+        "summary_excluded": false,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "rgb_branch_mean_fake_probability_uncalibrated",
+              "value": 0.8572
+            },
+            {
+              "metric": "optical_flow_branch_mean_fake_probability_uncalibrated",
+              "value": 0.2454
+            },
+            {
+              "metric": "frame_pairs_scored",
+              "value": 7
+            },
+            {
+              "metric": "frames_downscaled_above_px",
+              "value": 960
+            }
+          ],
+          "reported_outcome": "DETECTED",
+          "margin": 0.103
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "AIGVDet (multimediaFor/AIGVDet, commit 5e0d5dd; ResNet-50 RGB + RAFT optical-flow branches)",
+          "model_hash": "c2df6f477a590f4b+23a167ba7adccb64+fcfa4125d6418f4d",
+          "source": "external adapter",
+          "validated_on": [
+            "Moonvalley text-to-video vs YouTube-VOS (AIGVDet paper)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Low-confidence read (marginal read, uncalibrated): engine reported DETECTED but its normalised margin from its own decision boundary is 0.10, below 0.2. Trained on one generator; closed-source commercial generators are outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on only 550 text-to-video clips from one generator (Moonvalley) against 550 real YouTube-VOS clips (AIGVDet paper). Anything unlike that data is out of its validated range.",
+          "Verdict uses the authors' code default of 0.5 on 0.5 x RGB-branch + 0.5 x optical-flow-branch. The paper itself evaluates at 0.1; a lower threshold was not used and nothing was tuned on any clip.",
+          "Deviations from the reference demo, for speed: 8 adjacent-frame pairs spread over the clip (not every frame), frames wider than 960 px shrunk before optical flow. Weights: licence is academic research only, commercial use prohibited.",
+          "Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector's training data; expect it to miss them. Layer 1 is at chance on them too.",
+          "Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.",
+          "Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
+          "Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable)."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 7970
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "fullscene.temporal.demamba",
+        "label": "DeMamba (X-CLIP + Mamba, third-party fine-tune)",
+        "domain": "FullScene",
+        "technique": "Temporal",
+        "outcome": "DETECTED",
+        "confidence": null,
+        "raw_score": 0.9934,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [],
+        "family": {
+          "key": "genvideo-100k",
+          "label": "DeMamba (third-party)",
+          "training_data": "GenVideo-100K (2023-24 open-source generators; Kinetics-400 / Youku reals)"
+        },
+        "weights": {
+          "source": "THIRD-PARTY: huggingface.co/Ahsanz/DeMamba-GenVideo100K best_acc.pth (not released by the DeMamba authors)",
+          "licence": "Apache-2.0 per the uploader's model card (unverified); DeMamba code Apache-2.0"
+        },
+        "intro": null,
+        "summary_excluded": false,
+        "status": "DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "fake_probability_uncalibrated",
+              "value": 0.9934
+            },
+            {
+              "metric": "frames_sampled",
+              "value": 32
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeMamba X-CLIP+Mamba, THIRD-PARTY fine-tune (Ahsanz/DeMamba-GenVideo100K best_acc.pth), not the authors' release",
+          "model_hash": "f89897c72b595aa85a524e59083919cebb0b92161d2a694a2cbffbdd8456ce17",
+          "source": "external adapter",
+          "validated_on": [
+            "GenVideo validation set (uploader's own report)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Generated-video signal present (X-CLIP + Mamba clip score above the engine's default threshold 0.5). Third-party checkpoint; the uploader reports 83% real recall on GenVideo.",
+        "placeholder": false,
+        "limitations": [
+          "THIRD-PARTY fine-tune: the checkpoint was trained and uploaded by an individual Hugging Face user (Ahsanz) on GenVideo-100K using the DeMamba code. The DeMamba authors have released code and data but no checkpoint. It is not the authors' model and its provenance is unverified beyond its SHA-256.",
+          "The uploader's own validation reports a real-video recall of 0.83 on GenVideo (about 17% of real clips flagged), and an AP of 0.21 on the Sora subset. Real clips of any kind may be flagged.",
+          "Trained on GenVideo-100K (2023-24 open-source generators, real videos from Kinetics-400 and Youku). Verdict is the sigmoid-0.5 rule of the uploader's evaluation script; nothing was tuned on any clip.",
+          "Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector's training data; expect it to miss them. Layer 1 is at chance on them too.",
+          "Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.",
+          "Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
+          "Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable)."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 8982
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.spatial.deepfakebench",
+        "label": "DeepFakeBench face-forgery detector",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "DETECTED",
+        "confidence": null,
+        "raw_score": 0.7215,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+          "face"
+        ],
+        "family": {
+          "key": "deepfakebench",
+          "label": "DeepFakeBench models",
+          "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "frames_sampled",
+              "value": 31
+            },
+            {
+              "metric": "frames_with_face",
+              "value": 24
+            },
+            {
+              "metric": "mean_fake_probability_uncalibrated",
+              "value": 0.7215
+            },
+            {
+              "metric": "min_frame_fake_probability",
+              "value": 0.2921
+            },
+            {
+              "metric": "max_frame_fake_probability",
+              "value": 0.9568
+            },
+            {
+              "metric": "frames_above_0_5",
+              "value": 22
+            }
+          ],
+          "frames": [
+            {
+              "time_s": 0,
+              "fake_probability": 0.2921
+            },
+            {
+              "time_s": 1.04,
+              "fake_probability": 0.8297
+            },
+            {
+              "time_s": 2.13,
+              "fake_probability": 0.6486
+            },
+            {
+              "time_s": 3.21,
+              "fake_probability": 0.9568
+            },
+            {
+              "time_s": 4.3,
+              "fake_probability": 0.8691
+            },
+            {
+              "time_s": 5.38,
+              "fake_probability": 0.7177
+            },
+            {
+              "time_s": 6.42,
+              "fake_probability": 0.4364
+            },
+            {
+              "time_s": 7.51,
+              "fake_probability": 0.5993
+            },
+            {
+              "time_s": 8.59,
+              "fake_probability": 0.5224
+            },
+            {
+              "time_s": 9.68,
+              "fake_probability": 0.7853
+            },
+            {
+              "time_s": 10.76,
+              "fake_probability": 0.8147
+            },
+            {
+              "time_s": 11.8,
+              "fake_probability": 0.8258
+            },
+            {
+              "time_s": 12.89,
+              "fake_probability": 0.6199
+            },
+            {
+              "time_s": 13.97,
+              "fake_probability": 0.8734
+            },
+            {
+              "time_s": 15.06,
+              "fake_probability": 0.9531
+            },
+            {
+              "time_s": 16.14,
+              "fake_probability": 0.8143
+            },
+            {
+              "time_s": 17.18,
+              "fake_probability": 0.6822
+            },
+            {
+              "time_s": 18.27,
+              "fake_probability": 0.554
+            },
+            {
+              "time_s": 19.35,
+              "fake_probability": 0.8528
+            },
+            {
+              "time_s": 20.44,
+              "fake_probability": 0.5834
+            },
+            {
+              "time_s": 21.52,
+              "fake_probability": 0.6684
+            },
+            {
+              "time_s": 22.56,
+              "fake_probability": 0.8779
+            },
+            {
+              "time_s": 23.65,
+              "fake_probability": 0.9115
+            },
+            {
+              "time_s": 24.73,
+              "fake_probability": 0.6272
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeepfakeBench Xception (SCLBD/DeepfakeBench v1.0.1 xception_best.pth, FF++ c23)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "FaceForensics++ (c23)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Face-manipulation signal present (mean fake probability above 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+          "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+          "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 18957
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.spatial.deepfakebench_effnb4",
+        "label": "DeepFakeBench EfficientNet-B4",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "NOT_DETECTED",
+        "confidence": null,
+        "raw_score": 0.7762,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+          "face"
+        ],
+        "family": {
+          "key": "deepfakebench",
+          "label": "DeepFakeBench models",
+          "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "NOT_DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "frames_sampled",
+              "value": 31
+            },
+            {
+              "metric": "frames_with_face",
+              "value": 24
+            },
+            {
+              "metric": "mean_fake_probability_uncalibrated",
+              "value": 0.2238
+            },
+            {
+              "metric": "min_frame_fake_probability",
+              "value": 0.003
+            },
+            {
+              "metric": "max_frame_fake_probability",
+              "value": 0.7803
+            },
+            {
+              "metric": "frames_above_0_5",
+              "value": 3
+            }
+          ],
+          "frames": [
+            {
+              "time_s": 0,
+              "fake_probability": 0.1126
+            },
+            {
+              "time_s": 1.04,
+              "fake_probability": 0.337
+            },
+            {
+              "time_s": 2.13,
+              "fake_probability": 0.1377
+            },
+            {
+              "time_s": 3.21,
+              "fake_probability": 0.5102
+            },
+            {
+              "time_s": 4.3,
+              "fake_probability": 0.3703
+            },
+            {
+              "time_s": 5.38,
+              "fake_probability": 0.1352
+            },
+            {
+              "time_s": 6.42,
+              "fake_probability": 0.01
+            },
+            {
+              "time_s": 7.51,
+              "fake_probability": 0.2421
+            },
+            {
+              "time_s": 8.59,
+              "fake_probability": 0.02
+            },
+            {
+              "time_s": 9.68,
+              "fake_probability": 0.2591
+            },
+            {
+              "time_s": 10.76,
+              "fake_probability": 0.2049
+            },
+            {
+              "time_s": 11.8,
+              "fake_probability": 0.2396
+            },
+            {
+              "time_s": 12.89,
+              "fake_probability": 0.1333
+            },
+            {
+              "time_s": 13.97,
+              "fake_probability": 0.4112
+            },
+            {
+              "time_s": 15.06,
+              "fake_probability": 0.7803
+            },
+            {
+              "time_s": 16.14,
+              "fake_probability": 0.1938
+            },
+            {
+              "time_s": 17.18,
+              "fake_probability": 0.3496
+            },
+            {
+              "time_s": 18.27,
+              "fake_probability": 0.0931
+            },
+            {
+              "time_s": 19.35,
+              "fake_probability": 0.5665
+            },
+            {
+              "time_s": 20.44,
+              "fake_probability": 0.0199
+            },
+            {
+              "time_s": 21.52,
+              "fake_probability": 0.1898
+            },
+            {
+              "time_s": 22.56,
+              "fake_probability": 0.0407
+            },
+            {
+              "time_s": 23.65,
+              "fake_probability": 0.003
+            },
+            {
+              "time_s": 24.73,
+              "fake_probability": 0.0122
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeepfakeBench EfficientNet-B4 (Tan and Le 2019; SCLBD/DeepfakeBench v1.0.1 effnb4_best.pth, FF++ c23)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "FaceForensics++ (c23)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "No face-manipulation signal found (mean fake probability at or below 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+          "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+          "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 20308
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.spatial.deepfakebench_ucf",
+        "label": "DeepFakeBench UCF (common forgery features)",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "DETECTED",
+        "confidence": null,
+        "raw_score": 0.83,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+          "face"
+        ],
+        "family": {
+          "key": "deepfakebench",
+          "label": "DeepFakeBench models",
+          "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "frames_sampled",
+              "value": 31
+            },
+            {
+              "metric": "frames_with_face",
+              "value": 24
+            },
+            {
+              "metric": "mean_fake_probability_uncalibrated",
+              "value": 0.83
+            },
+            {
+              "metric": "min_frame_fake_probability",
+              "value": 0.1354
+            },
+            {
+              "metric": "max_frame_fake_probability",
+              "value": 0.9973
+            },
+            {
+              "metric": "frames_above_0_5",
+              "value": 22
+            }
+          ],
+          "frames": [
+            {
+              "time_s": 0,
+              "fake_probability": 0.5459
+            },
+            {
+              "time_s": 1.04,
+              "fake_probability": 0.9912
+            },
+            {
+              "time_s": 2.13,
+              "fake_probability": 0.993
+            },
+            {
+              "time_s": 3.21,
+              "fake_probability": 0.9973
+            },
+            {
+              "time_s": 4.3,
+              "fake_probability": 0.9962
+            },
+            {
+              "time_s": 5.38,
+              "fake_probability": 0.9957
+            },
+            {
+              "time_s": 6.42,
+              "fake_probability": 0.6344
+            },
+            {
+              "time_s": 7.51,
+              "fake_probability": 0.9265
+            },
+            {
+              "time_s": 8.59,
+              "fake_probability": 0.5087
+            },
+            {
+              "time_s": 9.68,
+              "fake_probability": 0.9946
+            },
+            {
+              "time_s": 10.76,
+              "fake_probability": 0.9945
+            },
+            {
+              "time_s": 11.8,
+              "fake_probability": 0.9913
+            },
+            {
+              "time_s": 12.89,
+              "fake_probability": 0.9323
+            },
+            {
+              "time_s": 13.97,
+              "fake_probability": 0.997
+            },
+            {
+              "time_s": 15.06,
+              "fake_probability": 0.9973
+            },
+            {
+              "time_s": 16.14,
+              "fake_probability": 0.9892
+            },
+            {
+              "time_s": 17.18,
+              "fake_probability": 0.9856
+            },
+            {
+              "time_s": 18.27,
+              "fake_probability": 0.1354
+            },
+            {
+              "time_s": 19.35,
+              "fake_probability": 0.9919
+            },
+            {
+              "time_s": 20.44,
+              "fake_probability": 0.5017
+            },
+            {
+              "time_s": 21.52,
+              "fake_probability": 0.9614
+            },
+            {
+              "time_s": 22.56,
+              "fake_probability": 0.9881
+            },
+            {
+              "time_s": 23.65,
+              "fake_probability": 0.2471
+            },
+            {
+              "time_s": 24.73,
+              "fake_probability": 0.624
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeepfakeBench UCF (Yan et al. 2023, uncovering common features; SCLBD/DeepfakeBench v1.0.1 ucf_best.pth, FF++ c23)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "FaceForensics++ (c23)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Face-manipulation signal present (mean fake probability above 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+          "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+          "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 18476
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.frequency.deepfakebench_spsl",
+        "label": "DeepFakeBench SPSL (spatial-phase)",
+        "domain": "Face",
+        "technique": "Frequency",
+        "outcome": "DETECTED",
+        "confidence": null,
+        "raw_score": 0.6975,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+          "face"
+        ],
+        "family": {
+          "key": "deepfakebench",
+          "label": "DeepFakeBench models",
+          "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "frames_sampled",
+              "value": 31
+            },
+            {
+              "metric": "frames_with_face",
+              "value": 24
+            },
+            {
+              "metric": "mean_fake_probability_uncalibrated",
+              "value": 0.6975
+            },
+            {
+              "metric": "min_frame_fake_probability",
+              "value": 0.4081
+            },
+            {
+              "metric": "max_frame_fake_probability",
+              "value": 0.9083
+            },
+            {
+              "metric": "frames_above_0_5",
+              "value": 21
+            }
+          ],
+          "frames": [
+            {
+              "time_s": 0,
+              "fake_probability": 0.6426
+            },
+            {
+              "time_s": 1.04,
+              "fake_probability": 0.8962
+            },
+            {
+              "time_s": 2.13,
+              "fake_probability": 0.7362
+            },
+            {
+              "time_s": 3.21,
+              "fake_probability": 0.8431
+            },
+            {
+              "time_s": 4.3,
+              "fake_probability": 0.8088
+            },
+            {
+              "time_s": 5.38,
+              "fake_probability": 0.7662
+            },
+            {
+              "time_s": 6.42,
+              "fake_probability": 0.4864
+            },
+            {
+              "time_s": 7.51,
+              "fake_probability": 0.5427
+            },
+            {
+              "time_s": 8.59,
+              "fake_probability": 0.4593
+            },
+            {
+              "time_s": 9.68,
+              "fake_probability": 0.6746
+            },
+            {
+              "time_s": 10.76,
+              "fake_probability": 0.7718
+            },
+            {
+              "time_s": 11.8,
+              "fake_probability": 0.7023
+            },
+            {
+              "time_s": 12.89,
+              "fake_probability": 0.5807
+            },
+            {
+              "time_s": 13.97,
+              "fake_probability": 0.8688
+            },
+            {
+              "time_s": 15.06,
+              "fake_probability": 0.8766
+            },
+            {
+              "time_s": 16.14,
+              "fake_probability": 0.7548
+            },
+            {
+              "time_s": 17.18,
+              "fake_probability": 0.8121
+            },
+            {
+              "time_s": 18.27,
+              "fake_probability": 0.6369
+            },
+            {
+              "time_s": 19.35,
+              "fake_probability": 0.9083
+            },
+            {
+              "time_s": 20.44,
+              "fake_probability": 0.6635
+            },
+            {
+              "time_s": 21.52,
+              "fake_probability": 0.7056
+            },
+            {
+              "time_s": 22.56,
+              "fake_probability": 0.6811
+            },
+            {
+              "time_s": 23.65,
+              "fake_probability": 0.5146
+            },
+            {
+              "time_s": 24.73,
+              "fake_probability": 0.4081
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeepfakeBench SPSL (Liu et al. 2021, spatial-phase shallow learning; SCLBD/DeepfakeBench v1.0.1 spsl_best.pth, FF++ c23)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "FaceForensics++ (c23)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Face-manipulation signal present (mean fake probability above 0.5). Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+          "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+          "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 19460
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "metadata.container.forensics",
+        "label": "Container / metadata forensics",
+        "domain": "Metadata",
+        "technique": "Container",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": null,
+        "informational": false,
+        "inconclusive_reason": "anomalies",
+        "requires": [],
+        "family": null,
+        "weights": null,
+        "intro": "Why this engine exists: file metadata can look like a strong real-versus-fake signal on benchmarks, but our own research found that is leakage, not a real-world signal, so this engine only lists anomalies in how the file was made and never reports DETECTED.",
+        "summary_excluded": true,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "anomaly SOFTWARE_ENCODER_TAG",
+              "value": "Encoder or muxer strings present: Lavf58.45.100. The file passed through software, not straight off a capture device."
+            },
+            {
+              "metric": "anomaly NO_CAMERA_METADATA",
+              "value": "No camera make, model or lens metadata. A direct capture would often carry it, but export, messaging apps and platforms strip it."
+            },
+            {
+              "metric": "anomaly NO_CREATION_TIME",
+              "value": "No creation time (absent or an all-zero date)."
+            },
+            {
+              "metric": "observed container",
+              "value": "matroska,webm"
+            },
+            {
+              "metric": "observed video_codec",
+              "value": "vp9 Profile 0"
+            },
+            {
+              "metric": "observed resolution",
+              "value": "1920x1080"
+            },
+            {
+              "metric": "observed frame_rate",
+              "value": 23.976
+            },
+            {
+              "metric": "observed pixel_format",
+              "value": "yuv420p"
+            },
+            {
+              "metric": "observed duration_s",
+              "value": 33.401
+            },
+            {
+              "metric": "observed overall_bitrate_bps",
+              "value": 343202
+            },
+            {
+              "metric": "observed audio",
+              "value": "opus 48000 Hz 2 ch"
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "metadata-forensics 1 (ffprobe + exiftool)",
+          "model_hash": null,
+          "source": "built-in",
+          "validated_on": [],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "3 container anomalies reported (SOFTWARE_ENCODER_TAG, NO_CAMERA_METADATA, NO_CREATION_TIME). These describe how the file was made or handled; they are not a verdict on its content.",
+        "placeholder": false,
+        "limitations": [
+          "Our own research (Paper 1) found that container metadata separates real from fake at AUC 0.99-1.00 on benchmarks, and that this is leakage, not a real-world signal. This engine therefore does not classify real versus fake: it reports anomalies, and it never reports DETECTED because that inference does not generalise off-benchmark.",
+          "Anomalies are observations about how the file was produced, stored or transferred. Ordinary editing, screen recording, messaging apps and social platforms all produce them on genuine footage.",
+          "NOT_DETECTED means only that none of the listed checks fired. It is not evidence of authenticity: metadata is trivially stripped or forged.",
+          "Reads file metadata only (ffprobe, exiftool and a scan of the first 4 MB for an encoder signature); no pixels or audio are examined."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 79
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "audio.frequency.aasist",
+        "label": "AASIST synthetic-speech detector",
+        "domain": "Audio",
+        "technique": "Frequency",
+        "outcome": "DETECTED",
+        "confidence": null,
+        "raw_score": 0.996,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+          "audio"
+        ],
+        "family": null,
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "bonafide_logit",
+              "value": -2.8457
+            },
+            {
+              "metric": "spoof_logit",
+              "value": 2.6737
+            },
+            {
+              "metric": "spoof_probability_softmax_uncalibrated",
+              "value": 0.996
+            },
+            {
+              "metric": "duration_s",
+              "value": 33.38
+            },
+            {
+              "metric": "rms",
+              "value": 0.04898
+            },
+            {
+              "metric": "window_spoof_probability_uncalibrated",
+              "value": 0.996,
+              "start_s": 0,
+              "end_s": 4.04
+            },
+            {
+              "metric": "window_spoof_probability_uncalibrated",
+              "value": 0.9983,
+              "start_s": 4.04,
+              "end_s": 8.07
+            },
+            {
+              "metric": "window_spoof_probability_uncalibrated",
+              "value": 0.9944,
+              "start_s": 8.07,
+              "end_s": 12.11
+            },
+            {
+              "metric": "window_spoof_probability_uncalibrated",
+              "value": 0.9957,
+              "start_s": 12.11,
+              "end_s": 16.15
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "AASIST (clovaai/aasist, ASVspoof2019 LA pretrained weights)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "ASVspoof2019 LA"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Synthetic-speech signal present (spoof class scored higher). Validated only on ASVspoof2019 LA; real-world audio is outside the validated range.",
+        "placeholder": false,
+        "limitations": [],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 2654
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "context.semantic.whisper",
+        "label": "Whisper speech transcription",
+        "domain": "Context",
+        "technique": "Semantic",
+        "outcome": null,
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": null,
+        "informational": true,
+        "inconclusive_reason": null,
+        "requires": [
+          "audio"
+        ],
+        "family": null,
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "TRANSCRIBED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [],
+          "transcript": {
+            "language": "en",
+            "language_probability": 0.733,
+            "duration_s": 33.38,
+            "text": "America, you blame me for interfering with your democracy but I don't have to. You are doing it to yourselves. Polling stations are closing. You don't know who to trust. You are divided. There are strings we can pull but we don't have to. You are pulling them for us.",
+            "segments": [
+              {
+                "start": 0,
+                "end": 7.8,
+                "text": "America, you blame me for interfering with your democracy but I don't have to. You are"
+              },
+              {
+                "start": 7.8,
+                "end": 14.64,
+                "text": "doing it to yourselves. Polling stations are closing. You don't know who to trust. You"
+              },
+              {
+                "start": 14.64,
+                "end": 23.36,
+                "text": "are divided. There are strings we can pull but we don't have to. You are pulling them"
+              },
+              {
+                "start": 23.36,
+                "end": 25.68,
+                "text": "for us."
+              }
+            ]
+          }
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "faster-whisper-base",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Transcription only (context, not detection). The transcript is not evidence of authenticity or manipulation.",
+        "placeholder": false,
+        "limitations": [],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 3333
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "av.temporal.syncnet",
+        "label": "SyncNet audio-visual synchrony",
+        "domain": "AV",
+        "technique": "Temporal",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": "marginal",
+        "requires": [
+          "face",
+          "audio"
+        ],
+        "family": null,
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "observed AV offset (frames at 25 fps)",
+              "value": -2
+            },
+            {
+              "metric": "observed AV offset (ms)",
+              "value": -80
+            },
+            {
+              "metric": "observed SyncNet confidence",
+              "value": 6.064
+            },
+            {
+              "metric": "observed face tracks analysed",
+              "value": 1
+            },
+            {
+              "metric": "observed seconds analysed",
+              "value": 10.04
+            },
+            {
+              "metric": "observed confidence floor",
+              "value": 3
+            },
+            {
+              "metric": "observed out-of-sync from (frames)",
+              "value": 3
+            },
+            {
+              "metric": "observed track 0 (offset frames, confidence)",
+              "value": "-2, 6.064"
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "SyncNet syncnet_v2 (joonson/syncnet_python, Oxford VGG weights; research use only)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "Talking faces in broadcast television (Chung and Zisserman, 2016)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "The measured offset (-2 frames) lies between the in-sync band (up to 1) and the out-of-sync band (from 3). Measures audio-lip offset only. Research-use-only weights.",
+        "placeholder": false,
+        "limitations": [
+          "Wav2Lip and related lip-sync generators are trained against a SyncNet expert discriminator, so SyncNet is weakest against precisely the forgeries optimised to defeat it. A NOT_DETECTED is not reassurance.",
+          "It says nothing about fully generated scenes whose audio was synthesised in sync (the case Layer 1 targets), nor about face swaps whose audio is the original recording.",
+          "Dubbing, translation, re-encoding, editing and broadcast delay all cause benign desync, so DETECTED means the audio and lips are offset, not that the clip is fake.",
+          "A face that is not speaking, or audio that is not speech, gives low confidence; that is reported as not applicable, never as desynchronisation. Container start-time offsets are normalised away, so only offsets in the content are measured.",
+          "Licence: the SyncNet weights (Oxford VGG) are research-use only; the S3FD face detector has no separate terms stated. This engine is for research and evaluation, not for production or commercial use.",
+          "Uncalibrated: thresholds (in sync up to 1 frame, out of sync from 3 frames, confidence floor 3.0) were chosen on controlled variants of one clip, not on a validation set."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 14938
+        },
+        "raw_score_label": null,
+        "runtime": null
+      }
+    ]
+  },
+  "3_tts_no_face.mp4": {
+    "analysis_id": "6ae75717dc826ee424464e46",
+    "seconds": 4.022,
+    "summary": {
+      "line": "Signals detected in two domains (full-scene visual, audio); Layer 1 and AIGVDet did not detect — see disagreement notice",
+      "coverage_note": "0 of 4 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). Coverage is assessed only for what is in the clip: no face track was found, so 5 engine(s) that need it are not applicable and are not counted as gaps. 4 of 4 reported outcome(s) come from uncalibrated engines.",
+      "mostly_inconclusive": false,
+      "counts": {
+        "detected": 2,
+        "not_detected": 2,
+        "inconclusive": 0,
+        "total": 4
+      },
+      "not_applicable": 5,
+      "detected_domains": [
+        "FullScene",
+        "Audio"
+      ],
+      "modalities": {
+        "face": false,
+        "audio": true
+      }
+    },
+    "open_set": {
+      "engine_id": "face.spatial.layer1.openset",
+      "label": "Unseen-content score (Layer 1, raw)",
+      "domain": "Face",
+      "technique": "Spatial",
+      "outcome": null,
+      "status": "RAW SCORE ONLY, NOT INTERPRETED",
+      "confidence": null,
+      "raw_score": 2028.153070652624,
+      "calibration": "UNCALIBRATED",
+      "caution": null,
+      "applicability": "APPLICABLE",
+      "evidence": {
+        "items": [],
+        "ood_score": 2028.153070652624,
+        "ood_in_sample_p95": 883.87,
+        "threshold": null
+      },
+      "attribution": null,
+      "ood_score": 2028.153070652624,
+      "provenance": {
+        "engine_version": "f266067/55f916d2/r2 (layer1-v1.1, CLIP ViT-B/16)",
+        "model_hash": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
+        "source": "external adapter",
+        "validated_on": [
+          "GenVidBench",
+          "CoCoVideo",
+          "FF++ / DF40 faces (single face source)"
+        ],
+        "wrapper_version": "3.0.0"
+      },
+      "notes": "Layer 1 is wired in and returned a raw unseen-content score of 2028.2 (in-sample p95 reference 883.87; 32% of held-out in-distribution videos exceed it). This score was validated and found to track dataset identity rather than generator novelty: it separates datasets, not generators. In measurement it ranked closed-source fakes (AUROC 0.64), open-weight fakes (0.63) and real videos from the same set (0.63) alike, and a genuinely held-out generator scored 0.25, i.e. it looked less novel than familiar data. It is reported for transparency only and must not be read as evidence of an unseen generator.",
+      "placeholder": false
+    },
+    "findings": [
+      {
+        "engine_id": "provenance.semantic.c2pa",
+        "label": "C2PA Content Credentials verifier",
+        "domain": "Provenance",
+        "technique": "Semantic",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": null,
+        "informational": false,
+        "inconclusive_reason": "absent",
+        "requires": [],
+        "family": null,
+        "weights": null,
+        "intro": null,
+        "summary_excluded": true,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "c2pa manifest",
+              "value": "absent"
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "c2patool (C2PA Content Credentials)",
+          "model_hash": null,
+          "source": "built-in",
+          "validated_on": [],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "No Content Credentials found in this file. Absence of credentials is not evidence of forgery or manipulation.",
+        "placeholder": false,
+        "limitations": [
+          "Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.",
+          "DETECTED here requires BOTH a verified signature AND a trusted signer, and means the manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.",
+          "A valid signature from an untrusted or unknown signer that declares AI generation is INCONCLUSIVE, with the declaration quoted: without a trust chain, such a manifest cannot be distinguished from one attached to authentic footage to discredit it.",
+          "NOT_DETECTED means a manifest is present and verifies. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful. Manifests that only record \"edited with AI tools\" are reported verbatim and stay NOT_DETECTED.",
+          "Signers count as trusted only if their certificate chains to an anchor in the trust list configured by C2PA_TRUST_ANCHORS (passed to c2patool). With no trust list configured, no signer is trusted and DETECTED cannot occur. An untrusted signer proves integrity since signing, not the signer's identity.",
+          "A manifest that fails verification, or a format c2patool cannot read (for example WebM), is reported as unverifiable, not as a forgery."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 24
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.spatial.layer1",
+        "label": "Layer 1 unified detector (CLIP ViT-B/16)",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "NOT_DETECTED",
+        "confidence": null,
+        "raw_score": 0.20482235947523103,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [],
+        "family": {
+          "key": "layer1",
+          "label": "Layer 1",
+          "training_data": "GenVidBench, CoCoVideo, FF++/DF40 faces"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "NOT_DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "video_logit",
+              "value": -1.8371
+            },
+            {
+              "metric": "operating_threshold_logit",
+              "value": 1.9634
+            },
+            {
+              "metric": "temperature",
+              "value": 1.3544
+            },
+            {
+              "metric": "p_fake_temperature_scaled",
+              "value": 0.2048
+            },
+            {
+              "metric": "unseen_content_score_raw",
+              "value": 2028.15
+            },
+            {
+              "metric": "unseen_content_in_sample_p95",
+              "value": 883.87
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": 2028.153070652624,
+        "provenance": {
+          "engine_version": "f266067/55f916d2/r2 (layer1-v1.1, CLIP ViT-B/16)",
+          "model_hash": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
+          "source": "external adapter",
+          "validated_on": [
+            "GenVidBench",
+            "CoCoVideo",
+            "FF++ / DF40 faces (single face source)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Layer 1 did not flag this clip: video logit -1.84 at or below the operating threshold 1.963 (95% real TPR on the pooled validation sets). This is weak evidence, not a clearance; see limitations. Preliminary research model: near chance on commercial closed-source generators, and false-positive rate on real video varies by source (0.01 to 0.28).",
+        "placeholder": false,
+        "limitations": [
+          "Preliminary research model, one engine among several: not authoritative and not a validated product.",
+          "NOT_DETECTED from Layer 1 is weak evidence and does not clear a clip. On commercial closed-source generators (Grok Imagine, Kling 3.0, Veo 3.1, Wan 2.6) it is at chance: pooled AUC 0.483 (95% CI 0.441 to 0.520). At the operating threshold it flags about 12% of Wan 2.6 fakes and under 1% of Grok Imagine, Kling 3.0 and Veo 3.1 fakes (DF26, evaluation only).",
+          "In-domain recall is limited even on its own benchmarks: at the operating threshold it detects about 81% of fakes on its scene test set, 55% on Mora (held out) and CoCoVideo test, 81% on Jimeng (held out), but only 36% on face test_seen and 50% on the held-out simswap face method (dfd-v2 m40, frozen 12k checkpoint). A miss is common, including on faces of the kind it was trained on.",
+          "On held-out generators from its own training benchmarks the AUC is 0.93 (Mora) and 0.84 (Jimeng); this does not carry over to generators outside those benchmarks.",
+          "False-positive rate on real video varies by source, from about 0.01 to 0.28 against a 0.05 target (0.28 on CoCoVideo Jimeng reals): the operating threshold does not transfer across datasets.",
+          "The frozen checkpoint is a single training seed (seed 0); AUC on held-out generators varies by up to 0.10 between seeds.",
+          "Face evidence rests on a single face-data family (FF++ / DF40 origin); there is no evidence for other face sources.",
+          "The re-encode step is only reproducible on the reference encoder build; scores shift on other builds (see warnings on this result)."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 804
+        },
+        "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
+        "runtime": {
+          "called_via": "service",
+          "device": "mps",
+          "recipe": "r2",
+          "ffmpeg": "ffmpeg version 9.0.2",
+          "libx264": "core 165 r3222 b35605a",
+          "torch": "2.14.1",
+          "open_clip": "3.3.0",
+          "reference_ffmpeg": "ffmpeg version 9.0.2",
+          "reference_libx264": "core 165 r3222 b35605a",
+          "encoder_matches_reference": true,
+          "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
+          "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
+          "inference_seconds": 0.7936
+        }
+      },
+      {
+        "engine_id": "fullscene.temporal.aigvdet",
+        "label": "AIGVDet (RGB + optical flow)",
+        "domain": "FullScene",
+        "technique": "Temporal",
+        "outcome": "NOT_DETECTED",
+        "confidence": null,
+        "raw_score": 1,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [],
+        "family": {
+          "key": "aigvdet-moonvalley",
+          "label": "AIGVDet",
+          "training_data": "Moonvalley text-to-video (550 clips) vs YouTube-VOS reals"
+        },
+        "weights": {
+          "source": "Official AIGVDet release (Google Drive; optical.pth and RAFT hash-identical to it; original.pth from the Hugging Face mirror OrkaZeta/AIGVDet)",
+          "licence": "academic research only, commercial use prohibited (README); RAFT BSD-3-Clause"
+        },
+        "intro": null,
+        "summary_excluded": false,
+        "status": "NOT_DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "rgb_branch_mean_fake_probability_uncalibrated",
+              "value": 0
+            },
+            {
+              "metric": "optical_flow_branch_mean_fake_probability_uncalibrated",
+              "value": 0
+            },
+            {
+              "metric": "frame_pairs_scored",
+              "value": 8
+            },
+            {
+              "metric": "frames_downscaled_above_px",
+              "value": 960
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "AIGVDet (multimediaFor/AIGVDet, commit 5e0d5dd; ResNet-50 RGB + RAFT optical-flow branches)",
+          "model_hash": "c2df6f477a590f4b+23a167ba7adccb64+fcfa4125d6418f4d",
+          "source": "external adapter",
+          "validated_on": [
+            "Moonvalley text-to-video vs YouTube-VOS (AIGVDet paper)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "No generated-video signal found (RGB and optical-flow branches below the engine's default threshold 0.5). Trained on one generator; closed-source commercial generators are outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on only 550 text-to-video clips from one generator (Moonvalley) against 550 real YouTube-VOS clips (AIGVDet paper). Anything unlike that data is out of its validated range.",
+          "Verdict uses the authors' code default of 0.5 on 0.5 x RGB-branch + 0.5 x optical-flow-branch. The paper itself evaluates at 0.1; a lower threshold was not used and nothing was tuned on any clip.",
+          "Deviations from the reference demo, for speed: 8 adjacent-frame pairs spread over the clip (not every frame), frames wider than 960 px shrunk before optical flow. Weights: licence is academic research only, commercial use prohibited.",
+          "Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector's training data; expect it to miss them. Layer 1 is at chance on them too.",
+          "Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.",
+          "Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
+          "Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable)."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 3198
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "fullscene.temporal.demamba",
+        "label": "DeMamba (X-CLIP + Mamba, third-party fine-tune)",
+        "domain": "FullScene",
+        "technique": "Temporal",
+        "outcome": "DETECTED",
+        "confidence": null,
+        "raw_score": 0.9459,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [],
+        "family": {
+          "key": "genvideo-100k",
+          "label": "DeMamba (third-party)",
+          "training_data": "GenVideo-100K (2023-24 open-source generators; Kinetics-400 / Youku reals)"
+        },
+        "weights": {
+          "source": "THIRD-PARTY: huggingface.co/Ahsanz/DeMamba-GenVideo100K best_acc.pth (not released by the DeMamba authors)",
+          "licence": "Apache-2.0 per the uploader's model card (unverified); DeMamba code Apache-2.0"
+        },
+        "intro": null,
+        "summary_excluded": false,
+        "status": "DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "fake_probability_uncalibrated",
+              "value": 0.9459
+            },
+            {
+              "metric": "frames_sampled",
+              "value": 23
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeMamba X-CLIP+Mamba, THIRD-PARTY fine-tune (Ahsanz/DeMamba-GenVideo100K best_acc.pth), not the authors' release",
+          "model_hash": "f89897c72b595aa85a524e59083919cebb0b92161d2a694a2cbffbdd8456ce17",
+          "source": "external adapter",
+          "validated_on": [
+            "GenVideo validation set (uploader's own report)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Generated-video signal present (X-CLIP + Mamba clip score above the engine's default threshold 0.5). Third-party checkpoint; the uploader reports 83% real recall on GenVideo.",
+        "placeholder": false,
+        "limitations": [
+          "THIRD-PARTY fine-tune: the checkpoint was trained and uploaded by an individual Hugging Face user (Ahsanz) on GenVideo-100K using the DeMamba code. The DeMamba authors have released code and data but no checkpoint. It is not the authors' model and its provenance is unverified beyond its SHA-256.",
+          "The uploader's own validation reports a real-video recall of 0.83 on GenVideo (about 17% of real clips flagged), and an AP of 0.21 on the Sora subset. Real clips of any kind may be flagged.",
+          "Trained on GenVideo-100K (2023-24 open-source generators, real videos from Kinetics-400 and Youku). Verdict is the sigmoid-0.5 rule of the uploader's evaluation script; nothing was tuned on any clip.",
+          "Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector's training data; expect it to miss them. Layer 1 is at chance on them too.",
+          "Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.",
+          "Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
+          "Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable)."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 3450
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.spatial.deepfakebench",
+        "label": "DeepFakeBench face-forgery detector",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": "not_applicable",
+        "requires": [
+          "face"
+        ],
+        "family": {
+          "key": "deepfakebench",
+          "label": "DeepFakeBench models",
+          "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "NOT_APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "frames_sampled",
+              "value": 32
+            },
+            {
+              "metric": "frames_with_face",
+              "value": 0
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeepfakeBench Xception (SCLBD/DeepfakeBench v1.0.1 xception_best.pth, FF++ c23)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "FaceForensics++ (c23)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Not applicable to this clip: a face was found in only 0 of 32 sampled frames. Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+          "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+          "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 2435
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.spatial.deepfakebench_effnb4",
+        "label": "DeepFakeBench EfficientNet-B4",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": "not_applicable",
+        "requires": [
+          "face"
+        ],
+        "family": {
+          "key": "deepfakebench",
+          "label": "DeepFakeBench models",
+          "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "NOT_APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "frames_sampled",
+              "value": 32
+            },
+            {
+              "metric": "frames_with_face",
+              "value": 0
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeepfakeBench EfficientNet-B4 (Tan and Le 2019; SCLBD/DeepfakeBench v1.0.1 effnb4_best.pth, FF++ c23)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "FaceForensics++ (c23)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Not applicable to this clip: a face was found in only 0 of 32 sampled frames. Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+          "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+          "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 2436
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.spatial.deepfakebench_ucf",
+        "label": "DeepFakeBench UCF (common forgery features)",
+        "domain": "Face",
+        "technique": "Spatial",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": "not_applicable",
+        "requires": [
+          "face"
+        ],
+        "family": {
+          "key": "deepfakebench",
+          "label": "DeepFakeBench models",
+          "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "NOT_APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "frames_sampled",
+              "value": 32
+            },
+            {
+              "metric": "frames_with_face",
+              "value": 0
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeepfakeBench UCF (Yan et al. 2023, uncovering common features; SCLBD/DeepfakeBench v1.0.1 ucf_best.pth, FF++ c23)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "FaceForensics++ (c23)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Not applicable to this clip: a face was found in only 0 of 32 sampled frames. Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+          "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+          "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 2436
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "face.frequency.deepfakebench_spsl",
+        "label": "DeepFakeBench SPSL (spatial-phase)",
+        "domain": "Face",
+        "technique": "Frequency",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": "not_applicable",
+        "requires": [
+          "face"
+        ],
+        "family": {
+          "key": "deepfakebench",
+          "label": "DeepFakeBench models",
+          "training_data": "FaceForensics++ (c23)"
+        },
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "NOT_APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "frames_sampled",
+              "value": 32
+            },
+            {
+              "metric": "frames_with_face",
+              "value": 0
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "DeepfakeBench SPSL (Liu et al. 2021, spatial-phase shallow learning; SCLBD/DeepfakeBench v1.0.1 spsl_best.pth, FF++ c23)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "FaceForensics++ (c23)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Not applicable to this clip: a face was found in only 0 of 32 sampled frames. Trained on FaceForensics++; real-world video is outside the validated range.",
+        "placeholder": false,
+        "limitations": [
+          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
+          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
+          "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+          "NOT_DETECTED is weak evidence and never a clearance."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 2436
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "metadata.container.forensics",
+        "label": "Container / metadata forensics",
+        "domain": "Metadata",
+        "technique": "Container",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": null,
+        "informational": false,
+        "inconclusive_reason": "anomalies",
+        "requires": [],
+        "family": null,
+        "weights": null,
+        "intro": "Why this engine exists: file metadata can look like a strong real-versus-fake signal on benchmarks, but our own research found that is leakage, not a real-world signal, so this engine only lists anomalies in how the file was made and never reports DETECTED.",
+        "summary_excluded": true,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "anomaly SOFTWARE_ENCODER_TAG",
+              "value": "Encoder or muxer strings present: Lavf63.1.102; Lavc63.1.102 libx264. The file passed through software, not straight off a capture device."
+            },
+            {
+              "metric": "anomaly REENCODE_SIGNATURE",
+              "value": "Encoder signature embedded in the video stream: \"x264 - core 165 r3222 b35605a - H.264/MPEG-4 AVC codec - Copyleft 2003-2025 - http://www.videol\". The video was (re-)encoded by this software."
+            },
+            {
+              "metric": "anomaly NO_CAMERA_METADATA",
+              "value": "No camera make, model or lens metadata. A direct capture would often carry it, but export, messaging apps and platforms strip it."
+            },
+            {
+              "metric": "anomaly NO_CREATION_TIME",
+              "value": "No creation time (absent or an all-zero date)."
+            },
+            {
+              "metric": "observed container",
+              "value": "mov,mp4,m4a,3gp,3g2,mj2"
+            },
+            {
+              "metric": "observed video_codec",
+              "value": "h264 High"
+            },
+            {
+              "metric": "observed resolution",
+              "value": "640x360"
+            },
+            {
+              "metric": "observed frame_rate",
+              "value": 25
+            },
+            {
+              "metric": "observed pixel_format",
+              "value": "yuv420p"
+            },
+            {
+              "metric": "observed duration_s",
+              "value": 10.767
+            },
+            {
+              "metric": "observed overall_bitrate_bps",
+              "value": 117430
+            },
+            {
+              "metric": "observed audio",
+              "value": "aac 22050 Hz 1 ch"
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "metadata-forensics 1 (ffprobe + exiftool)",
+          "model_hash": null,
+          "source": "built-in",
+          "validated_on": [],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "4 container anomalies reported (SOFTWARE_ENCODER_TAG, REENCODE_SIGNATURE, NO_CAMERA_METADATA, NO_CREATION_TIME). These describe how the file was made or handled; they are not a verdict on its content.",
+        "placeholder": false,
+        "limitations": [
+          "Our own research (Paper 1) found that container metadata separates real from fake at AUC 0.99-1.00 on benchmarks, and that this is leakage, not a real-world signal. This engine therefore does not classify real versus fake: it reports anomalies, and it never reports DETECTED because that inference does not generalise off-benchmark.",
+          "Anomalies are observations about how the file was produced, stored or transferred. Ordinary editing, screen recording, messaging apps and social platforms all produce them on genuine footage.",
+          "NOT_DETECTED means only that none of the listed checks fired. It is not evidence of authenticity: metadata is trivially stripped or forged.",
+          "Reads file metadata only (ffprobe, exiftool and a scan of the first 4 MB for an encoder signature); no pixels or audio are examined."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 246
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "audio.frequency.aasist",
+        "label": "AASIST synthetic-speech detector",
+        "domain": "Audio",
+        "technique": "Frequency",
+        "outcome": "DETECTED",
+        "confidence": null,
+        "raw_score": 1,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": null,
+        "requires": [
+          "audio"
+        ],
+        "family": null,
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "DETECTED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [
+            {
+              "metric": "bonafide_logit",
+              "value": -6.6297
+            },
+            {
+              "metric": "spoof_logit",
+              "value": 6.7461
+            },
+            {
+              "metric": "spoof_probability_softmax_uncalibrated",
+              "value": 1
+            },
+            {
+              "metric": "duration_s",
+              "value": 10.77
+            },
+            {
+              "metric": "rms",
+              "value": 0.16431
+            },
+            {
+              "metric": "window_spoof_probability_uncalibrated",
+              "value": 1,
+              "start_s": 0,
+              "end_s": 4.04
+            },
+            {
+              "metric": "window_spoof_probability_uncalibrated",
+              "value": 0.9998,
+              "start_s": 4.04,
+              "end_s": 8.07
+            }
+          ]
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "AASIST (clovaai/aasist, ASVspoof2019 LA pretrained weights)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "ASVspoof2019 LA"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Synthetic-speech signal present (spoof class scored higher). Validated only on ASVspoof2019 LA; real-world audio is outside the validated range.",
+        "placeholder": false,
+        "limitations": [],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 1080
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "context.semantic.whisper",
+        "label": "Whisper speech transcription",
+        "domain": "Context",
+        "technique": "Semantic",
+        "outcome": null,
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": null,
+        "informational": true,
+        "inconclusive_reason": null,
+        "requires": [
+          "audio"
+        ],
+        "family": null,
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "TRANSCRIBED",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+          "items": [],
+          "transcript": {
+            "language": "en",
+            "language_probability": 0.987,
+            "duration_s": 10.77,
+            "text": "My fellow citizens, the floodwaters have reached the city center this morning, officials have asked every resident to remain indoors until further notice, and emergency teams are working through the night.",
+            "segments": [
+              {
+                "start": 0,
+                "end": 5.08,
+                "text": "My fellow citizens, the floodwaters have reached the city center this morning, officials have"
+              },
+              {
+                "start": 5.08,
+                "end": 10,
+                "text": "asked every resident to remain indoors until further notice, and emergency teams are working"
+              },
+              {
+                "start": 10,
+                "end": 10.72,
+                "text": "through the night."
+              }
+            ]
+          }
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "faster-whisper-base",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Transcription only (context, not detection). The transcript is not evidence of authenticity or manipulation.",
+        "placeholder": false,
+        "limitations": [],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 1480
+        },
+        "raw_score_label": null,
+        "runtime": null
+      },
+      {
+        "engine_id": "av.temporal.syncnet",
+        "label": "SyncNet audio-visual synchrony",
+        "domain": "AV",
+        "technique": "Temporal",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "informational": false,
+        "inconclusive_reason": "not_applicable",
+        "requires": [
+          "face",
+          "audio"
+        ],
+        "family": null,
+        "weights": null,
+        "intro": null,
+        "summary_excluded": false,
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "NOT_APPLICABLE",
+        "evidence": {
+          "items": []
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+          "engine_version": "SyncNet syncnet_v2 (joonson/syncnet_python, Oxford VGG weights; research use only)",
+          "model_hash": null,
+          "source": "external adapter",
+          "validated_on": [
+            "Talking faces in broadcast television (Chung and Zisserman, 2016)"
+          ],
+          "wrapper_version": "3.0.0"
+        },
+        "notes": "Not applicable to this clip: no face was detected. Measures audio-lip offset only. Research-use-only weights.",
+        "placeholder": false,
+        "limitations": [
+          "Wav2Lip and related lip-sync generators are trained against a SyncNet expert discriminator, so SyncNet is weakest against precisely the forgeries optimised to defeat it. A NOT_DETECTED is not reassurance.",
+          "It says nothing about fully generated scenes whose audio was synthesised in sync (the case Layer 1 targets), nor about face swaps whose audio is the original recording.",
+          "Dubbing, translation, re-encoding, editing and broadcast delay all cause benign desync, so DETECTED means the audio and lips are offset, not that the clip is fake.",
+          "A face that is not speaking, or audio that is not speech, gives low confidence; that is reported as not applicable, never as desynchronisation. Container start-time offsets are normalised away, so only offsets in the content are measured.",
+          "Licence: the SyncNet weights (Oxford VGG) are research-use only; the S3FD face detector has no separate terms stated. This engine is for research and evaluation, not for production or commercial use.",
+          "Uncalibrated: thresholds (in sync up to 1 frame, out of sync from 3 frames, confidence floor 3.0) were chosen on controlled variants of one clip, not on a validation set."
+        ],
+        "warnings": [],
+        "execution": {
+          "status": "COMPLETED",
+          "duration_ms": 2389
+        },
+        "raw_score_label": null,
+        "runtime": null
+      }
+    ]
+  }
+}

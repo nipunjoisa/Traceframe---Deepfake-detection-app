@@ -490,7 +490,7 @@ export function detectedSummaryLine(findings, disagreements = []) {
   }
   if (groups.size) {
     const phrases = [...groups.values()].map(({ fam, n }) => (fam.key === 'deepfakebench' ? `${word(n)} ${n === 1 ? fam.one : fam.many}` : fam.one));
-    line += `; ${phrases.join(' and ')} did not detect`;
+    line += `; ${phrases.length > 1 ? `${phrases.slice(0, -1).join(', ')} and ${phrases[phrases.length - 1]}` : phrases[0]} did not detect`;
     if (disagreements.some((d) => domains.includes(d.domain))) line += ' \u2014 see disagreement notice';
   } else if (findings.some((f) => f.outcome === 'INCONCLUSIVE')) {
     line += '; others inconclusive';

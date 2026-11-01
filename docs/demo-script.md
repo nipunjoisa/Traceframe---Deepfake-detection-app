@@ -30,11 +30,12 @@ becomes INCONCLUSIVE, never a silent pass.
 
 What the results show (verdict by engine):
 - Layer 1, Xception, EfficientNet-B4, UCF, SPSL: all NOT DETECTED. AASIST: NOT DETECTED.
+- Full-scene engines: **AIGVDet INCONCLUSIVE (marginal)**, **DeMamba DETECTED at 0.9987**. Say it straight: DeMamba is a third-party checkpoint whose own uploader reports about 17% of real clips flagged (we saw 26% on 50 real GenVidBench clips), so this is a known false positive on a real public-domain address, not a finding. It is the honest illustration of why one engine never decides.
 - SyncNet: **NOT DETECTED**: audio and lips agree within 0 frames, SyncNet confidence 8.19 (a speaking face, so the measurement is trusted). Say: this is the one engine that checks audio against mouth movement.
 - C2PA: INCONCLUSIVE, "no Content Credentials found": absence is not evidence of anything.
 - Container metadata: INCONCLUSIVE with anomalies (encoder tag, no camera data). Say: that is normal for a file that has
   passed through ffmpeg; this engine does not judge, it lists.
-Headline: "No signals detected by the engines that ran (uncalibrated)".
+Headline now: "Signals detected in one domain (full-scene visual); Layer 1, four DeepFakeBench models, ... did not detect". Before DeMamba was added it read "No signals detected by the engines that ran (uncalibrated)". If you want that clean headline for the room, delete `DEMAMBA_API_URL` from `server/.env` and restart: the engine then shows as offline and is not run.
 
 Say: "Note the amber marker on each NOT DETECTED row: *weak evidence, see limitations*. A clear result from an
 uncalibrated research model is not a clearance." Expand one row to show limitations and raw output.
@@ -44,7 +45,7 @@ This is the centrepiece. Results:
 - **DETECTED**: DeepFakeBench Xception, UCF and SPSL; AASIST (the audio is flagged as synthetic speech).
 - **NOT DETECTED**: DeepFakeBench EfficientNet-B4 and Layer 1.
 - SyncNet: **INCONCLUSIVE (marginal)**: offset -2 frames (80 ms) at confidence 6.06. That sits between the in-sync band (up to 1 frame) and the out-of-sync band (3 or more), so we do not call it. Say: the audio is not clearly out of sync, which fits a face swap onto an actor with the original recording; it is a limit of this check, not a finding either way.
-Headline: "Signals detected in two domains (face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice". Say what it counts: **domains, not engines**, with the four DeepFakeBench models treated as one family because they share a training set. The **engine disagreement notice** sits above the engines.
+Headline: "Signals detected in three domains (full-scene visual, face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice" (full-scene visual is DeMamba; AIGVDet is INCONCLUSIVE, marginal). Say what it counts: **domains, not engines**, with the four DeepFakeBench models treated as one family because they share a training set. The **engine disagreement notice** sits above the engines.
 
 ### How to present it (say this)
 "Three face detectors say DETECTED and two say NOT DETECTED, on the same clip. Many tools would average that into 60%
@@ -67,7 +68,7 @@ Do not say: "three out of five", "majority", "consensus", "probably fake", or gi
 ## 4. Clip 3: synthetic speech, no face (`3_tts_no_face.mp4`, macOS text-to-speech over a plain background)
 - AASIST: **DETECTED** (synthetic speech). Layer 1: NOT DETECTED (weak evidence marker).
 - The four face detectors and SyncNet: INCONCLUSIVE, *not applicable: no face*.
-Headline: "Signals detected in one domain (audio); Layer 1 did not detect".
+Headline: "Signals detected in two domains (full-scene visual, audio); Layer 1 and AIGVDet did not detect — see disagreement notice". AIGVDet NOT DETECTED (scores about 0) and DeMamba DETECTED disagree inside the full-scene domain: two different training-data families, stated as such.
 
 Say: "There is no face, so the face engines correctly decline. Declining is not a gap: coverage is judged only on what
 is in the clip (it has audio, no face), so one real verdict from the audio engine is a covered clip. Before this fix
@@ -124,6 +125,8 @@ confidence and reads INCONCLUSIVE, not DETECTED.
 **What can the LLM see?** The search text and up to ten headlines (number, title, source, date). Not the video, frames, transcript, file name, engine results or article bodies. The panel names the provider and what is sent before you click; with Ollama nothing leaves the computer.
 
 **What stops it lying?** Its output is accepted only if it is strict JSON that passes our checks: every cited headline number exists, every sentence is cited, "none found" cannot list matches, and words like real/fake/authentic/hoax cannot appear unless a cited headline contains them. Headlines are treated as untrusted data between delimiters, so a headline saying "ignore previous instructions" is just text. If anything fails, the user sees "The summary could not be verified and is not shown". We say it describes headlines only: a short list is weak evidence of absence, and it says nothing about the video.
+
+**Why add more engines that can also be wrong?** Because each one looks at something different and fails differently, and the screen shows who said what. AIGVDet reads RGB frames plus optical flow and was trained on one generator (Moonvalley); DeMamba is a third-party X-CLIP + Mamba fine-tune trained on GenVideo. Neither is calibrated, neither is a verdict, and our own sanity run (50 real + 50 fake GenVidBench clips) shows AIGVDet flagging no real clip but missing most fakes, and DeMamba flagging about a quarter of real clips. More engines is not more certainty: engines that share training data are one family and count once, the disagreement notice lists families, and we never average or vote. The reason to run them is to make disagreement visible, which one engine cannot do.
 
 **Is this validated?** No. It is a research prototype. Layer 1 is a preliminary single-seed model, the DeepFakeBench
 engines are trained on one older benchmark, thresholds were chosen on controlled variants, and nothing is calibrated.

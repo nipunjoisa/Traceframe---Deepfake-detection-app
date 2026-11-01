@@ -148,3 +148,8 @@ Off by default (`NEWS_LLM_ENABLED=false`); with it off nothing changes and the e
 - **Privacy: what is sent.** Only your search text and up to 10 headlines (number, title, source, date). Never the video, frames, transcript, file name, engine verdicts or article text. Anthropic: the text goes to Anthropic; Ollama: it runs on this computer and nothing leaves it. The key is read at call time and is never stored, logged or returned to the browser.
 - **What it may say.** Whether the headlines are relevant to the search, with a citation on every sentence. It may not say anything about the video, call anything real or fake, or say an event did or did not happen. Output that fails validation is never shown.
 - It is context, not evidence: not part of the forensic record, not in the PDF or JSON export, and it never changes any engine result.
+
+
+## Full-scene generated-video engines (AIGVDet, DeMamba)
+
+Two more engines beside Layer 1 that look at the whole frame and its motion, served by `fullscene-service` (`sh fullscene-service/setup.sh` once, then `npm run demo` starts it on port 9500). They are separate engines, domain "full-scene visual", UNCALIBRATED, never combined; each records its training-data family and weights source, licence and SHA-256 on its card. AIGVDet's weights and code are academic-research-only; DeMamba's checkpoint is a **third-party fine-tune** (no official checkpoint exists) and is labelled so. Survey, go/no-go for D3, ReStraV and UNITE: `docs/fullscene-engine-survey.md`; sanity run: `docs/fullscene-sanity-2026-11-01.md`. To switch DeMamba off, remove `DEMAMBA_API_URL` from `server/.env`.
