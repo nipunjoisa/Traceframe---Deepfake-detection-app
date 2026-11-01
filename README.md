@@ -128,3 +128,13 @@ The demo flow is in [docs/demo-script.md](docs/demo-script.md).
 ## Tests
 
 `npm test` runs the node:test suite in `server/test/`. The recovery test uses a throwaway `traceframe_test` database on local MongoDB.
+
+
+## Optional AI summary of news headlines
+
+Off by default (`NEWS_LLM_ENABLED=false`); with it off nothing changes and the endpoint does not exist. When on, the news panel shows a **Summarise headlines (AI)** button. One click makes one call.
+
+- **Providers** (`NEWS_LLM_PROVIDER`): `stub` (default, canned text, no network), `anthropic` (key from `ANTHROPIC_API_KEY` in the environment, model `NEWS_LLM_MODEL`, default `claude-haiku-5-5`), `ollama` (local, `http://localhost:11434`, default `qwen2.5:3b-instruct`). With no key or no Ollama the panel says "No summariser is configured".
+- **Privacy: what is sent.** Only your search text and up to 10 headlines (number, title, source, date). Never the video, frames, transcript, file name, engine verdicts or article text. Anthropic: the text goes to Anthropic; Ollama: it runs on this computer and nothing leaves it. The key is read at call time and is never stored, logged or returned to the browser.
+- **What it may say.** Whether the headlines are relevant to the search, with a citation on every sentence. It may not say anything about the video, call anything real or fake, or say an event did or did not happen. Output that fails validation is never shown.
+- It is context, not evidence: not part of the forensic record, not in the PDF or JSON export, and it never changes any engine result.

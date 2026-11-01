@@ -55,3 +55,23 @@ The headline now counts **domains, not engines**, and names engines that did not
   3. Nonsense "xqzvbn qrtplw zzkjhd": state "empty", "The news source answered and found no matching articles (Google News)", a genuine empty and clearly not an error.
 - **Provider answers from this machine:** Google News RSS answers every time (HTTP 200 in about 1.2 s). GDELT answered HTTP 429 plain text after 11 to 15 s on every call today (3 reproduction calls, plus the warm-up and the live searches); the cooldown means searches now skip it for 60 s after a 429 and go straight to the fallback, so the user no longer waits 15 s per search.
 - **Not fixed / caveats:** (1) GDELT itself is still throttled for this IP; I cannot fix that from here (a different network, or waiting, may help). (2) Google News RSS terms say personal, non-commercial feed-reader use; decision and risk are at the top, and it is one switch to turn off. (3) A long natural-language sentence may return nothing from GDELT even when it is not throttled (GDELT matches every word); Google handled the sentence fine, and the empty state tells the user to try keywords. (4) The Retry button's countdown uses the server's `retry_after_s`; I tested it with mocked responses, not against a live rate limit that clears. (5) The analysis now waits only 4 s for news; a slower search is delivered to the panel by polling and written back to the stored report, so a PDF or JSON downloaded in that window shows the search as PENDING.
+
+
+# Session 2: AI summary of news headlines (opt-in)
+
+## Decisions taken
+- Endpoint takes `{query, articles}` from the client (clipped to title/source/date, max 10) rather than a job id, so it also works for a stored report whose job has expired. The server never sees anything else, and the contract is enforced in `cleanInput`.
+- Citation numbers are 1-based positions in the list of titled articles; the UI numbers its cards the same way (`#news-article-N`).
+- **Exports: left out.** The PDF and JSON do not include the summary or its audit. It is not reproducible, and leaving it out removes any risk of it reading as part of the forensic record. The audit block is visible in the UI only, marked NOT part of the reproducible forensic record.
+- For a rejected response the raw text stays in the audit record (API response) but the UI withholds it ("not shown: the response failed validation"), so no unvalidated model text is displayed.
+- Defaults: provider `stub`; Anthropic model `claude-haiku-5-5`; Ollama model `qwen2.5:3b-instruct`.
+- Validation also applies the verdict-word rule to the gaps line, and rejects any sentence (split on . ! ?) without a trailing citation: strict by design, so an abbreviation such as "U.S." can cause a false rejection, which fails safe.
+
+## Validation implemented
+Strict JSON; exactly the keys relevance/matched/summary/gaps; relevance enum; matched unique and in range; summary at most 120 words and gaps at most 60; every sentence ends with citations; every citation exists; relevant/partial need matched, none_found requires []; verdict words only inside a cited headline.
+
+## Tests
+`server/test/news-summary.test.js` (15, mocked providers, no live LLM): valid, invalid JSON, bad index, uncited sentence, none_found rule, verdict word, injection headline, contract fields, failure/timeout+retry/unconfigured, flag-off 404 and silent limits, secret hygiene (fake key absent from logs, responses, audit, report JSON and a generated PDF). `client/e2e/news-summary.spec.js` (7): flag off, OK (chip, citations, footer, audit, request body), Ollama disclosure, loading, unconfigured, failed, rejected. Screenshots `docs/screenshots/2026-11-01/summary-*.png`.
+
+## Live check
+SKIPPED: `ANTHROPIC_API_KEY` is not set in the environment and Ollama is not running (no answer on localhost:11434). I did not install Ollama, pull a model or ask for a key. The Anthropic and Ollama request code is therefore tested against mocks only and has never made a real call.

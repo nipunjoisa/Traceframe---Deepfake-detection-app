@@ -118,6 +118,12 @@ instrument can and cannot see. Dubbing and translation also cause benign desync,
 Its weights are research-use only, shown on the card. In our tests a speaker with unrelated speech lands at low
 confidence and reads INCONCLUSIVE, not DETECTED.
 
+**Why is there an LLM at all?** Only for one convenience: reading ten news headlines and saying whether they are about what you searched. It is off by default, opt-in per click, and it lives in the context tier. It is not an engine, has no outcome, and cannot influence a verdict, the headline or coverage.
+
+**What can the LLM see?** The search text and up to ten headlines (number, title, source, date). Not the video, frames, transcript, file name, engine results or article bodies. The panel names the provider and what is sent before you click; with Ollama nothing leaves the computer.
+
+**What stops it lying?** Its output is accepted only if it is strict JSON that passes our checks: every cited headline number exists, every sentence is cited, "none found" cannot list matches, and words like real/fake/authentic/hoax cannot appear unless a cited headline contains them. Headlines are treated as untrusted data between delimiters, so a headline saying "ignore previous instructions" is just text. If anything fails, the user sees "The summary could not be verified and is not shown". We say it describes headlines only: a short list is weak evidence of absence, and it says nothing about the video.
+
 **Is this validated?** No. It is a research prototype. Layer 1 is a preliminary single-seed model, the DeepFakeBench
 engines are trained on one older benchmark, thresholds were chosen on controlled variants, and nothing is calibrated.
 The disclaimer on screen says it is not legal or scientific proof.
