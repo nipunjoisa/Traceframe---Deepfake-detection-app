@@ -75,3 +75,6 @@ Strict JSON; exactly the keys relevance/matched/summary/gaps; relevance enum; ma
 
 ## Live check
 SKIPPED: `ANTHROPIC_API_KEY` is not set in the environment and Ollama is not running (no answer on localhost:11434). I did not install Ollama, pull a model or ask for a key. The Anthropic and Ollama request code is therefore tested against mocks only and has never made a real call.
+
+## Verification (summary session)
+Server suite 155/155 (15 new). Playwright 23 passed, 4 skipped (the real-provider spec, which needs `E2E_REAL_NEWS=1`, and an a11y variant). Preflight READY, 0 failing. `vite build` OK. Page height at 1080p with the flag off: 3,670 px (unchanged baseline); in the mocked summary spec (clip 3, 3 headlines) 3,973 px with the flag off and 4,546 px with the flag on and the summary open (the button alone adds one line).
