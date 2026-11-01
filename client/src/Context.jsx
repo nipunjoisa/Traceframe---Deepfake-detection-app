@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { getNews, startNews } from './api.js';
+import { getLimits, getNews, startNews, summariseNews } from './api.js';
 
 // News context. Context is not a detection engine: it never produces a verdict and is not part of the engine
 // coverage count. Four states are always unmistakable: loading, results, empty (the source answered, found nothing)
@@ -27,6 +27,86 @@ export function ageText(value, now = Date.now()) {
   const days = Math.floor((now - d.getTime()) / 86400000);
   if (days <= 0) return 'today';
   return days === 1 ? '1 day ago' : `${days} days ago`;
+}
+
+export const SUMMARY_TITLE = 'AI-generated summary of headlines — not part of the forensic record';
+export const SUMMARY_FOOTER = 'This describes what the listed headlines say. It does not verify any claim and says nothing about the video.';
+export const RELEVANCE_CHIP = { relevant_found: 'Relevant headlines found', partially_relevant: 'Partly relevant', none_found: 'No relevant headlines in these results', cannot_tell: 'Cannot tell' };
+const PROVIDER_NAME = { anthropic: 'Anthropic', ollama: 'Ollama', stub: 'a stub (canned text)' };
+
+export function summaryDisclosure(provider, n) {
+  if (provider === 'ollama') return 'Runs on this computer. Nothing leaves it.';
+  if (provider === 'stub') return 'Stub summariser: canned text, nothing is sent anywhere.';
+  return `Sends your search text and these ${n} headlines to ${PROVIDER_NAME[provider] ?? provider}. No video, frames or transcript are sent.`;
+}
+
+// Turns "[2][3]" in a validated summary into buttons that scroll to and highlight the matching article.
+function jumpTo(n) {
+  const el = document.getElementById(`news-article-${n}`);
+  if (!el) return;
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  el.setAttribute('data-highlight', 'true');
+  el.style.outline = '2px solid var(--color-saffron-spark)';
+  el.style.outlineOffset = '4px';
+  setTimeout(() => { el.removeAttribute('data-highlight'); el.style.outline = ''; }, 2500);
+}
+function Cited({ text }) {
+  return text.split(/(\[\d+\])/).map((part, i) => {
+    const m = /^\[(\d+)\]$/.exec(part);
+    return m ? <button key={i} type="button" className="c-mist" style={{ background: 'none', border: 0, padding: '0 2px', cursor: 'pointer', textDecoration: 'underline' }} aria-label={`Show headline ${m[1]}`} onClick={() => jumpTo(m[1])}>{part}</button> : <React.Fragment key={i}>{part}</React.Fragment>;
+  });
+}
+
+function SummaryBox({ query, articles, config }) {
+  const [state, setState] = useState({ kind: 'idle' });
+  const sent = articles.filter((a) => a.title).slice(0, 10).map((a) => ({ title: a.title, source: a.source, date: a.date }));
+  async function run() {
+    setState({ kind: 'loading' });
+    try {
+      const out = await summariseNews(query, sent);
+      if (out.status === 'ok') setState({ kind: 'ok', out });
+      else setState({ kind: out.status === 'unconfigured' ? 'unconfigured' : out.rejected ? 'rejected' : 'failed', out });
+    } catch {
+      setState({ kind: 'failed', out: null });
+    }
+  }
+  const { kind, out } = state;
+  return (
+    <div data-testid="news-summary" data-state={kind} style={{ display: 'grid', gap: 8 }}>
+      <div>
+        <button type="button" className="btn-outline" disabled={kind === 'loading' || !sent.length} onClick={run}>Summarise headlines (AI)</button>
+        <span className="t-caption c-ash" style={{ marginLeft: 12 }}>{summaryDisclosure(config.provider, sent.length)}</span>
+      </div>
+      {kind === 'loading' && <p className="t-caption c-mist" role="status">Summarising the headlines…</p>}
+      {kind === 'unconfigured' && <p className="t-caption c-mist" role="status">No summariser is configured.</p>}
+      {kind === 'failed' && <p className="t-caption c-amber" role="status">The summariser did not answer. Try again later.</p>}
+      {kind === 'rejected' && <p className="t-caption c-amber" role="status">The summary could not be verified and is not shown.</p>}
+      {kind === 'ok' && (
+        <div className="engine-row" style={{ borderStyle: 'dashed' }}>
+          <p className="t-label-sm c-ash">{SUMMARY_TITLE}</p>
+          <p><span className="t-caption c-mist" data-testid="relevance-chip" style={{ border: '1px solid var(--color-ash, #888)', borderRadius: 999, padding: '2px 10px' }}>{RELEVANCE_CHIP[out.result.relevance]}</span></p>
+          <p className="t-body c-mist" style={{ maxWidth: 'none' }}><Cited text={out.result.summary} /></p>
+          {out.result.gaps && <p className="t-caption c-ash">Not covered by these headlines: {out.result.gaps}</p>}
+          <p className="t-caption c-ash">{SUMMARY_FOOTER}</p>
+        </div>
+      )}
+      {out?.audit && (
+        <details className="t-caption c-ash" data-testid="summary-audit">
+          <summary>Summary audit (NOT part of the reproducible forensic record)</summary>
+          <dl style={{ display: 'grid', gap: 4 }}>
+            <dt>Provider</dt><dd>{out.audit.provider}</dd>
+            <dt>Model</dt><dd>{out.audit.model}</dd>
+            <dt>Time</dt><dd>{out.audit.timestamp}</dd>
+            <dt>Validation</dt><dd>{out.audit.validation.ok ? 'passed' : `rejected: ${out.audit.validation.errors.join('; ')}`}</dd>
+            <dt>System prompt</dt><dd><pre style={{ whiteSpace: 'pre-wrap' }}>{out.audit.systemPrompt}</pre></dd>
+            <dt>User prompt</dt><dd><pre style={{ whiteSpace: 'pre-wrap' }}>{out.audit.userPrompt}</pre></dd>
+            <dt>Raw response</dt><dd><pre style={{ whiteSpace: 'pre-wrap' }}>{out.audit.validation.ok ? out.audit.rawResponse : '(not shown: the response failed validation)'}</pre></dd>
+          </dl>
+          <p>{out.audit.note}</p>
+        </details>
+      )}
+    </div>
+  );
 }
 
 const safeUrl = (url) => (/^https?:\/\//i.test(String(url ?? '')) ? url : null);
@@ -60,7 +140,15 @@ export function ContextPanel({ context, recorded = false }) {
   const [elapsed, setElapsed] = useState(0);
   const [left, setLeft] = useState(0);
   const [error, setError] = useState(null);
+  const [summaryConfig, setSummaryConfig] = useState(null);
   const startedAt = useRef(Date.now());
+
+  // Feature flag from the server: with it off nothing about the summary is rendered.
+  useEffect(() => {
+    let alive = true;
+    getLimits().then((l) => { if (alive && l.news_summary?.enabled) setSummaryConfig(l.news_summary); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   const pendingId = !recorded && context?.status === 'PENDING' ? context.job_id : null;
   const polling = job?.state === 'running' || (!job && pendingId);
@@ -141,10 +229,11 @@ export function ContextPanel({ context, recorded = false }) {
       {view.kind === 'results' && (
         <ul className="t-caption" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 8 }}>
           {view.articles.map((a, i) => {
+            const n = a.title ? view.articles.slice(0, i + 1).filter((x) => x.title).length : null;
             const href = safeUrl(a.url);
             const when = ageText(a.date);
             return (
-              <li key={`${a.url}-${i}`}>
+              <li key={`${a.url}-${i}`} id={n && n <= 10 ? `news-article-${n}` : undefined}>
                 {href ? <a href={href} target="_blank" rel="noopener noreferrer" className="c-mist">{a.title || href}</a> : <span className="c-mist">{a.title || '(untitled)'}</span>}
                 <span className="c-ash"> · {[a.source, when, `via ${a.provider_label ?? view.provider ?? 'news source'}`].filter(Boolean).join(' · ')}</span>
               </li>
@@ -152,6 +241,7 @@ export function ContextPanel({ context, recorded = false }) {
           })}
         </ul>
       )}
+      {view.kind === 'results' && summaryConfig && !recorded && <SummaryBox query={view.query} articles={view.articles} config={summaryConfig} />}
       {context?.claim_checks?.length > 0 && (
         <div className="t-caption c-mist" style={{ display: 'grid', gap: 4 }}>
           <p className="t-label-sm c-ash">Published fact checks</p>

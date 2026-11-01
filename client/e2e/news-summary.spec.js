@@ -1,0 +1,105 @@
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Opt-in AI headline summary. The model is mocked at the network edge (no live LLM in tests); the engines are real.
+const here = path.dirname(fileURLToPath(import.meta.url));
+const shots = path.resolve(here, '../../docs/screenshots', process.env.E2E_SHOTS_DATE || '2026-11-01');
+fs.mkdirSync(shots, { recursive: true });
+
+const article = (title, source) => ({ title, url: `https://example.org/${encodeURIComponent(title)}`, source, date: new Date(Date.now() - 86400000).toISOString(), provider_label: 'Google News' });
+const context = { query: 'FIFA president slaps Lamine Yamal', claim_checks: [], errors: [], tried: [], rate_limited: false, adjudication: { verdict: 'UNVERIFIABLE' }, status: 'RETRIEVED', provider: 'google_news_rss', provider_label: 'Google News', news_source: 'live', news_retrieved_at: new Date().toISOString(), articles: [article('FIFA president and Lamine Yamal in ceremony row', 'a.test'), article('Manchester United win again', 'b.test'), article('Border seizure of fake banknotes', 'c.test')] };
+const audit = { provider: 'ollama', model: 'qwen2.5:3b-instruct', timestamp: '2026-11-01T10:00:00.000Z', systemPrompt: 'SYSTEM PROMPT TEXT', userPrompt: 'USER PROMPT TEXT', rawResponse: '{"relevance":"partially_relevant"}', validation: { ok: true, errors: [] }, note: 'NOT part of the reproducible forensic record' };
+const okOut = { status: 'ok', result: { relevance: 'partially_relevant', matched: [1], summary: 'One headline mentions a FIFA president and Lamine Yamal [1]. The other results concern football and a border seizure [2][3].', gaps: 'The headlines do not describe the event itself.' }, audit };
+
+async function open(page, { flag = true, provider = 'ollama', summary }) {
+  await page.route('**/api/v1/limits', async (route) => {
+    const r = await route.fetch();
+    const body = await r.json();
+    await route.fulfill({ response: r, json: flag ? { ...body, news_summary: { enabled: true, provider, model: 'm' } } : body });
+  });
+  await page.route('**/api/v1/analyses/*/results', async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, json: { ...(await r.json()), context } });
+  });
+  if (summary) await page.route('**/api/v1/news/summary', summary);
+  await page.goto('/#analyze');
+  await page.waitForTimeout(2500);
+  await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
+  await page.getByRole('button', { name: /Analyze clip/ }).click();
+  const panel = page.getByRole('region', { name: 'News context' });
+  await expect(panel).toBeVisible({ timeout: 10 * 60 * 1000 });
+  return panel;
+}
+const snap = async (page, panel, name) => { await panel.scrollIntoViewIfNeeded(); await page.waitForTimeout(800); await panel.screenshot({ path: path.join(shots, `summary-${name}.png`) }); };
+
+test('flag off: no button, no disclosure, no summary request', async ({ page }) => {
+  let hit = 0;
+  page.on('request', (r) => { if (r.url().includes('/news/summary')) hit++; });
+  const panel = await open(page, { flag: false });
+  await expect(panel).toContainText('3 articles from Google News');
+  await expect(page.getByRole('button', { name: 'Summarise headlines (AI)' })).toHaveCount(0);
+  await expect(panel).not.toContainText(/AI-generated|Sends your search text/);
+  expect(hit).toBe(0);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  console.log('PAGE_HEIGHT flag off', await page.evaluate(() => document.documentElement.scrollHeight));
+  await expect(page.locator('ol.engines > li').first()).toBeVisible();
+});
+
+test('summary OK: neutral chip, citations jump to the article, footer, audit panel, no click no call', async ({ page }) => {
+  let calls = 0; let body;
+  const panel = await open(page, { provider: 'anthropic', summary: async (route) => { calls++; body = route.request().postDataJSON(); await route.fulfill({ json: okOut }); } });
+  const button = page.getByRole('button', { name: 'Summarise headlines (AI)' });
+  await expect(button).toBeVisible();
+  await expect(panel).toContainText('Sends your search text and these 3 headlines to Anthropic. No video, frames or transcript are sent.');
+  expect(calls).toBe(0);
+  await button.click();
+  const box = page.getByTestId('news-summary');
+  await expect(box).toContainText('AI-generated summary of headlines — not part of the forensic record');
+  await expect(page.getByTestId('relevance-chip')).toHaveText('Partly relevant');
+  await expect(box).toContainText('It does not verify any claim and says nothing about the video.');
+  await expect(box).toContainText('Not covered by these headlines');
+  expect(calls).toBe(1);
+  expect(Object.keys(body).sort()).toEqual(['articles', 'query']);
+  expect(Object.keys(body.articles[0]).sort()).toEqual(['date', 'source', 'title']);
+  await expect(box.locator('.verdict')).toHaveCount(0);
+  const chipColor = await page.getByTestId('relevance-chip').evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(chipColor).toMatch(/rgba\(0, 0, 0, 0\)|transparent/); // neutral: no green or red fill
+  await box.getByRole('button', { name: 'Show headline 2' }).click();
+  await expect(page.locator('#news-article-2')).toHaveAttribute('data-highlight', 'true');
+  await page.getByTestId('summary-audit').locator('summary').click();
+  await expect(page.getByTestId('summary-audit')).toContainText('SYSTEM PROMPT TEXT');
+  await expect(page.getByTestId('summary-audit')).toContainText('NOT part of the reproducible forensic record');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  console.log('PAGE_HEIGHT flag on, summary open', await page.evaluate(() => document.documentElement.scrollHeight));
+  await snap(page, panel, 'ok');
+});
+
+test('Ollama disclosure says nothing leaves the computer', async ({ page }) => {
+  const panel = await open(page, { provider: 'ollama' });
+  await expect(panel).toContainText('Runs on this computer. Nothing leaves it.');
+});
+
+test('loading state', async ({ page }) => {
+  const panel = await open(page, { summary: async (route) => { await new Promise((r) => setTimeout(r, 4000)); await route.fulfill({ json: okOut }); } });
+  await page.getByRole('button', { name: 'Summarise headlines (AI)' }).click();
+  await expect(page.getByTestId('news-summary')).toContainText('Summarising the headlines…');
+  await snap(page, panel, 'loading');
+});
+
+for (const [name, out, text] of [
+  ['unconfigured', { status: 'unconfigured', message: 'No summariser is configured', audit }, 'No summariser is configured'],
+  ['failed', { status: 'failed', message: 'The summariser did not answer. Try again later.', audit: { ...audit, validation: { ok: false, errors: ['provider error: timed out'] } } }, 'The summariser did not answer'],
+  ['rejected', { status: 'failed', rejected: true, message: 'The summary could not be verified and is not shown', audit: { ...audit, rawResponse: 'The clip is fake.', validation: { ok: false, errors: ['not valid JSON'] } } }, 'The summary could not be verified and is not shown'],
+]) {
+  test(`${name} state: plain language, no model text shown`, async ({ page }) => {
+    const panel = await open(page, { summary: (route) => route.fulfill({ json: out }) });
+    await page.getByRole('button', { name: 'Summarise headlines (AI)' }).click();
+    const box = page.getByTestId('news-summary');
+    await expect(box).toContainText(text);
+    await expect(box).not.toContainText('AI-generated summary of headlines');
+    await expect(box).not.toContainText(/The clip is fake|\/Users\/|Error:/);
+    await snap(page, panel, name);
+  });
+}

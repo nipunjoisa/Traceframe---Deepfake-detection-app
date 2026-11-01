@@ -39,3 +39,7 @@ export async function pollUntilDone(id, onUpdate, { intervalMs = 800, maxWaitMs 
 export const startNews = (query, fresh = false) =>
   fetch('/api/v1/news', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, fresh }) }).then(json);
 export const getNews = (id) => fetch(`/api/v1/news/${id}`).then(json);
+
+// Opt-in AI summary of headlines. Sends only the search text and headline fields; 404 when the server has it off.
+export const summariseNews = (query, articles) =>
+  fetch('/api/v1/news/summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, articles }) }).then(json);
