@@ -11,6 +11,7 @@ that is the point of the demo.
 3. If clips are missing: `npm run demo:clips` (downloads `1_real_face.mp4`, `2_deepfake_face.webm`, makes `3_tts_no_face.mp4`).
 4. Warm the news cache the day of the demo (GDELT rate-limits and answers 429 under load; entries now last 7 days):
    `node scripts/warm-gdelt.mjs`. Check `server/cache/gdelt/` has entries. Do not rely on live GDELT in the room.
+4b. Optional AI headline summary: stop `npm run demo`, then start with `npm run demo:ai` (stub, canned text), `npm run demo:ai:local` (Ollama, `qwen2.5:7b-instruct`, nothing leaves the Mac) or `npm run demo:ai:claude` (needs `export ANTHROPIC_API_KEY=...` in your own shell). `npm run preflight` prints the active AI mode. Plain `npm run demo` leaves it off and the button hidden.
 5. Open http://localhost:5173, theme dark, browser at 1080p. Run clip 3 once as a rehearsal (about 5 seconds) so
    every model is warm. Then return to the upload screen.
 6. Fallback if anything misbehaves: **Recorded sample** (upload screen) replays a saved real run, labelled as such.
