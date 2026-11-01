@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 import axios from 'axios';
 import os from 'node:os';
 import path from 'node:path';
-import { searchGdelt } from './gdelt.js';
+import { createNewsService, failureMessage, PROVIDER_LABELS } from './news.js';
 import { ENGINE_REGISTRY } from './registry.js';
 import { analyseMetadata } from './metadata-forensics.js';
 import { C2paUnavailable, verifyC2pa } from './c2pa.js';
@@ -69,20 +69,41 @@ export async function remoteAdapter(key, name, domain, technique, file, timeoutM
   } catch (error) { return result(name, domain, technique, { execution_status: 'FAILED', finding: `Adapter failed: ${String(error.message).slice(0, 180)}` }); }
 }
 
-async function contextualSearch(query) {
-  if (!query || query.trim().length < 4) return { status: 'NOT_REQUESTED', query: query || '', articles: [], claim_checks: [] };
-  const checks = [], errors = [];
-  const gdelt = await searchGdelt(query);
-  const articles = gdelt.articles;
-  if (gdelt.error) errors.push(gdelt.error);
-  if (env.GOOGLE_FACTCHECK_API_KEY) try { const { data } = await axios.get('https://factchecktools.googleapis.com/v1alpha1/claims:search', { params: { query: query.slice(0, 150), key: env.GOOGLE_FACTCHECK_API_KEY, pageSize: 5 }, timeout: 12000 }); for (const c of (data.claims || []).slice(0, 5)) checks.push({ text: c.text, claimant: c.claimant, reviews: c.claimReview || [] }); } catch (e) { errors.push(`Fact Check API unavailable: ${e.message.slice(0, 120)}`); }
-  let status = articles.length || checks.length ? 'RETRIEVED' : 'NO_RESULTS';
-  if (!articles.length && gdelt.rate_limited) status = 'RATE_LIMITED';
+// One shared news service: providers, queues, cooldowns and cache live for the life of the process.
+export const newsService = createNewsService();
+
+const NOT_REQUESTED = (query) => ({ status: 'NOT_REQUESTED', query: query || '', articles: [], claim_checks: [] });
+
+// Maps a news result (or null while still running) onto the report's `context` object.
+export function contextFromNews(base, result, job) {
+  const common = { ...base, job_id: job.id, tried: job.tried, providers: newsService.providers.map((p) => PROVIDER_LABELS[p] ?? p) };
+  if (!result) return { ...common, status: 'PENDING', articles: [], news_source: null, news_retrieved_at: null, rate_limited: false };
+  const rateLimited = job.tried.some((t) => t.reason === 'rate_limited' || t.reason === 'cooling_down');
+  const status = result.status === 'ok' ? 'RETRIEVED' : result.status === 'empty' ? 'NO_RESULTS' : 'FAILED';
   return {
-    status, query, articles, claim_checks: checks, errors,
-    // Where the news results came from: live, cache or stale-cache, with their retrieval time.
-    news_source: gdelt.source, news_retrieved_at: gdelt.retrieved_at, rate_limited: gdelt.rate_limited,
+    ...common,
+    status,
+    articles: result.articles,
+    news_source: result.source,
+    news_retrieved_at: result.fetched_at,
+    provider: result.provider,
+    provider_label: result.provider_label,
+    age_days: result.age_days,
+    retry_after_s: result.retry_after_s,
+    rate_limited: rateLimited && result.status === 'failed',
+    errors: [...(base.errors ?? []), ...(result.status === 'failed' ? [failureMessage(job.tried)] : [])],
   };
+}
+
+async function contextualSearch(query, { waitMs = Number(env.NEWS_ANALYSIS_WAIT_MS || 4000) } = {}) {
+  if (!query || query.trim().length < 4) return NOT_REQUESTED(query);
+  const checks = [], errors = [];
+  if (env.GOOGLE_FACTCHECK_API_KEY) try { const { data } = await axios.get('https://factchecktools.googleapis.com/v1alpha1/claims:search', { params: { query: query.slice(0, 150), key: env.GOOGLE_FACTCHECK_API_KEY, pageSize: 5 }, timeout: 12000 }); for (const c of (data.claims || []).slice(0, 5)) checks.push({ text: c.text, claimant: c.claimant, reviews: c.claimReview || [] }); } catch (e) { errors.push(`Fact Check API unavailable: ${e.message.slice(0, 120)}`); }
+  // The search runs through the queue in the background. A cached or fast answer lands in the report; a slow one
+  // leaves the report PENDING with a job id, the panel polls it, and the final result is written back (see index.js).
+  const job = newsService.startSearch(query);
+  const settled = await Promise.race([job.done, new Promise((resolve) => setTimeout(() => resolve(null), waitMs))]);
+  return contextFromNews({ query, claim_checks: checks, errors }, settled, job);
 }
 
 // Layer 1: warm service first, one-shot subprocess if the service is unreachable. Any failure

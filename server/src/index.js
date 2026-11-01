@@ -6,9 +6,9 @@ import multer from 'multer';
 import mongoose from 'mongoose';
 import path from 'node:path';
 import fs from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import Analysis from './models/Analysis.js';
-import { analyze, allowed, PIPELINE_STAGES, sha256File } from './analyzer.js';
+import { analyze, allowed, PIPELINE_STAGES, sha256File, newsService, contextFromNews } from './analyzer.js';
 import { frameJpeg, frameTimes, waveform } from './media.js';
 import { buildReport } from './normalize.js';
 import { renderPdf } from './report.js';
@@ -18,13 +18,13 @@ import { recoverInterruptedJobs } from './recovery.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const uploadDir = path.join(root, 'uploads');
-await fs.mkdir(uploadDir, { recursive: true });
 
 const maxUploadMb = Number(process.env.MAX_UPLOAD_MB || 100);
 // busboy ignores non-integer limits, so round down to whole bytes.
 const maxBytes = Math.floor(maxUploadMb * 1024 * 1024);
 const storage = multer.diskStorage({
-  destination: uploadDir,
+  // A function, not a path: multer creates a path destination at import time, and importing must touch nothing.
+  destination: (_req, _file, cb) => fs.mkdir(uploadDir, { recursive: true }).then(() => cb(null, uploadDir), cb),
   filename: (_, file, cb) => {
     const extension = path.extname(file.originalname).toLowerCase();
     cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${extension}`);
@@ -49,6 +49,20 @@ app.get('/api/v1/limits', (_, res) =>
     ...(contextTierEnabled() ? { context_tier: { enabled: true, disclosure: CONTEXT_TIER_DISCLOSURE } } : {}),
   }),
 );
+
+// News context. A search runs through the provider queues; the client polls the job (current provider, who was tried).
+app.post('/api/v1/news', (req, res) => {
+  const query = String(req.body?.query ?? '').trim();
+  if (query.length < 4) return res.status(400).json({ detail: 'Enter at least 4 characters to search the news.' });
+  if (query.length > 250) return res.status(400).json({ detail: 'Search query too long' });
+  const job = newsService.startSearch(query, { fresh: Boolean(req.body?.fresh) });
+  res.status(202).json(newsService.view(job));
+});
+app.get('/api/v1/news/:id', (req, res) => {
+  const job = newsService.getJob(req.params.id);
+  if (!job) return res.status(404).json({ detail: 'Unknown or expired news search' });
+  res.json(newsService.view(job));
+});
 
 // Engine status from real health checks of each configured service.
 app.get('/api/v1/engines', async (_, res) => {
@@ -123,6 +137,12 @@ async function runAnalysis(item) {
     );
     await writes;
     await Analysis.updateOne({ _id: item._id }, { status: 'COMPLETED', result });
+    // A news search that was still running when the report was written lands in the stored report when it finishes,
+    // so the PDF and JSON carry it too. It is a real provider answer or a plain failure message, nothing else.
+    const pending = result.context?.status === 'PENDING' && newsService.getJob(result.context.job_id);
+    if (pending) {
+      pending.done.then((final) => Analysis.updateOne({ _id: item._id }, { $set: { 'result.context': contextFromNews({ query: result.context.query, claim_checks: result.context.claim_checks, errors: result.context.errors }, final, pending) } })).catch(() => {});
+    }
   } catch (error) {
     await Analysis.updateOne({ _id: item._id }, { status: 'FAILED', error: String(error.message).slice(0, 500) });
   }
@@ -193,8 +213,18 @@ app.use((error, _, res, __) => {
   res.status(tooLarge ? 413 : 500).json({ detail });
 });
 
-const port = Number(process.env.PORT || 8000);
-await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/traceframe');
-const recovered = await recoverInterruptedJobs(Analysis);
-if (recovered) console.log(`Marked ${recovered} interrupted job(s) as FAILED`);
-app.listen(port, () => console.log(`TraceFrame MERN API listening on http://localhost:${port}`));
+export { app };
+
+// Everything with a side effect (creating folders, connecting to the database, marking interrupted jobs FAILED,
+// listening) happens here, and only when this file is the entry point. Importing the module touches nothing.
+export async function start({ port = Number(process.env.PORT || 8000), mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/traceframe' } = {}) {
+  await fs.mkdir(uploadDir, { recursive: true });
+  await mongoose.connect(mongoUri);
+  const recovered = await recoverInterruptedJobs(Analysis);
+  if (recovered) console.log(`Marked ${recovered} interrupted job(s) as FAILED`);
+  return app.listen(port, () => console.log(`TraceFrame MERN API listening on http://localhost:${port}`));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  await start();
+}
