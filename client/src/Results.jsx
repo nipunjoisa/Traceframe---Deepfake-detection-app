@@ -238,7 +238,8 @@ function OpenSetCard({ openSet }) {
 export function Results({ report, frames, frameSrc, wave, rows, openSet, summary, filename, durationS, videoUrl, recorded, sample, onRestart }) {
   const canvas = useRef(null);
   const video = useRef(null);
-  useBrain(canvas, { spin: 0.08, frames: [{ x: 0.1, y: 0, scale: 1.1, dim: 0.22 }] });
+  // Background only on the results page: it rotates, and does not react to the pointer.
+  useBrain(canvas, { spin: 0.08, interactive: false, hover: false, frames: [{ x: 0.1, y: 0, scale: 1.1, dim: 0.22 }] });
 
   return (
     <>

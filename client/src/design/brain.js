@@ -346,8 +346,8 @@ export function mount(canvas, opts) {
     brain.position.set(cur.x * halfW() * mobileShift, cur.y * halfH(), 0);
     const sc = cur.scale * (mobile ? 0.8 : 1) * Math.min(1.25, camera.aspect / 1.2 + 0.35);
     brain.scale.setScalar(sc);
-    brain.rotation.y = spinAngle + sProg * (opts.driven ? 1.8 : 0.9) + mx * 0.5;
-    brain.rotation.x = 0.08 + my * 0.25;
+    brain.rotation.y = spinAngle + sProg * (opts.driven ? 1.8 : 0.9) + (opts.interactive === false ? 0 : mx) * 0.5;
+    brain.rotation.x = 0.08 + (opts.interactive === false ? 0 : my) * 0.25;
     U('uDim', cur.dim);
     U('uAspect', camera.aspect);
     light += ((document.documentElement.dataset.theme === 'light' ? 1 : 0) - light) * (1 - Math.pow(0.002, dt));
