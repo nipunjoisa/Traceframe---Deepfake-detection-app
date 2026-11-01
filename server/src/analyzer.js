@@ -188,7 +188,7 @@ export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = 
 // Stages shown in the UI's live pipeline, in display order.
 export const PIPELINE_STAGES = [
   { key: 'probe', label: 'Media probe (FFprobe)' },
-  ...['metadata_forensics', 'layer1_clip', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'whisper', 'syncnet', 'c2pa']
+  ...['metadata_forensics', 'layer1_clip', 'aigvdet', 'demamba', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'whisper', 'syncnet', 'c2pa']
     .filter((key) => !ENGINE_REGISTRY[key].under_development)
     .map((key) => ({
     key,
@@ -252,6 +252,12 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
       timeoutMs: engineTimeoutMs('layer1_clip'),
       run: () => layer1Engine(file),
     },
+    // Full-scene generated-video detectors: whole frame and motion, separate engines, never combined.
+    ...['aigvdet', 'demamba'].map((name) => ({
+      name, domain: 'fullscene', technique: 'generated_video',
+      timeoutMs: engineTimeoutMs(name),
+      run: () => remoteAdapter(`${name.toUpperCase()}_API_URL`, name, 'fullscene', 'generated_video', file, engineTimeoutMs(name)),
+    })),
     {
       name: 'deepfakebench', domain: 'face', technique: 'face_manipulation',
       timeoutMs: engineTimeoutMs('deepfakebench'),

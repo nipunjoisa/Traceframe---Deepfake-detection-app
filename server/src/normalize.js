@@ -289,6 +289,8 @@ export function normalizeFinding(raw) {
     informational: Boolean(entry.informational),
     inconclusive_reason: outcome === 'INCONCLUSIVE' ? reason ?? 'inconclusive' : null,
     requires: entry.requires ?? [],
+    family: entry.family ?? null,
+    weights: entry.weights ?? null,
     intro: entry.intro ?? null,
     summary_excluded: Boolean(entry.summary_excluded),
     status: status ?? outcome,
@@ -412,7 +414,7 @@ export const DISAGREEMENT_NOTE = 'Engines disagree in this domain: see both resu
 
 // With many engines in one domain the notice lists who said what; it is never a tally to be read as a vote.
 export const DISAGREEMENT_NO_VOTE_NOTE =
-  'These are separate reports, not a vote: no engine overrules another, nothing is averaged, and the number of engines on either side is not a measure of certainty (several engines share training data).';
+  'These are separate reports, not a vote: no engine overrules another, nothing is averaged, and the number of engines on either side is not a measure of certainty (several engines share training data). Families are listed, not engines.';
 
 export function findDisagreements(findings) {
   const disagreements = [];
@@ -422,7 +424,12 @@ export function findDisagreements(findings) {
     const notDetected = inDomain.filter((f) => f.outcome === 'NOT_DETECTED').map((f) => f.engine_id);
     if (detected.length && notDetected.length) {
       const inconclusive = inDomain.filter((f) => f.outcome === 'INCONCLUSIVE').map((f) => f.engine_id);
-      disagreements.push({ domain, note: DISAGREEMENT_NOTE, detected, not_detected: notDetected, inconclusive, no_vote_note: DISAGREEMENT_NO_VOTE_NOTE });
+      // The notice names training-data FAMILIES, not engines: engines of one family are not separate witnesses.
+      const families = (outcome) => [...new Set(inDomain.filter((f) => f.outcome === outcome).map((f) => f.family?.label ?? f.label ?? f.engine_id))];
+      disagreements.push({
+        domain, note: DISAGREEMENT_NOTE, detected, not_detected: notDetected, inconclusive, no_vote_note: DISAGREEMENT_NO_VOTE_NOTE,
+        detected_families: families('DETECTED'), not_detected_families: families('NOT_DETECTED'), inconclusive_families: families('INCONCLUSIVE'),
+      });
     }
   }
   return disagreements;
@@ -457,13 +464,14 @@ export const SUMMARY_LINES = {
 // When something is detected the headline counts DOMAINS, never engines, and never says "independent": engines in
 // one domain can share training data (the DeepFakeBench models all do), so how many of them agree says nothing about
 // confirmation. Each detected domain is named; engines that did not detect are named too, grouped by family.
-const DOMAIN_NAMES = { Face: 'face-visual', FullScene: 'full-scene', Audio: 'audio', AV: 'audio-visual', Provenance: 'provenance', Metadata: 'container metadata', Speech: 'speech', Identity: 'identity', Context: 'context' };
+const DOMAIN_NAMES = { Face: 'face-visual', FullScene: 'full-scene visual', Audio: 'audio', AV: 'audio-visual', Provenance: 'provenance', Metadata: 'container metadata', Speech: 'speech', Identity: 'identity', Context: 'context' };
 const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const word = (n) => COUNT_WORDS[n] ?? String(n);
 export const DETECTED_LINE = /^Signals detected in (one|two|three|four|five|six|seven|eight|nine|\d+) domains? \(/;
 
 function familyOf(f) {
   const id = String(f.engine_id ?? '');
+  if (f.family?.key && !id.includes('deepfakebench') && !id.includes('layer1')) return { key: f.family.key, one: f.family.label, many: f.family.label };
   if (id.includes('deepfakebench')) return { key: 'deepfakebench', one: 'DeepFakeBench model', many: 'DeepFakeBench models' };
   if (id.includes('layer1')) return { key: 'layer1', one: 'Layer 1', many: 'Layer 1' };
   return { key: id, one: f.label ?? id, many: f.label ?? id };

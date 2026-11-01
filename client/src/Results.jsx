@@ -179,14 +179,17 @@ function Row({ en, i, shared, showConfidence = true }) {
   );
 }
 
-const NO_VOTE = 'These are separate reports, not a vote: no engine overrules another, nothing is averaged, and the number of engines on either side is not a measure of certainty (several engines share training data).';
+const NO_VOTE = 'These are separate reports, not a vote: no engine overrules another, nothing is averaged, and the number of engines on either side is not a measure of certainty (several engines share training data). Families are listed, not engines.';
 
 function disagreementParts(report, d) {
+  // Families (shared training data), not engines: engines of one family are not separate witnesses. Older reports
+  // without family lists fall back to the engine labels.
   const label = (id) => report.findings.find((f) => f.engine_id === id)?.label ?? id;
+  const list = (families, ids) => (families ?? (ids ?? []).map(label)).join('; ');
   return {
-    detected: d.detected.map(label).join('; '),
-    notDetected: d.not_detected.map(label).join('; '),
-    inconclusive: (d.inconclusive ?? []).map(label).join('; '),
+    detected: list(d.detected_families, d.detected),
+    notDetected: list(d.not_detected_families, d.not_detected),
+    inconclusive: list(d.inconclusive_families, d.inconclusive),
   };
 }
 

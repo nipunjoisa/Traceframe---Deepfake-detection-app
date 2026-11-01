@@ -95,6 +95,7 @@ const services = [
   { name: 'whisper', script: 'whisper', health: healthOf('WHISPER_API_URL'), dir: 'whisper-service' },
   { name: 'aasist', script: 'aasist', health: healthOf('AASIST_API_URL'), dir: 'aasist-service' },
   { name: 'syncnet', script: 'syncnet', health: healthOf('SYNCNET_API_URL'), dir: 'syncnet-service' },
+  { name: 'fullscene', script: 'fullscene', health: healthOf('AIGVDET_API_URL'), dir: 'fullscene-service' },
   { name: 'deepfakebench', script: 'deepfakebench', health: healthOf('DEEPFAKEBENCH_API_URL'), dir: 'deepfakebench-service' },
   // Layer 1 runs in the dfd-v2 venv (not a .venv here); `installed` replaces the uvicorn check.
   { name: 'layer1', script: 'layer1', health: healthOf('LAYER1_API_URL'), installed: layer1Installed, notInstalled: 'dfd-v2 venv or frozen checkpoint not found: see services/layer1/README.md', model: true },

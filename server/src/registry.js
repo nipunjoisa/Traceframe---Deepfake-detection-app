@@ -23,6 +23,7 @@ const deepfakebenchEngine = (suffix, label, technique, env, extra) => ({
   limitations: DEEPFAKEBENCH_LIMITATIONS,
   requires: ['face'],
   face_probe: true,
+  family: { key: 'deepfakebench', label: 'DeepFakeBench models', training_data: 'FaceForensics++ (c23)' },
   ...extra,
 });
 
@@ -39,6 +40,28 @@ export const SYNCNET_LIMITATIONS = [
   'Uncalibrated: thresholds (in sync up to 1 frame, out of sync from 3 frames, confidence floor 3.0) were chosen on controlled variants of one clip, not on a validation set.',
 ];
 
+
+// Full-scene generated-video detectors (fullscene-service). They look at the whole frame and its motion, not a face
+// crop. Separate engines, never averaged, voted or fused; each records the TRAINING-DATA FAMILY it belongs to.
+const FULLSCENE_COMMON = [
+  'Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector\'s training data; expect it to miss them. Layer 1 is at chance on them too.',
+  'Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.',
+  'Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.',
+  'Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable).',
+];
+export const AIGVDET_LIMITATIONS = [
+  'Trained on only 550 text-to-video clips from one generator (Moonvalley) against 550 real YouTube-VOS clips (AIGVDet paper). Anything unlike that data is out of its validated range.',
+  'Verdict uses the authors\' code default of 0.5 on 0.5 x RGB-branch + 0.5 x optical-flow-branch. The paper itself evaluates at 0.1; a lower threshold was not used and nothing was tuned on any clip.',
+  'Deviations from the reference demo, for speed: 8 adjacent-frame pairs spread over the clip (not every frame), frames wider than 960 px shrunk before optical flow. Weights: licence is academic research only, commercial use prohibited.',
+  ...FULLSCENE_COMMON,
+];
+export const DEMAMBA_LIMITATIONS = [
+  'THIRD-PARTY fine-tune: the checkpoint was trained and uploaded by an individual Hugging Face user (Ahsanz) on GenVideo-100K using the DeMamba code. The DeMamba authors have released code and data but no checkpoint. It is not the authors\' model and its provenance is unverified beyond its SHA-256.',
+  'The uploader\'s own validation reports a real-video recall of 0.83 on GenVideo (about 17% of real clips flagged), and an AP of 0.21 on the Sora subset. Real clips of any kind may be flagged.',
+  'Trained on GenVideo-100K (2023-24 open-source generators, real videos from Kinetics-400 and Youku). Verdict is the sigmoid-0.5 rule of the uploader\'s evaluation script; nothing was tuned on any clip.',
+  ...FULLSCENE_COMMON,
+];
+
 export const ENGINE_REGISTRY = {
   layer1_clip: {
     engine_id: 'face.spatial.layer1',
@@ -47,6 +70,7 @@ export const ENGINE_REGISTRY = {
     label: 'Layer 1 unified detector (CLIP ViT-B/16)',
     env: 'LAYER1_API_URL',
     layer1: true,
+    family: { key: 'layer1', label: 'Layer 1', training_data: 'GenVidBench, CoCoVideo, FF++/DF40 faces' },
     // Frozen layer1_v1 (tag layer1-v1.1) via services/layer1, with a one-shot subprocess fallback (server/src/layer1.js).
     timeout_ms: 120000,
     validated_on: ['GenVidBench', 'CoCoVideo', 'FF++ / DF40 faces (single face source)'],
@@ -65,11 +89,39 @@ export const ENGINE_REGISTRY = {
     limitations: DEEPFAKEBENCH_LIMITATIONS,
     requires: ['face'],
     face_probe: true,
+    family: { key: 'deepfakebench', label: 'DeepFakeBench models', training_data: 'FaceForensics++ (c23)' },
   },
   // More detectors from the same DeepfakeBench service: separate engines, never averaged or voted.
   deepfakebench_effnb4: deepfakebenchEngine('effnb4', 'DeepFakeBench EfficientNet-B4', 'Spatial', 'DEEPFAKEBENCH_EFFNB4_API_URL'),
   deepfakebench_ucf: deepfakebenchEngine('ucf', 'DeepFakeBench UCF (common forgery features)', 'Spatial', 'DEEPFAKEBENCH_UCF_API_URL'),
   deepfakebench_spsl: deepfakebenchEngine('spsl', 'DeepFakeBench SPSL (spatial-phase)', 'Frequency', 'DEEPFAKEBENCH_SPSL_API_URL'),
+  // Full-scene generated-video detectors: separate engines, separate training-data families, never combined.
+  aigvdet: {
+    engine_id: 'fullscene.temporal.aigvdet',
+    domain: 'FullScene',
+    technique: 'Temporal',
+    label: 'AIGVDet (RGB + optical flow)',
+    env: 'AIGVDET_API_URL',
+    timeout_ms: 100000,
+    family: { key: 'aigvdet-moonvalley', label: 'AIGVDet', training_data: 'Moonvalley text-to-video (550 clips) vs YouTube-VOS reals' },
+    weights: { source: 'Official AIGVDet release (Google Drive; optical.pth and RAFT hash-identical to it; original.pth from the Hugging Face mirror OrkaZeta/AIGVDet)', licence: 'academic research only, commercial use prohibited (README); RAFT BSD-3-Clause' },
+    validated_on: ['Moonvalley text-to-video vs YouTube-VOS (AIGVDet paper)'],
+    validation_note: 'Trained on one generator; closed-source commercial generators are outside the validated range.',
+    limitations: AIGVDET_LIMITATIONS,
+  },
+  demamba: {
+    engine_id: 'fullscene.temporal.demamba',
+    domain: 'FullScene',
+    technique: 'Temporal',
+    label: 'DeMamba (X-CLIP + Mamba, third-party fine-tune)',
+    env: 'DEMAMBA_API_URL',
+    timeout_ms: 100000,
+    family: { key: 'genvideo-100k', label: 'DeMamba (third-party)', training_data: 'GenVideo-100K (2023-24 open-source generators; Kinetics-400 / Youku reals)' },
+    weights: { source: 'THIRD-PARTY: huggingface.co/Ahsanz/DeMamba-GenVideo100K best_acc.pth (not released by the DeMamba authors)', licence: 'Apache-2.0 per the uploader\'s model card (unverified); DeMamba code Apache-2.0' },
+    validated_on: ['GenVideo validation set (uploader\'s own report)'],
+    validation_note: 'Third-party checkpoint; the uploader reports 83% real recall on GenVideo.',
+    limitations: DEMAMBA_LIMITATIONS,
+  },
   // Built-in: reads file metadata only. Reports anomalies; never DETECTED (see metadata-forensics.js).
   metadata_forensics: {
     engine_id: 'metadata.container.forensics',
