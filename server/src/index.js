@@ -13,6 +13,7 @@ import { frameJpeg, frameTimes, waveform } from './media.js';
 import { buildReport } from './normalize.js';
 import { renderPdf } from './report.js';
 import { engineStatuses } from './health.js';
+import { summaryConfig, summarise } from './news-summary.js';
 import { recoverInterruptedJobs } from './recovery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -46,6 +47,8 @@ app.get('/api/v1/limits', (_, res) =>
     max_upload_mb: maxUploadMb,
     audio_max_seconds: Number(process.env.AUDIO_MAX_SECONDS || 120),
     // Only present when the optional context tier is on; the upload screen shows the disclosure from here.
+    // Only present when the opt-in headline summary is on; with it off nothing about it is visible.
+    ...(summaryConfig().enabled ? { news_summary: { enabled: true, provider: summaryConfig().provider, model: summaryConfig().model } } : {}),
     ...(contextTierEnabled() ? { context_tier: { enabled: true, disclosure: CONTEXT_TIER_DISCLOSURE } } : {}),
   }),
 );
@@ -57,6 +60,13 @@ app.post('/api/v1/news', (req, res) => {
   if (query.length > 250) return res.status(400).json({ detail: 'Search query too long' });
   const job = newsService.startSearch(query, { fresh: Boolean(req.body?.fresh) });
   res.status(202).json(newsService.view(job));
+});
+// Opt-in AI summary of headlines. Absent (404) unless NEWS_LLM_ENABLED. Takes only the search text and headline fields.
+app.post('/api/v1/news/summary', async (req, res) => {
+  const config = summaryConfig();
+  if (!config.enabled) return res.status(404).json({ detail: 'Not found' });
+  const out = await summarise({ query: req.body?.query, articles: req.body?.articles }, { config });
+  res.json(out);
 });
 app.get('/api/v1/news/:id', (req, res) => {
   const job = newsService.getJob(req.params.id);
