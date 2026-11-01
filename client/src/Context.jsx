@@ -84,6 +84,7 @@ function SummaryBox({ query, articles, config }) {
       {kind === 'ok' && (
         <div className="engine-row" style={{ borderStyle: 'dashed' }}>
           <p className="t-label-sm c-ash">{SUMMARY_TITLE}</p>
+          {out.audit?.provider === 'stub' && <p className="t-caption c-amber" data-testid="stub-label" style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14 }}>STUB: canned text, not a real summary</p>}
           <p><span className="t-caption c-mist" data-testid="relevance-chip" style={{ border: '1px solid var(--color-ash, #888)', borderRadius: 999, padding: '2px 10px' }}>{RELEVANCE_CHIP[out.result.relevance]}</span></p>
           <p className="t-body c-mist" style={{ maxWidth: 'none' }}><Cited text={out.result.summary} /></p>
           {out.result.gaps && <p className="t-caption c-ash">Not covered by these headlines: {out.result.gaps}</p>}

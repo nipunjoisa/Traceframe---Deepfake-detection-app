@@ -151,6 +151,26 @@ console.log(`\n${'CHECK'.padEnd(w1)}  ${'STATUS'.padEnd(w2)}  DETAIL`);
 console.log(`${'-'.repeat(w1)}  ${'-'.repeat(w2)}  ${'-'.repeat(40)}`);
 for (const r of rows) console.log(`${r.check.padEnd(w1)}  ${r.status.padEnd(w2)}  ${r.detail}`);
 
+// AI headline summary mode (informational): what the running API was started with, and whether its provider answers.
+{
+  let line = 'AI summary: OFF (start with npm run demo:ai)';
+  try {
+    const limits = await (await fetch(`http://localhost:${port}/api/v1/limits`, { signal: AbortSignal.timeout(2000) })).json();
+    const ns = limits.news_summary;
+    if (ns?.enabled) {
+      let reachable = 'no';
+      if (ns.provider === 'stub') reachable = 'yes';
+      else if (ns.provider === 'anthropic') reachable = env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY ? 'yes (key present in the environment; not called)' : 'no (ANTHROPIC_API_KEY not set)';
+      else if (ns.provider === 'ollama') {
+        const tags = await (await fetch(`${env.OLLAMA_URL || 'http://localhost:11434'}/api/tags`, { signal: AbortSignal.timeout(2000) })).json().catch(() => null);
+        reachable = tags?.models?.some((m) => m.name === ns.model || m.model === ns.model) ? 'yes' : tags ? `no (model ${ns.model} not pulled)` : 'no (ollama not running)';
+      }
+      line = `AI summary: ON, provider ${ns.provider}, model ${ns.model}, reachable ${reachable}`;
+    }
+  } catch {}
+  console.log(`\n${line}`);
+}
+
 const failures = rows.filter((r) => r.status === 'FAIL');
 const warnings = rows.filter((r) => r.status === 'WARN');
 console.log(

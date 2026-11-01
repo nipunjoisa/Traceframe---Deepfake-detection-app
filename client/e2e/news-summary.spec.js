@@ -103,3 +103,13 @@ for (const [name, out, text] of [
     await snap(page, panel, name);
   });
 }
+
+test('stub provider output is labelled as canned text and cites an existing headline', async ({ page }) => {
+  const stub = { ...okOut, result: { relevance: 'cannot_tell', matched: [], summary: 'STUB RESPONSE (canned, no AI model was called): the first listed headline is shown only as a placeholder [1].', gaps: 'A stub does not read the headlines, so it covers nothing.' }, audit: { ...audit, provider: 'stub' } };
+  const panel = await open(page, { provider: 'stub', summary: (route) => route.fulfill({ json: stub }) });
+  await page.getByRole('button', { name: 'Summarise headlines (AI)' }).click();
+  await expect(page.getByTestId('stub-label')).toHaveText('STUB: canned text, not a real summary');
+  await page.getByTestId('news-summary').getByRole('button', { name: 'Show headline 1' }).click();
+  await expect(page.locator('#news-article-1')).toHaveAttribute('data-highlight', 'true');
+  await snap(page, panel, 'stub');
+});
