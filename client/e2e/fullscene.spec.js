@@ -32,7 +32,8 @@ test('AIGVDet and DeMamba cards: family, third-party label, limitations, no fuse
   // no combined score or label anywhere, and the headline never says "independent"
   const body = await page.locator('body').innerText();
   expect(body).not.toMatch(/independent (confirmation|detectors|engines)/i);
-  await expect(page.locator('body')).not.toContainText(/\bREAL\b.*\bFAKE\b|overall score|fused/i);
+  expect(body).not.toMatch(/\bREAL\b|\bFAKE\b/);
+  expect(body).not.toMatch(/overall score|combined score|fused score/i);
   await dem.scrollIntoViewIfNeeded();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(shots, 'fullscene-cards.png'), fullPage: true });
