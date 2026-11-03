@@ -24,8 +24,9 @@ for (const [slug, query] of [['nancy', 'Nancy Reagan'], ['fifa', 'FIFA president
     await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
     await page.getByRole('button', { name: /Analyze clip/ }).click();
     const panel = page.getByRole('region', { name: 'News context' });
-    await expect(panel).toBeVisible({ timeout: 10 * 60 * 1000 });
-    const button = page.getByRole('button', { name: 'Summarise headlines (AI)' });
+    await page.getByRole('button', { name: 'News context', exact: true }).click({ timeout: 10 * 60 * 1000 });
+    await expect(panel).toBeVisible();
+    const button = page.getByRole('button', { name: 'Summarise with AI' });
     await expect(button).toBeVisible({ timeout: 120000 });
     await expect(panel).toContainText(/\d+ articles? from/, { timeout: 120000 });
     for (let i = 1; i <= RUNS; i += 1) {

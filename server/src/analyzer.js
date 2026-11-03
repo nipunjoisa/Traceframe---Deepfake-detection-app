@@ -8,8 +8,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { createNewsService, failureMessage, PROVIDER_LABELS } from './news.js';
 import { engineEnabled, ENGINE_REGISTRY } from './registry.js';
-import { analyseMetadata } from './metadata-forensics.js';
-import { C2paUnavailable, verifyC2pa } from './c2pa.js';
 import { runContextTier } from './context-tier.js';
 import { analyseLayer1, layer1Configured } from './layer1.js';
 const exec = promisify(execFile);
@@ -188,7 +186,7 @@ export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = 
 // Stages shown in the UI's live pipeline, in display order.
 export const PIPELINE_STAGES = [
   { key: 'probe', label: 'Media probe (FFprobe)' },
-  ...['metadata_forensics', 'layer1_clip', 'aigvdet', 'demamba', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'whisper', 'syncnet', 'c2pa']
+  ...['layer1_clip', 'aigvdet', 'demamba', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'whisper', 'syncnet']
     .filter((key) => !ENGINE_REGISTRY[key].under_development && engineEnabled(ENGINE_REGISTRY[key], env))
     .map((key) => ({
     key,
@@ -235,19 +233,6 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
     { name: 'video_diagnostics', domain: 'media', technique: 'quality_integrity', run: () => videoDiagnostics(metadata) },
     { name: 'audio_diagnostics', domain: 'audio', technique: 'signal_quality', run: () => audioDiagnostics(file, metadata) },
     {
-      name: 'c2pa', domain: 'provenance', technique: 'signed_credentials',
-      timeoutMs: engineTimeoutMs('c2pa'),
-      run: async () => {
-        try {
-          const response = await verifyC2pa(file, { timeoutMs: engineTimeoutMs('c2pa') - 5000 });
-          return result('c2pa', 'provenance', 'signed_credentials', { response, outcome: response.outcome, finding: response.finding, evidence: response.evidence, engine_version: response.model_version });
-        } catch (error) {
-          if (error instanceof C2paUnavailable) return result('c2pa', 'provenance', 'signed_credentials', { execution_status: 'UNAVAILABLE', finding: error.message });
-          throw error;
-        }
-      },
-    },
-    {
       name: 'layer1_clip', domain: 'visual', technique: 'unified_synthetic_detection',
       timeoutMs: engineTimeoutMs('layer1_clip'),
       run: () => layer1Engine(file),
@@ -273,14 +258,6 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
       timeoutMs: engineTimeoutMs(name),
       run: () => remoteAdapter(urlKey, name, 'face', 'face_manipulation', file, engineTimeoutMs(name)),
     })),
-    {
-      name: 'metadata_forensics', domain: 'metadata', technique: 'container_forensics',
-      timeoutMs: engineTimeoutMs('metadata_forensics'),
-      run: async () => {
-        const response = await analyseMetadata(file);
-        return result('metadata_forensics', 'metadata', 'container_forensics', { response, outcome: response.outcome, finding: response.finding, evidence: response.evidence, engine_version: response.model_version });
-      },
-    },
     audioEngine('AASIST_API_URL', 'aasist', 'audio', 'synthetic_speech'),
     audioEngine('WHISPER_API_URL', 'whisper', 'transcription', 'speech_transcription'),
     audioEngine('SYNCNET_API_URL', 'syncnet', 'cross_modal', 'av_synchrony'),

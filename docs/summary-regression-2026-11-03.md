@@ -6,7 +6,7 @@
 ## qwen2.5:7b-instruct (current default)
 | Fixture | Expected | Model, guard off (3 runs) | Shown, guard on (3 runs) |
 |---|---|---|---|
-| FIFA/Yamal (real headlines) | partially_relevant | none_found x3 | cannot_tell x3 ("share the terms fifa, president, lamine, yamal") |
+| FIFA/Yamal (real headlines) | partially_relevant | none_found x3 | cannot_tell x3 ("share the terms fifa, slaps, lamine, yamal") |
 | Nancy Reagan (real headlines) | partially_relevant or relevant_found | partially_relevant x3 | partially_relevant x3 |
 | no overlap | none_found | none_found x3 | none_found x3 (guard did not fire) |
 | same people, different event (Taylor Swift / Prince William) | partially_relevant | none_found x3 | cannot_tell x3 |
@@ -27,7 +27,7 @@ Validation passed in 18 of 18. Runs matching the expected level: 9 of 18 with th
 
 Validation passed in 6 of 18 runs; 6 of 18 as expected, with the guard off and on (every passing run was already correct, and every other run was rejected, so the guard never had anything to act on). 14b did get the claim-plus-injection fixture right 3 of 3, which 7b never did. But whenever it writes an absence sentence it omits the citation, and the validator, which is not to be loosened, rejects the whole answer.
 
-Cost with the engines running (the full demo stack was up, 34 GB Mac): mean 10.6 s per call (7b: 2.8 s), max 80.7 s (the first call, model load). System-wide free memory fell from 61% to a minimum of 19%; cumulative swap-outs went from 0 to 231,360 pages during the run, so it swaps. 7b ran without that.
+Cost with the engines running (the full demo stack was up, 34 GB Mac): mean 10.6 s per call (7b: 2.8 s), max 80.7 s (the first call, model load). System-wide free memory fell from 61% to a minimum of 19%; cumulative swap-outs went from 0 to 231,360 pages during the run, so it swaps. Memory was not measured for 7b, so no comparison is claimed.
 
 ## Decision: keep qwen2.5:7b-instruct as the default
 The adoption rule was: 14b only if it holds FIFA at partially_relevant and does not regress Nancy Reagan or no-overlap. It did not hold FIFA (rejected 3 of 3) and it regressed no-overlap (rejected 3 of 3, 7b 3 of 3 correct). Nancy Reagan held. The default stays 7b; `NEWS_LLM_MODEL` can still select 14b. With 7b plus the guard, FIFA shows "Cannot tell — headlines share terms with your search" rather than a false "No related headlines".

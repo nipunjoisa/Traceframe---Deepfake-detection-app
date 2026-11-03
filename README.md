@@ -76,7 +76,6 @@ The in-app **Engine status** panel and `GET /api/v1/engines` report each engine 
 | AASIST synthetic speech (ASVspoof2019 LA) | `audio.frequency.aasist` | Live |
 | Whisper transcription (context, not detection) | `context.semantic.whisper` | Live |
 | SyncNet audio-visual sync | `av.temporal.syncnet` | Awaiting model/SDK |
-| C2PA provenance | `provenance.semantic.c2pa` | Awaiting model/SDK (placeholder) |
 
 *Adapter ready, service offline* means the URL is set but the service is not answering. Start it, or unset the URL.
 
@@ -119,7 +118,6 @@ The demo flow is in [docs/demo-script.md](docs/demo-script.md).
 
 - **Layer 1 is a preliminary research model.** At chance on commercial closed-source generators and it missed the disclosed deepfake demo clip; false positives on real video vary by source. Its unseen-content score tracks dataset identity, not generator novelty, so it is displayed raw and not interpreted.
 - **No calibration.** Every engine is UNCALIBRATED, so scores are raw model outputs and "No signals detected within validated ranges" cannot appear. The engines are also out of domain on real-world media: AASIST is validated only on ASVspoof2019 LA and flags some real speech, and DeepfakeBench is trained only on FaceForensics++ and missed one of two known deepfakes in testing.
-- **SyncNet and C2PA are not integrated.** C2PA is a labelled placeholder.
 - **Claim adjudication is a placeholder.** It is always UNVERIFIABLE.
 - **No authentication, no rate limiting, single user.** Uploads are kept under `server/uploads/` with no retention policy. Not for deployment.
 - Audio engines analyse at most `AUDIO_MAX_SECONDS` of long videos.

@@ -31,3 +31,13 @@
 - `npm test`: 172/172. Playwright: 27 passed, 6 skipped (flag-gated live news/AI and E2E_DEMAMBA specs; the DeMamba one was run separately in item 3). `vite build` OK.
 - Three clips end to end: headlines and every engine verdict identical to 2 Nov (`docs/engines-demo-clips-final-2026-11-03.json`), so the checklist tables stand.
 - Page height, 1080p recorded sample: 3,891 px (unchanged); full-scene run with rows expanded 4,196 px.
+
+## Follow-up request: remove two engines, news context window
+- Removed the C2PA and container-metadata engines (source, tests, fixtures, registry, analyzer, health's built-in branch, `summary_excluded`/`never_detected`/`declaration_only`). This is the project driver's instruction; `docs/LAYER2_Platform_Design_Document_FINAL.docx` still describes both engines. `normalize.js` drops them from older stored jobs (`REMOVED_ENGINES`).
+- Clips re-run (`docs/engines-demo-clips-no-c2pa-metadata-2026-11-03.json`): headlines, counts and all remaining verdicts identical. Recorded sample re-recorded from clip 2 (analysis 6ae9b100d46353a626c27827).
+- News context is now a button on the results page that opens a modal window (native `<dialog>`: Esc, X and backdrop close it, focus returns to the button, state survives closing). A divider separates the articles from a "Summarise with AI" button. Decision: "after articles found" read as after the article list; the window's title bar has its own rule above the list.
+- Tests: server 155/155; Playwright 27 passed, 6 skipped and 1 failed on a leftover assertion, which was fixed and that spec re-run alone (passed), so 28 of 28 non-skipped pass across the two runs. `vite build` OK. Page height at 1080p (recorded sample): 3,485 px, down from 3,891 px.
+
+## Corrections to the 3 Nov report above
+- The guard's shared terms on the real FIFA headlines are `fifa, slaps, lamine, yamal`. The report and the regression doc said `fifa, president, lamine, yamal`, which came from the unit-test fixture. Doc corrected.
+- The regression doc said 7b ran without swapping. Memory was not measured for 7b, so that claim was removed.

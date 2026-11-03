@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getLimits, getNews, startNews, summariseNews } from './api.js';
+import './design/news-window.css';
 
 // News context. Context is not a detection engine: it never produces a verdict and is not part of the engine
 // coverage count. Four states are always unmistakable: loading, results, empty (the source answered, found nothing)
@@ -72,10 +73,13 @@ function SummaryBox({ query, articles, config }) {
   }
   const { kind, out } = state;
   return (
-    <div data-testid="news-summary" data-state={kind} style={{ display: 'grid', gap: 8 }}>
-      <div>
-        <button type="button" className="btn-outline" disabled={kind === 'loading' || !sent.length} onClick={run}>Summarise headlines (AI)</button>
-        <span className="t-caption c-ash" style={{ marginLeft: 12 }}>{summaryDisclosure(config.provider, sent.length)}</span>
+    <div data-testid="news-summary" data-state={kind} style={{ display: 'grid', gap: 12 }}>
+      <div className="news-ai">
+        <button type="button" className="btn-primary news-ai-button" disabled={kind === 'loading' || !sent.length} onClick={run}>
+          <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8z" fill="currentColor" /></svg>
+          Summarise with AI
+        </button>
+        <span className="t-caption c-ash">{summaryDisclosure(config.provider, sent.length)}</span>
       </div>
       {kind === 'loading' && <p className="t-caption c-mist" role="status">Summarising the headlines…</p>}
       {kind === 'unconfigured' && <p className="t-caption c-mist" role="status">No summariser is configured.</p>}
@@ -145,6 +149,16 @@ export function ContextPanel({ context, recorded = false }) {
   const [error, setError] = useState(null);
   const [summaryConfig, setSummaryConfig] = useState(null);
   const startedAt = useRef(Date.now());
+  const windowRef = useRef(null);
+  const [windowOpen, setWindowOpen] = useState(false);
+
+  // The page behind a modal window must not scroll.
+  useEffect(() => {
+    if (!windowOpen) return undefined;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = before; };
+  }, [windowOpen]);
 
   // Feature flag from the server: with it off nothing about the summary is rendered.
   useEffect(() => {
@@ -205,10 +219,34 @@ export function ContextPanel({ context, recorded = false }) {
     failed: `${view.message ?? 'News sources did not answer.'}${left > 0 ? ` Retry in ${left} s.` : ''}`,
   }[view.kind];
 
+  const count = view.articles?.length ?? 0;
+  const launchStatus = {
+    loading: `Searching the news… ${elapsed} s`,
+    results: `${count} ${count === 1 ? 'article' : 'articles'} found${stale ? ' (older cached results)' : ''}`,
+    empty: 'No matching articles found',
+    failed: 'News sources did not answer',
+  }[view.kind];
+
   return (
-    <section className="engine-row" aria-label="News context" data-state={stale ? 'stale' : view.kind} style={{ marginBottom: 'var(--spacing-60)' }}>
-      <p className="t-label-sm c-ash">Context · not a detection engine</p>
-      <p className="t-h2xs">News context</p>
+    <>
+    <div className="news-launch" data-testid="news-launch">
+      <button type="button" className="btn-outline" aria-haspopup="dialog" onClick={() => { windowRef.current?.showModal(); setWindowOpen(true); }}>News context</button>
+      <span className="t-caption c-mist" role="status">{launchStatus}</span>
+      <span className="t-caption c-ash">Context, not a detection engine</span>
+    </div>
+    <dialog ref={windowRef} className="news-window" aria-label="News context window" onClose={() => setWindowOpen(false)}
+      onClick={(e) => { if (e.target === windowRef.current) windowRef.current.close(); }}>
+    <section className="news-window-panel" aria-label="News context" data-state={stale ? 'stale' : view.kind}>
+      <header className="news-window-head">
+        <div style={{ display: 'grid', gap: 6 }}>
+          <p className="t-label-sm c-ash">Context · not a detection engine</p>
+          <h2 className="t-h2xs">News context</h2>
+        </div>
+        <button type="button" className="news-window-close" aria-label="Close news context" onClick={() => windowRef.current?.close()}>
+          <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+        </button>
+      </header>
+      <div className="news-window-body">
       {stale && (
         <p className="t-caption c-amber" role="status" style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14 }}>
           Cached {view.ageDays} {view.ageDays === 1 ? 'day' : 'days'} ago ({view.provider ?? 'earlier search'}) — live sources unavailable. These are older results, not a live search.
@@ -244,7 +282,13 @@ export function ContextPanel({ context, recorded = false }) {
           })}
         </ul>
       )}
-      {view.kind === 'results' && summaryConfig && !recorded && <SummaryBox query={view.query} articles={view.articles} config={summaryConfig} />}
+      {view.kind === 'results' && summaryConfig && !recorded && (
+        <>
+          <hr className="news-divider" data-testid="articles-divider" />
+          <SummaryBox query={view.query} articles={view.articles} config={summaryConfig} />
+        </>
+      )}
+      <hr className="news-divider" />
       {context?.claim_checks?.length > 0 && (
         <div className="t-caption c-mist" style={{ display: 'grid', gap: 4 }}>
           <p className="t-label-sm c-ash">Published fact checks</p>
@@ -256,6 +300,9 @@ export function ContextPanel({ context, recorded = false }) {
       )}
       <p className="t-caption c-ash" style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14 }}>{CONTEXT_STANDING_NOTE}</p>
       <p className="t-caption c-ash">{NEWS_TERMS}</p>
+      </div>
     </section>
+    </dialog>
+    </>
   );
 }

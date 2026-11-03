@@ -49,7 +49,7 @@ test('mostly inconclusive results say so honestly', () => {
 });
 
 test('all INCONCLUSIVE is never summarized as "No signals detected"', () => {
-  const all = ['Face', 'Audio', 'AV', 'Provenance'].map((d) => finding(d, 'INCONCLUSIVE'));
+  const all = ['Face', 'Audio', 'AV', 'FullScene'].map((d) => finding(d, 'INCONCLUSIVE'));
   assert.equal(buildSummary(all).line, SUMMARY_LINES.INSUFFICIENT);
   assert.equal(buildSummary([]).line, SUMMARY_LINES.INSUFFICIENT);
 });
@@ -57,9 +57,9 @@ test('all INCONCLUSIVE is never summarized as "No signals detected"', () => {
 test('"No signals detected" requires most applicable engines to return NOT_DETECTED', () => {
   const nd = (d) => finding(d, 'NOT_DETECTED');
   const inc = (d) => finding(d, 'INCONCLUSIVE');
-  assert.equal(buildSummary([nd('Face'), nd('Audio'), nd('AV'), inc('Provenance')]).line, SUMMARY_LINES.NONE_UNCALIBRATED);
+  assert.equal(buildSummary([nd('Face'), nd('Audio'), nd('AV'), inc('FullScene')]).line, SUMMARY_LINES.NONE_UNCALIBRATED);
   // Exactly half: not "most", so coverage is insufficient.
-  assert.equal(buildSummary([nd('Face'), nd('Audio'), inc('AV'), inc('Provenance')]).line, SUMMARY_LINES.INSUFFICIENT);
+  assert.equal(buildSummary([nd('Face'), nd('Audio'), inc('AV'), inc('FullScene')]).line, SUMMARY_LINES.INSUFFICIENT);
 });
 
 test('insufficient coverage still points to any detection', () => {
@@ -67,7 +67,7 @@ test('insufficient coverage still points to any detection', () => {
     finding('Face', 'DETECTED'),
     finding('Audio', 'INCONCLUSIVE'),
     finding('AV', 'INCONCLUSIVE'),
-    finding('Provenance', 'INCONCLUSIVE'),
+    finding('FullScene', 'INCONCLUSIVE'),
   ]);
   assert.equal(summary.line, SUMMARY_LINES.INSUFFICIENT);
   assert.match(summary.coverage_note, /1 engine\(s\) nevertheless reported DETECTED \(Face\)/);
@@ -75,11 +75,11 @@ test('insufficient coverage still points to any detection', () => {
 
 test('findings are grouped by domain, then technique', () => {
   const groups = groupFindings([
-    finding('Provenance', 'INCONCLUSIVE', 'Semantic'),
+    finding('FullScene', 'INCONCLUSIVE', 'Semantic'),
     finding('Face', 'INCONCLUSIVE', 'Temporal'),
     finding('Face', 'INCONCLUSIVE', 'Spatial'),
   ]);
-  assert.deepEqual(groups.map((g) => g.domain), ['Face', 'Provenance']);
+  assert.deepEqual(groups.map((g) => g.domain), ['Face', 'FullScene']);
   assert.deepEqual(groups[0].techniques.map((t) => t.technique), ['Spatial', 'Temporal']);
 });
 

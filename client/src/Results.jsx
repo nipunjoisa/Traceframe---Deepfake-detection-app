@@ -110,8 +110,8 @@ function Limitations({ items }) {
 
 const REASONS = {
   not_applicable: 'not applicable to this clip', unavailable: 'engine not configured or unavailable', failed: 'engine failed or timed out',
-  marginal: 'marginal read (uncalibrated)', out_of_range: 'input outside the validated range', absent: 'no credentials present',
-  unverifiable: 'could not be verified', anomalies: 'container anomalies reported', untrusted_declaration: 'declaration from an untrusted signer', inconclusive: 'inconclusive',
+  marginal: 'marginal read (uncalibrated)', out_of_range: 'input outside the validated range',
+  inconclusive: 'inconclusive',
 };
 
 // One line per engine: name, modality, verdict. Everything else (reasons, raw scores, timings, cautions,

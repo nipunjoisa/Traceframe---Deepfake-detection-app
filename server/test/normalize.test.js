@@ -37,7 +37,7 @@ test('unreachable engine yields INCONCLUSIVE with a reason', async () => {
 });
 
 test('unconfigured engines are INCONCLUSIVE, never NOT_DETECTED', () => {
-  for (const name of ['layer1_clip', 'deepfakebench', 'c2pa']) {
+  for (const name of ['layer1_clip', 'deepfakebench', 'syncnet']) {
     const finding = normalizeFinding(adapterResult({ engine_id: name, execution_status: 'UNAVAILABLE' }));
     assert.equal(finding.outcome, 'INCONCLUSIVE');
     assert.ok(finding.notes.length > 0);
@@ -139,22 +139,34 @@ test('media diagnostics are excluded from findings', () => {
     engines: [
       adapterResult({ engine_id: 'video_diagnostics', outcome: 'INCONCLUSIVE' }),
       adapterResult({ engine_id: 'audio_diagnostics', outcome: 'INCONCLUSIVE' }),
-      adapterResult({ engine_id: 'c2pa', execution_status: 'UNAVAILABLE' }),
+      adapterResult({ engine_id: 'syncnet', execution_status: 'UNAVAILABLE' }),
     ],
   });
-  assert.deepEqual(report.findings.map((f) => f.engine_id), ['provenance.semantic.c2pa']);
+  assert.deepEqual(report.findings.map((f) => f.engine_id), ['av.temporal.syncnet']);
   assert.equal(report.diagnostics.length, 2);
   for (const d of report.diagnostics) assert.equal(d.outcome, undefined);
 });
 
-test('C2PA unavailable (tool missing) is INCONCLUSIVE, not a placeholder; adjudication is UNVERIFIABLE', () => {
+test('removed engines (C2PA, container metadata) in older stored jobs produce no finding and no skipped entry', () => {
   const report = buildReport({
-    engines: [adapterResult({ engine_id: 'c2pa', execution_status: 'UNAVAILABLE' })],
+    engines: [
+      adapterResult({ engine_id: 'c2pa', outcome: 'INCONCLUSIVE' }),
+      adapterResult({ engine_id: 'metadata_forensics', outcome: 'INCONCLUSIVE' }),
+      adapterResult({ engine_id: 'c2pa', execution_status: 'SKIPPED' }),
+      adapterResult({ engine_id: 'syncnet', execution_status: 'UNAVAILABLE' }),
+    ],
+  });
+  assert.deepEqual(report.findings.map((f) => f.engine_id), ['av.temporal.syncnet']);
+  assert.ok(!JSON.stringify(report).match(/c2pa|metadata_forensics|unregistered/i));
+});
+
+test('an unavailable engine is INCONCLUSIVE, not a placeholder; adjudication is UNVERIFIABLE', () => {
+  const report = buildReport({
+    engines: [adapterResult({ engine_id: 'syncnet', execution_status: 'UNAVAILABLE' })],
     context: { status: 'NO_RESULTS', query: 'some claim', articles: [] },
   });
   assert.equal(report.findings[0].placeholder, false);
   assert.equal(report.findings[0].outcome, 'INCONCLUSIVE');
-  assert.match(report.findings[0].notes, /c2patool is not installed.*not evidence of manipulation/);
   assert.equal(report.context.adjudication.verdict, 'UNVERIFIABLE');
   assert.equal(report.context.adjudication.method, 'HEURISTIC_PLACEHOLDER');
 });

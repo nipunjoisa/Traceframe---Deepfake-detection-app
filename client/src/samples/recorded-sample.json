@@ -1,21 +1,15 @@
 {
  "sample": {
   "label": "Recorded sample",
-  "analysis_id": "6ae967b42cfc2b4849d76c11",
+  "analysis_id": "6ae9b100d46353a626c27827",
   "clip": "2_deepfake_face.webm (RepresentUs ad, disclosed as not real), default engines (DeMamba off)",
-  "recorded_at": "2026-11-03T04:49:11.596Z",
+  "recorded_at": "2026-11-03T10:01:54.185Z",
   "note": "Saved output of a real engine run, replayed without contacting the engines."
  },
  "progress": [
   {
    "key": "probe",
    "label": "Media probe (FFprobe)",
-   "state": "done"
-  },
-  {
-   "key": "metadata_forensics",
-   "label": "Container / metadata forensics",
-   "engine_id": "metadata.container.forensics",
    "state": "done"
   },
   {
@@ -73,12 +67,6 @@
    "state": "done"
   },
   {
-   "key": "c2pa",
-   "label": "C2PA Content Credentials verifier",
-   "engine_id": "provenance.semantic.c2pa",
-   "state": "done"
-  },
-  {
    "key": "context",
    "label": "News search (GDELT)",
    "state": "skipped"
@@ -86,8 +74,8 @@
  ],
  "report": {
   "schema_version": "3.0",
-  "analysis_id": "6ae967b42cfc2b4849d76c11",
-  "analyzed_at": "2026-11-03T04:49:11.596Z",
+  "analysis_id": "6ae9b100d46353a626c27827",
+  "analyzed_at": "2026-11-03T10:01:54.185Z",
   "summary": {
    "line": "Signals detected in two domains (face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice",
    "coverage_note": "2 of 8 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 6 of 6 reported outcome(s) come from uncalibrated engines.",
@@ -144,61 +132,6 @@
   },
   "findings": [
    {
-    "engine_id": "provenance.semantic.c2pa",
-    "label": "C2PA Content Credentials verifier",
-    "domain": "Provenance",
-    "technique": "Semantic",
-    "outcome": "INCONCLUSIVE",
-    "confidence": null,
-    "raw_score": null,
-    "calibration": "UNCALIBRATED",
-    "caution": null,
-    "informational": false,
-    "inconclusive_reason": "unverifiable",
-    "requires": [],
-    "family": null,
-    "weights": null,
-    "intro": null,
-    "summary_excluded": true,
-    "status": "INCONCLUSIVE",
-    "analysis_window": null,
-    "applicability": "APPLICABLE",
-    "evidence": {
-     "items": [
-      {
-       "metric": "c2pa manifest",
-       "value": "unverifiable: unsupported format"
-      }
-     ]
-    },
-    "attribution": null,
-    "ood_score": null,
-    "provenance": {
-     "engine_version": "c2patool (C2PA Content Credentials)",
-     "model_hash": null,
-     "source": "built-in",
-     "validated_on": [],
-     "wrapper_version": "3.0.0"
-    },
-    "notes": "This file format cannot be read by the C2PA verifier, so provenance could not be checked.",
-    "placeholder": false,
-    "limitations": [
-     "Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.",
-     "DETECTED here requires BOTH a verified signature AND a trusted signer, and means the manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.",
-     "A valid signature from an untrusted or unknown signer that declares AI generation is INCONCLUSIVE, with the declaration quoted: without a trust chain, such a manifest cannot be distinguished from one attached to authentic footage to discredit it.",
-     "NOT_DETECTED means a manifest is present and verifies. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful. Manifests that only record \"edited with AI tools\" are reported verbatim and stay NOT_DETECTED.",
-     "Signers count as trusted only if their certificate chains to an anchor in the trust list configured by C2PA_TRUST_ANCHORS (passed to c2patool). With no trust list configured, no signer is trusted and DETECTED cannot occur. An untrusted signer proves integrity since signing, not the signer's identity.",
-     "A manifest that fails verification, or a format c2patool cannot read (for example WebM), is reported as unverifiable, not as a forgery."
-    ],
-    "warnings": [],
-    "execution": {
-     "status": "COMPLETED",
-     "duration_ms": 30
-    },
-    "raw_score_label": null,
-    "runtime": null
-   },
-   {
     "engine_id": "face.spatial.layer1",
     "label": "Layer 1 unified detector (CLIP ViT-B/16)",
     "domain": "Face",
@@ -218,7 +151,6 @@
     },
     "weights": null,
     "intro": null,
-    "summary_excluded": false,
     "status": "NOT_DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -278,7 +210,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 2260
+     "duration_ms": 2095
     },
     "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
     "runtime": {
@@ -294,7 +226,7 @@
      "encoder_matches_reference": true,
      "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
      "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-     "inference_seconds": 2.2433
+     "inference_seconds": 2.0851
     }
    },
    {
@@ -320,7 +252,6 @@
      "licence": "academic research only, commercial use prohibited (README); RAFT BSD-3-Clause"
     },
     "intro": null,
-    "summary_excluded": false,
     "status": "INCONCLUSIVE",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -371,7 +302,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 7407
+     "duration_ms": 7045
     },
     "raw_score_label": null,
     "runtime": null
@@ -398,7 +329,6 @@
     },
     "weights": null,
     "intro": null,
-    "summary_excluded": false,
     "status": "DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -550,7 +480,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 18439
+     "duration_ms": 17661
     },
     "raw_score_label": null,
     "runtime": null
@@ -577,7 +507,6 @@
     },
     "weights": null,
     "intro": null,
-    "summary_excluded": false,
     "status": "NOT_DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -729,7 +658,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 16990
+     "duration_ms": 17200
     },
     "raw_score_label": null,
     "runtime": null
@@ -756,7 +685,6 @@
     },
     "weights": null,
     "intro": null,
-    "summary_excluded": false,
     "status": "DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -908,7 +836,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 17959
+     "duration_ms": 15957
     },
     "raw_score_label": null,
     "runtime": null
@@ -935,7 +863,6 @@
     },
     "weights": null,
     "intro": null,
-    "summary_excluded": false,
     "status": "DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -1087,100 +1014,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 18959
-    },
-    "raw_score_label": null,
-    "runtime": null
-   },
-   {
-    "engine_id": "metadata.container.forensics",
-    "label": "Container / metadata forensics",
-    "domain": "Metadata",
-    "technique": "Container",
-    "outcome": "INCONCLUSIVE",
-    "confidence": null,
-    "raw_score": null,
-    "calibration": "UNCALIBRATED",
-    "caution": null,
-    "informational": false,
-    "inconclusive_reason": "anomalies",
-    "requires": [],
-    "family": null,
-    "weights": null,
-    "intro": "Why this engine exists: file metadata can look like a strong real-versus-fake signal on benchmarks, but our own research found that is leakage, not a real-world signal, so this engine only lists anomalies in how the file was made and never reports DETECTED.",
-    "summary_excluded": true,
-    "status": "INCONCLUSIVE",
-    "analysis_window": null,
-    "applicability": "APPLICABLE",
-    "evidence": {
-     "items": [
-      {
-       "metric": "anomaly SOFTWARE_ENCODER_TAG",
-       "value": "Encoder or muxer strings present: Lavf58.45.100. The file passed through software, not straight off a capture device."
-      },
-      {
-       "metric": "anomaly NO_CAMERA_METADATA",
-       "value": "No camera make, model or lens metadata. A direct capture would often carry it, but export, messaging apps and platforms strip it."
-      },
-      {
-       "metric": "anomaly NO_CREATION_TIME",
-       "value": "No creation time (absent or an all-zero date)."
-      },
-      {
-       "metric": "observed container",
-       "value": "matroska,webm"
-      },
-      {
-       "metric": "observed video_codec",
-       "value": "vp9 Profile 0"
-      },
-      {
-       "metric": "observed resolution",
-       "value": "1920x1080"
-      },
-      {
-       "metric": "observed frame_rate",
-       "value": 23.976
-      },
-      {
-       "metric": "observed pixel_format",
-       "value": "yuv420p"
-      },
-      {
-       "metric": "observed duration_s",
-       "value": 33.401
-      },
-      {
-       "metric": "observed overall_bitrate_bps",
-       "value": 343202
-      },
-      {
-       "metric": "observed audio",
-       "value": "opus 48000 Hz 2 ch"
-      }
-     ]
-    },
-    "attribution": null,
-    "ood_score": null,
-    "provenance": {
-     "engine_version": "metadata-forensics 1 (ffprobe + exiftool)",
-     "model_hash": null,
-     "source": "built-in",
-     "validated_on": [],
-     "wrapper_version": "3.0.0"
-    },
-    "notes": "3 container anomalies reported (SOFTWARE_ENCODER_TAG, NO_CAMERA_METADATA, NO_CREATION_TIME). These describe how the file was made or handled; they are not a verdict on its content.",
-    "placeholder": false,
-    "limitations": [
-     "Our own research (Paper 1) found that container metadata separates real from fake at AUC 0.99-1.00 on benchmarks, and that this is leakage, not a real-world signal. This engine therefore does not classify real versus fake: it reports anomalies, and it never reports DETECTED because that inference does not generalise off-benchmark.",
-     "Anomalies are observations about how the file was produced, stored or transferred. Ordinary editing, screen recording, messaging apps and social platforms all produce them on genuine footage.",
-     "NOT_DETECTED means only that none of the listed checks fired. It is not evidence of authenticity: metadata is trivially stripped or forged.",
-     "Reads file metadata only (ffprobe, exiftool and a scan of the first 4 MB for an encoder signature); no pixels or audio are examined."
-    ],
-    "warnings": [],
-    "execution": {
-     "status": "COMPLETED",
-     "duration_ms": 79
+     "duration_ms": 16425
     },
     "raw_score_label": null,
     "runtime": null
@@ -1203,7 +1037,6 @@
     "family": null,
     "weights": null,
     "intro": null,
-    "summary_excluded": false,
     "status": "DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -1272,7 +1105,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 2556
+     "duration_ms": 2574
     },
     "raw_score_label": null,
     "runtime": null
@@ -1295,7 +1128,6 @@
     "family": null,
     "weights": null,
     "intro": null,
-    "summary_excluded": false,
     "status": "TRANSCRIBED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -1345,7 +1177,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 3171
+     "duration_ms": 2993
     },
     "raw_score_label": null,
     "runtime": null
@@ -1369,7 +1201,6 @@
     "family": null,
     "weights": null,
     "intro": null,
-    "summary_excluded": false,
     "status": "INCONCLUSIVE",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -1433,7 +1264,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 14140
+     "duration_ms": 13156
     },
     "raw_score_label": null,
     "runtime": null
@@ -1490,7 +1321,6 @@
         },
         "weights": null,
         "intro": null,
-        "summary_excluded": false,
         "status": "NOT_DETECTED",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -1550,7 +1380,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 2260
+         "duration_ms": 2095
         },
         "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
         "runtime": {
@@ -1566,7 +1396,7 @@
          "encoder_matches_reference": true,
          "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
          "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-         "inference_seconds": 2.2433
+         "inference_seconds": 2.0851
         }
        },
        {
@@ -1591,7 +1421,6 @@
         },
         "weights": null,
         "intro": null,
-        "summary_excluded": false,
         "status": "DETECTED",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -1743,7 +1572,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 18439
+         "duration_ms": 17661
         },
         "raw_score_label": null,
         "runtime": null
@@ -1770,7 +1599,6 @@
         },
         "weights": null,
         "intro": null,
-        "summary_excluded": false,
         "status": "NOT_DETECTED",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -1922,7 +1750,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 16990
+         "duration_ms": 17200
         },
         "raw_score_label": null,
         "runtime": null
@@ -1949,7 +1777,6 @@
         },
         "weights": null,
         "intro": null,
-        "summary_excluded": false,
         "status": "DETECTED",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -2101,7 +1928,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 17959
+         "duration_ms": 15957
         },
         "raw_score_label": null,
         "runtime": null
@@ -2133,7 +1960,6 @@
         },
         "weights": null,
         "intro": null,
-        "summary_excluded": false,
         "status": "DETECTED",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -2285,7 +2111,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 18959
+         "duration_ms": 16425
         },
         "raw_score_label": null,
         "runtime": null
@@ -2325,7 +2151,6 @@
          "licence": "academic research only, commercial use prohibited (README); RAFT BSD-3-Clause"
         },
         "intro": null,
-        "summary_excluded": false,
         "status": "INCONCLUSIVE",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -2376,7 +2201,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 7407
+         "duration_ms": 7045
         },
         "raw_score_label": null,
         "runtime": null
@@ -2411,7 +2236,6 @@
         "family": null,
         "weights": null,
         "intro": null,
-        "summary_excluded": false,
         "status": "DETECTED",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -2480,7 +2304,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 2556
+         "duration_ms": 2574
         },
         "raw_score_label": null,
         "runtime": null
@@ -2516,7 +2340,6 @@
         "family": null,
         "weights": null,
         "intro": null,
-        "summary_excluded": false,
         "status": "INCONCLUSIVE",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -2580,179 +2403,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 14140
-        },
-        "raw_score_label": null,
-        "runtime": null
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "domain": "Provenance",
-    "title": "Provenance",
-    "disagreement": null,
-    "techniques": [
-     {
-      "technique": "Semantic",
-      "findings": [
-       {
-        "engine_id": "provenance.semantic.c2pa",
-        "label": "C2PA Content Credentials verifier",
-        "domain": "Provenance",
-        "technique": "Semantic",
-        "outcome": "INCONCLUSIVE",
-        "confidence": null,
-        "raw_score": null,
-        "calibration": "UNCALIBRATED",
-        "caution": null,
-        "informational": false,
-        "inconclusive_reason": "unverifiable",
-        "requires": [],
-        "family": null,
-        "weights": null,
-        "intro": null,
-        "summary_excluded": true,
-        "status": "INCONCLUSIVE",
-        "analysis_window": null,
-        "applicability": "APPLICABLE",
-        "evidence": {
-         "items": [
-          {
-           "metric": "c2pa manifest",
-           "value": "unverifiable: unsupported format"
-          }
-         ]
-        },
-        "attribution": null,
-        "ood_score": null,
-        "provenance": {
-         "engine_version": "c2patool (C2PA Content Credentials)",
-         "model_hash": null,
-         "source": "built-in",
-         "validated_on": [],
-         "wrapper_version": "3.0.0"
-        },
-        "notes": "This file format cannot be read by the C2PA verifier, so provenance could not be checked.",
-        "placeholder": false,
-        "limitations": [
-         "Absence of Content Credentials is not evidence of forgery or manipulation. Most genuine video carries none, and platforms and editors routinely strip them.",
-         "DETECTED here requires BOTH a verified signature AND a trusted signer, and means the manifest declares the content to be substantially AI-generated. That is a signed declaration by the producer of the file, not a pixel-based inference; it says nothing about content that carries no manifest.",
-         "A valid signature from an untrusted or unknown signer that declares AI generation is INCONCLUSIVE, with the declaration quoted: without a trust chain, such a manifest cannot be distinguished from one attached to authentic footage to discredit it.",
-         "NOT_DETECTED means a manifest is present and verifies. It shows who signed the claim and that the file is unchanged since signing; it does not show that the content is truthful. Manifests that only record \"edited with AI tools\" are reported verbatim and stay NOT_DETECTED.",
-         "Signers count as trusted only if their certificate chains to an anchor in the trust list configured by C2PA_TRUST_ANCHORS (passed to c2patool). With no trust list configured, no signer is trusted and DETECTED cannot occur. An untrusted signer proves integrity since signing, not the signer's identity.",
-         "A manifest that fails verification, or a format c2patool cannot read (for example WebM), is reported as unverifiable, not as a forgery."
-        ],
-        "warnings": [],
-        "execution": {
-         "status": "COMPLETED",
-         "duration_ms": 30
-        },
-        "raw_score_label": null,
-        "runtime": null
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "domain": "Metadata",
-    "title": "Container metadata",
-    "disagreement": null,
-    "techniques": [
-     {
-      "technique": "Container",
-      "findings": [
-       {
-        "engine_id": "metadata.container.forensics",
-        "label": "Container / metadata forensics",
-        "domain": "Metadata",
-        "technique": "Container",
-        "outcome": "INCONCLUSIVE",
-        "confidence": null,
-        "raw_score": null,
-        "calibration": "UNCALIBRATED",
-        "caution": null,
-        "informational": false,
-        "inconclusive_reason": "anomalies",
-        "requires": [],
-        "family": null,
-        "weights": null,
-        "intro": "Why this engine exists: file metadata can look like a strong real-versus-fake signal on benchmarks, but our own research found that is leakage, not a real-world signal, so this engine only lists anomalies in how the file was made and never reports DETECTED.",
-        "summary_excluded": true,
-        "status": "INCONCLUSIVE",
-        "analysis_window": null,
-        "applicability": "APPLICABLE",
-        "evidence": {
-         "items": [
-          {
-           "metric": "anomaly SOFTWARE_ENCODER_TAG",
-           "value": "Encoder or muxer strings present: Lavf58.45.100. The file passed through software, not straight off a capture device."
-          },
-          {
-           "metric": "anomaly NO_CAMERA_METADATA",
-           "value": "No camera make, model or lens metadata. A direct capture would often carry it, but export, messaging apps and platforms strip it."
-          },
-          {
-           "metric": "anomaly NO_CREATION_TIME",
-           "value": "No creation time (absent or an all-zero date)."
-          },
-          {
-           "metric": "observed container",
-           "value": "matroska,webm"
-          },
-          {
-           "metric": "observed video_codec",
-           "value": "vp9 Profile 0"
-          },
-          {
-           "metric": "observed resolution",
-           "value": "1920x1080"
-          },
-          {
-           "metric": "observed frame_rate",
-           "value": 23.976
-          },
-          {
-           "metric": "observed pixel_format",
-           "value": "yuv420p"
-          },
-          {
-           "metric": "observed duration_s",
-           "value": 33.401
-          },
-          {
-           "metric": "observed overall_bitrate_bps",
-           "value": 343202
-          },
-          {
-           "metric": "observed audio",
-           "value": "opus 48000 Hz 2 ch"
-          }
-         ]
-        },
-        "attribution": null,
-        "ood_score": null,
-        "provenance": {
-         "engine_version": "metadata-forensics 1 (ffprobe + exiftool)",
-         "model_hash": null,
-         "source": "built-in",
-         "validated_on": [],
-         "wrapper_version": "3.0.0"
-        },
-        "notes": "3 container anomalies reported (SOFTWARE_ENCODER_TAG, NO_CAMERA_METADATA, NO_CREATION_TIME). These describe how the file was made or handled; they are not a verdict on its content.",
-        "placeholder": false,
-        "limitations": [
-         "Our own research (Paper 1) found that container metadata separates real from fake at AUC 0.99-1.00 on benchmarks, and that this is leakage, not a real-world signal. This engine therefore does not classify real versus fake: it reports anomalies, and it never reports DETECTED because that inference does not generalise off-benchmark.",
-         "Anomalies are observations about how the file was produced, stored or transferred. Ordinary editing, screen recording, messaging apps and social platforms all produce them on genuine footage.",
-         "NOT_DETECTED means only that none of the listed checks fired. It is not evidence of authenticity: metadata is trivially stripped or forged.",
-         "Reads file metadata only (ffprobe, exiftool and a scan of the first 4 MB for an encoder signature); no pixels or audio are examined."
-        ],
-        "warnings": [],
-        "execution": {
-         "status": "COMPLETED",
-         "duration_ms": 79
+         "duration_ms": 13156
         },
         "raw_score_label": null,
         "runtime": null
@@ -2787,7 +2438,6 @@
         "family": null,
         "weights": null,
         "intro": null,
-        "summary_excluded": false,
         "status": "TRANSCRIBED",
         "analysis_window": null,
         "applicability": "APPLICABLE",
@@ -2837,7 +2487,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 3171
+         "duration_ms": 2993
         },
         "raw_score_label": null,
         "runtime": null
@@ -2925,7 +2575,7 @@
   "audit": {
    "file_sha256": "1fe9e6034c4734f6fc18742fdcbcc0ccba5f3e0c384aa6e4027db7c2fb2d27b8",
    "hash_stage": "INGESTION",
-   "hashed_at": "2026-11-03T04:48:52.605Z",
+   "hashed_at": "2026-11-03T10:01:36.485Z",
    "metadata": {
     "duration_seconds": 33.4,
     "width": 1920,
@@ -2941,7 +2591,7 @@
     },
     "frame_count": 0
    },
-   "notes": "Audit information. Metadata is never used to classify a video; the container-metadata engine only reports anomalies, never DETECTED, and is excluded from the summary line."
+   "notes": "Audit information. Metadata is never used to classify a video."
   },
   "standing_note": "A NOT_DETECTED outcome means this engine did not find its specific signal. It does not establish authenticity.",
   "disclaimer": "No fused verdict. Findings are itemized per engine and are not combined into a score. Engines reported as INCONCLUSIVE did not reach a conclusion."

@@ -66,8 +66,8 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
     await expect(face.locator('ol.engines > li', { hasText: name })).toHaveCount(1);
   }
   await expect(face).toContainText('share one training set');
-  await expect(page.getByRole('region', { name: 'Container metadata' })).toContainText('Anomalies reported');
-  await expect(page.getByRole('region', { name: 'Provenance' })).toContainText('not evidence of forgery');
+  await expect(page.getByRole('region', { name: 'Container metadata' })).toHaveCount(0); // removed engines
+  await expect(page.getByRole('region', { name: 'Provenance' })).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText(/majority|consensus|\bvotes?\b(?! ?:)/i);
   await face.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.waitForTimeout(500);
@@ -79,7 +79,6 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await expect(layer1).toContainText('closed-source');
   await expect(layer1).toContainText('In-domain recall');
   await expect(layer1.getByText(/Show all \d+ limitations/)).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Container metadata' })).toContainText('never reports DETECTED');
   const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   console.log('PAGE_HEIGHT_PX', pageHeight);
 
@@ -99,7 +98,7 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await expect(runStatus).toContainText('Layer 1 unified detector');
   await expect(runStatus).toContainText('SyncNet audio-visual synchrony'); // a real engine now (was unavailable before)
   await expect(runStatus).not.toContainText('Unavailable');
-  await expect(runStatus).toContainText('C2PA Content Credentials verifier'); // real engine now, not a placeholder
+  await expect(runStatus).not.toContainText(/C2PA|Container \/ metadata/);
   await expect(runStatus).not.toContainText('Placeholder, not run');
   await runStatus.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.waitForTimeout(400);
@@ -221,7 +220,8 @@ async function withNews(page, { context, news }) {
   await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
   await page.getByRole('button', { name: /Analyze clip/ }).click();
   const panel = page.getByRole('region', { name: 'News context' });
-  await expect(panel).toBeVisible({ timeout: 10 * 60 * 1000 });
+  await page.getByRole('button', { name: 'News context', exact: true }).click({ timeout: 10 * 60 * 1000 });
+  await expect(panel).toBeVisible();
   return panel;
 }
 async function snap(page, panel, name) {
@@ -306,7 +306,8 @@ test('news panel, REAL cached answer through the real API (no mocks)', async ({ 
   await query(page).fill('Football Manchester United');
   await page.getByRole('button', { name: /Analyze clip/ }).click();
   const panel = page.getByRole('region', { name: 'News context' });
-  await expect(panel).toBeVisible({ timeout: 10 * 60 * 1000 });
+  await page.getByRole('button', { name: 'News context', exact: true }).click({ timeout: 10 * 60 * 1000 });
+  await expect(panel).toBeVisible();
   await expect(panel).toContainText(/6 articles from GDELT for “Football Manchester United”/, { timeout: 30000 });
   await expect(panel.locator('li a[href^="http"]')).toHaveCount(6);
   await noVerdict(panel);
@@ -323,6 +324,7 @@ test('news panel, no query entered: the panel is absent, not an empty box', asyn
   await page.getByRole('button', { name: /Analyze clip/ }).click();
   await expect(page.locator('ol.engines > li').first()).toBeVisible({ timeout: 10 * 60 * 1000 });
   await expect(page.getByRole('region', { name: 'News context' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'News context', exact: true })).toHaveCount(0);
 });
 
 test('1080p: the summary line and every engine verdict are above the fold, with the whole page far shorter than before', async ({ page }) => {

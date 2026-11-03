@@ -1,21 +1,7 @@
 // Real health checks for each registered engine, shared by the API's engine
 // status endpoint and scripts/preflight.mjs. Nothing here is hardcoded: an
 // engine is Live only if its configured service answers its /health route.
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { engineEnabled, ENGINE_REGISTRY } from './registry.js';
-
-const execFileAsync = promisify(execFile);
-const VERSION_ARGS = { ffprobe: ['-version'], exiftool: ['-ver'], c2patool: ['--version'] };
-
-async function hasBinary(binary) {
-  try {
-    await execFileAsync(binary, VERSION_ARGS[binary] ?? ['--version'], { timeout: 3000 });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export const ENGINE_STATUS = {
   LIVE: 'Live',
@@ -63,13 +49,6 @@ export async function engineStatuses(env = process.env) {
       }
       if (entry.under_development) {
         return { ...base, status: ENGINE_STATUS.AWAITING, detail: entry.awaiting };
-      }
-      if (entry.builtin) {
-        const missing = [];
-        for (const binary of entry.binaries ?? []) if (!(await hasBinary(binary))) missing.push(binary);
-        return missing.length
-          ? { ...base, status: ENGINE_STATUS.OFFLINE, detail: `${missing.join(', ')} not found on PATH` }
-          : { ...base, status: ENGINE_STATUS.LIVE, detail: `Built-in (${(entry.binaries ?? []).join(', ') || 'no external tools'})` };
       }
       if (entry.placeholder) {
         return { ...base, status: ENGINE_STATUS.AWAITING, detail: 'Placeholder: no SDK integrated' };

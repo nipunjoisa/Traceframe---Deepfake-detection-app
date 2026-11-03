@@ -30,7 +30,8 @@ async function open(page, { flag = true, provider = 'ollama', summary }) {
   await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
   await page.getByRole('button', { name: /Analyze clip/ }).click();
   const panel = page.getByRole('region', { name: 'News context' });
-  await expect(panel).toBeVisible({ timeout: 10 * 60 * 1000 });
+  await page.getByRole('button', { name: 'News context', exact: true }).click({ timeout: 10 * 60 * 1000 });
+  await expect(panel).toBeVisible();
   return panel;
 }
 const snap = async (page, panel, name) => { await panel.scrollIntoViewIfNeeded(); await page.waitForTimeout(800); await panel.screenshot({ path: path.join(shots, `summary-${name}.png`) }); };
@@ -40,7 +41,7 @@ test('flag off: no button, no disclosure, no summary request', async ({ page }) 
   page.on('request', (r) => { if (r.url().includes('/news/summary')) hit++; });
   const panel = await open(page, { flag: false });
   await expect(panel).toContainText('3 articles from Google News');
-  await expect(page.getByRole('button', { name: 'Summarise headlines (AI)' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Summarise with AI' })).toHaveCount(0);
   await expect(panel).not.toContainText(/AI-generated|Sends your search text/);
   expect(hit).toBe(0);
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -51,7 +52,7 @@ test('flag off: no button, no disclosure, no summary request', async ({ page }) 
 test('summary OK: neutral chip, citations jump to the article, footer, audit panel, no click no call', async ({ page }) => {
   let calls = 0; let body;
   const panel = await open(page, { provider: 'anthropic', summary: async (route) => { calls++; body = route.request().postDataJSON(); await route.fulfill({ json: okOut }); } });
-  const button = page.getByRole('button', { name: 'Summarise headlines (AI)' });
+  const button = page.getByRole('button', { name: 'Summarise with AI' });
   await expect(button).toBeVisible();
   await expect(panel).toContainText('Sends your search text and these 3 headlines to Anthropic. No video, frames or transcript are sent.');
   expect(calls).toBe(0);
@@ -84,7 +85,7 @@ test('Ollama disclosure says nothing leaves the computer', async ({ page }) => {
 
 test('loading state', async ({ page }) => {
   const panel = await open(page, { summary: async (route) => { await new Promise((r) => setTimeout(r, 4000)); await route.fulfill({ json: okOut }); } });
-  await page.getByRole('button', { name: 'Summarise headlines (AI)' }).click();
+  await page.getByRole('button', { name: 'Summarise with AI' }).click();
   await expect(page.getByTestId('news-summary')).toContainText('Summarising the headlines…');
   await snap(page, panel, 'loading');
 });
@@ -96,7 +97,7 @@ for (const [name, out, text] of [
 ]) {
   test(`${name} state: plain language, no model text shown`, async ({ page }) => {
     const panel = await open(page, { summary: (route) => route.fulfill({ json: out }) });
-    await page.getByRole('button', { name: 'Summarise headlines (AI)' }).click();
+    await page.getByRole('button', { name: 'Summarise with AI' }).click();
     const box = page.getByTestId('news-summary');
     await expect(box).toContainText(text);
     await expect(box).not.toContainText('AI-generated summary of headlines');
@@ -109,7 +110,7 @@ test('guard override: chip says cannot tell, names the terms, keeps the validate
   const note = "Automatic check: these headlines share the terms fifa, yamal with your search, so 'no related headlines' is not shown.";
   const guarded = { ...okOut, result: { relevance: 'cannot_tell', matched: [], summary: 'None of the headlines mention a slap [1][2][3].', gaps: 'No slap is reported.', guard: { override: 'none_found -> cannot_tell', original: 'none_found', terms: ['fifa', 'yamal'], note } }, audit: { ...audit, guard: { applied: true, originalModelValue: 'none_found', sharedTerms: ['fifa', 'yamal'] } } };
   const panel = await open(page, { summary: (route) => route.fulfill({ json: guarded }) });
-  await page.getByRole('button', { name: 'Summarise headlines (AI)' }).click();
+  await page.getByRole('button', { name: 'Summarise with AI' }).click();
   await expect(page.getByTestId('relevance-chip')).toHaveText('Cannot tell — headlines share terms with your search');
   await expect(page.getByTestId('guard-note')).toHaveText(note);
   await expect(page.getByTestId('news-summary')).toContainText('None of the headlines mention a slap');
@@ -122,10 +123,49 @@ test('guard override: chip says cannot tell, names the terms, keeps the validate
   await panel.screenshot({ path: path.join(dir, 'summary-guard-override.png') });
 });
 
+test('news context opens as a window: launcher status, divider between articles and the AI button, closes with Esc, X and backdrop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, { summary: (route) => route.fulfill({ json: okOut }) });
+  const dialog = page.getByRole('dialog', { name: 'News context window' });
+  const launcher = page.getByRole('button', { name: 'News context', exact: true });
+  await expect(dialog).toBeVisible();
+  // the divider sits below the last article and above the AI button
+  const lastArticle = await dialog.locator('li').last().boundingBox();
+  const divider = await page.getByTestId('articles-divider').boundingBox();
+  const button = await dialog.getByRole('button', { name: 'Summarise with AI' }).boundingBox();
+  expect(divider.y).toBeGreaterThanOrEqual(lastArticle.y + lastArticle.height);
+  expect(button.y).toBeGreaterThanOrEqual(divider.y);
+  const dir = path.join(path.dirname(shots), '2026-11-03');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(dir, 'news-window-desktop.png') });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(launcher).toBeFocused();
+  await expect(page.getByTestId('news-launch')).toContainText('3 articles found');
+  await page.screenshot({ path: path.join(dir, 'news-launcher.png') });
+  await launcher.click();
+  await page.getByRole('button', { name: 'Close news context' }).click();
+  await expect(dialog).toBeHidden();
+  await launcher.click();
+  await page.mouse.click(10, 10); // the backdrop
+  await expect(dialog).toBeHidden();
+  // state survives closing: a summary is still there on reopening
+  await launcher.click();
+  await dialog.getByRole('button', { name: 'Summarise with AI' }).click();
+  await expect(dialog).toContainText('AI-generated summary of headlines');
+  await page.keyboard.press('Escape');
+  await launcher.click();
+  await expect(dialog).toContainText('AI-generated summary of headlines');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({ path: path.join(dir, 'news-window-mobile.png') });
+});
+
 test('stub provider output is labelled as canned text and cites an existing headline', async ({ page }) => {
   const stub = { ...okOut, result: { relevance: 'cannot_tell', matched: [], summary: 'STUB RESPONSE (canned, no AI model was called): the first listed headline is shown only as a placeholder [1].', gaps: 'A stub does not read the headlines, so it covers nothing.' }, audit: { ...audit, provider: 'stub' } };
   const panel = await open(page, { provider: 'stub', summary: (route) => route.fulfill({ json: stub }) });
-  await page.getByRole('button', { name: 'Summarise headlines (AI)' }).click();
+  await page.getByRole('button', { name: 'Summarise with AI' }).click();
   await expect(page.getByTestId('stub-label')).toHaveText('STUB: canned text, not a real summary');
   await page.getByTestId('news-summary').getByRole('button', { name: 'Show headline 1' }).click();
   await expect(page.locator('#news-article-1')).toHaveAttribute('data-highlight', 'true');

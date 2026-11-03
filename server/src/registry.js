@@ -27,8 +27,6 @@ const deepfakebenchEngine = (suffix, label, technique, env, extra) => ({
   ...extra,
 });
 
-import { METADATA_FORENSICS_LIMITATIONS } from './metadata-forensics.js';
-import { C2PA_LIMITATIONS } from './c2pa.js';
 
 // Shown on the SyncNet card and in the PDF/JSON. Order matters: the first two are the ones a reader must not miss.
 export const SYNCNET_LIMITATIONS = [
@@ -136,22 +134,6 @@ export const ENGINE_REGISTRY = {
     validation_note: 'Third-party checkpoint; the uploader reports 83% real recall on GenVideo.',
     limitations: DEMAMBA_LIMITATIONS,
   },
-  // Built-in: reads file metadata only. Reports anomalies; never DETECTED (see metadata-forensics.js).
-  metadata_forensics: {
-    engine_id: 'metadata.container.forensics',
-    domain: 'Metadata',
-    technique: 'Container',
-    label: 'Container / metadata forensics',
-    intro:
-      'Why this engine exists: file metadata can look like a strong real-versus-fake signal on benchmarks, but our own research found that is leakage, not a real-world signal, so this engine only lists anomalies in how the file was made and never reports DETECTED.',
-    builtin: true,
-    binaries: ['ffprobe'],
-    never_detected: true,
-    no_model: true,
-    summary_excluded: true,
-    timeout_ms: 30000,
-    limitations: METADATA_FORENSICS_LIMITATIONS,
-  },
   aasist: {
     engine_id: 'audio.frequency.aasist',
     domain: 'Audio',
@@ -188,25 +170,6 @@ export const ENGINE_REGISTRY = {
     validated_on: ['Talking faces in broadcast television (Chung and Zisserman, 2016)'],
     validation_note: 'Measures audio-lip offset only. Research-use-only weights.',
     limitations: SYNCNET_LIMITATIONS,
-  },
-
-  // Reads signed Content Credentials with the official c2patool (server/src/c2pa.js). Never DETECTED.
-  c2pa: {
-    engine_id: 'provenance.semantic.c2pa',
-    domain: 'Provenance',
-    technique: 'Semantic',
-    label: 'C2PA Content Credentials verifier',
-    builtin: true,
-    binaries: ['c2patool'],
-    // DETECTED only on a signed AI-generated declaration (response.declared_ai_generated), never otherwise.
-    declaration_only: true,
-    // Not a model: no score, so the "uncalibrated model output" caution does not apply.
-    no_model: true,
-    summary_excluded: true,
-    timeout_ms: 30000,
-    limitations: C2PA_LIMITATIONS,
-    unavailable_note:
-      'c2patool is not installed; no provenance check was performed. A missing manifest is not evidence of manipulation.',
   },
 };
 

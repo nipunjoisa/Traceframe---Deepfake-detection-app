@@ -28,7 +28,8 @@ for (const [i, [name, q]] of QUERIES.entries()) {
     const started = Date.now();
     await page.getByRole('button', { name: /Analyze clip/ }).click();
     const panel = page.getByRole('region', { name: 'News context' });
-    await expect(panel).toBeVisible({ timeout: 10 * 60 * 1000 });
+    await page.getByRole('button', { name: 'News context', exact: true }).click({ timeout: 10 * 60 * 1000 });
+    await expect(panel).toBeVisible();
     // wait until the panel leaves the loading state
     await expect.poll(async () => panel.getAttribute('data-state'), { timeout: 120000, intervals: [1000] }).not.toBe('loading');
     const state = await panel.getAttribute('data-state');

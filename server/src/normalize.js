@@ -138,6 +138,8 @@ function shortString(value) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : null;
 }
 
+const REMOVED_ENGINES = new Set(['c2pa', 'metadata_forensics']);
+
 function registryEntry(name) {
   return (
     ENGINE_REGISTRY[name] ?? {
@@ -185,7 +187,6 @@ export function normalizeFinding(raw) {
   } else if (raw.execution_status === 'UNAVAILABLE') {
     reason = 'unavailable';
     if (entry.layer1) notes = LAYER1_NOT_CONFIGURED;
-    else if (entry.unavailable_note) notes = entry.unavailable_note;
     else notes = `Not configured: set ${entry.env} to a trusted adapter endpoint. The engine did not run.`;
   } else if (raw.execution_status === 'FAILED') {
     reason = 'failed';
@@ -228,13 +229,6 @@ export function normalizeFinding(raw) {
 
     if (!reported) {
       notes = 'Engine returned no recognisable outcome.';
-    } else if (entry.declaration_only && reported === 'DETECTED' && !(response.declared_ai_generated === true && response.signer_trusted === true)) {
-      evidence.reported_outcome = reported;
-      notes = 'This engine may report DETECTED only on a verified, trusted-signer declaration that the content is AI-generated; the result was not accepted.';
-    } else if (entry.never_detected && reported === 'DETECTED') {
-      // Enforced here as well as in the engine: this engine's inference does not generalise off-benchmark.
-      evidence.reported_outcome = reported;
-      notes = 'This engine may only report anomalies, never DETECTED; the result was not accepted.';
     } else if (score !== null && (score < 0 || score > 1)) {
       applicability = 'OUT_OF_VALIDATED_RANGE';
       reason = 'out_of_range';
@@ -285,14 +279,13 @@ export function normalizeFinding(raw) {
     confidence,
     raw_score: rawScore,
     calibration,
-    caution: ran && !entry.informational && !entry.no_model && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
+    caution: ran && !entry.informational && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
     informational: Boolean(entry.informational),
     inconclusive_reason: outcome === 'INCONCLUSIVE' ? reason ?? 'inconclusive' : null,
     requires: entry.requires ?? [],
     family: entry.family ?? null,
     weights: entry.weights ?? null,
     intro: entry.intro ?? null,
-    summary_excluded: Boolean(entry.summary_excluded),
     status: status ?? outcome,
     analysis_window: analysisWindow,
     applicability,
@@ -400,8 +393,6 @@ const DOMAIN_TITLES = {
   FullScene: 'Full-scene AI video',
   Audio: 'Audio forensics',
   AV: 'Cross-modal (audio-visual)',
-  Provenance: 'Provenance',
-  Metadata: 'Container metadata',
   Identity: 'Identity',
   Speech: 'Speech',
   Context: 'Context',
@@ -464,7 +455,7 @@ export const SUMMARY_LINES = {
 // When something is detected the headline counts DOMAINS, never engines, and never says "independent": engines in
 // one domain can share training data (the DeepFakeBench models all do), so how many of them agree says nothing about
 // confirmation. Each detected domain is named; engines that did not detect are named too, grouped by family.
-const DOMAIN_NAMES = { Face: 'face-visual', FullScene: 'full-scene visual', Audio: 'audio', AV: 'audio-visual', Provenance: 'provenance', Metadata: 'container metadata', Speech: 'speech', Identity: 'identity', Context: 'context' };
+const DOMAIN_NAMES = { Face: 'face-visual', FullScene: 'full-scene visual', Audio: 'audio', AV: 'audio-visual', Speech: 'speech', Identity: 'identity', Context: 'context' };
 const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const word = (n) => COUNT_WORDS[n] ?? String(n);
 export const DETECTED_LINE = /^Signals detected in (one|two|three|four|five|six|seven|eight|nine|\d+) domains? \(/;
@@ -643,6 +634,8 @@ export function buildReport(stored, { analysisId = null } = {}) {
   for (const raw of stored.engines ?? []) {
     // Engines under development produce no output, including in older stored jobs.
     if (ENGINE_REGISTRY[raw.engine_id]?.under_development) continue;
+    // Engines removed from the platform stay out of older stored jobs too, rather than showing as unregistered.
+    if (REMOVED_ENGINES.has(raw.engine_id)) continue;
     if (DIAGNOSTICS[raw.engine_id]) {
       diagnostics.push(normalizeDiagnostic(raw));
     } else if (raw.execution_status === 'SKIPPED') {
@@ -667,8 +660,7 @@ export function buildReport(stored, { analysisId = null } = {}) {
     schema_version: '3.0',
     analysis_id: analysisId,
     analyzed_at: stored.analyzed_at,
-    // Container-metadata and C2PA reports are kept out of the headline, except a DETECTED (a signed AI-generated declaration).
-    summary: buildSummary(findings.filter((f) => !f.informational && (!f.summary_excluded || f.outcome === 'DETECTED')), openSet, clip),
+    summary: buildSummary(findings.filter((f) => !f.informational), openSet, clip),
     open_set: openSet,
     findings,
     groups: groupFindings(findings),
@@ -683,7 +675,7 @@ export function buildReport(stored, { analysisId = null } = {}) {
       hash_stage: stored.hash_stage ?? 'LEGACY_AFTER_PROBE',
       hashed_at: stored.hashed_at ?? null,
       metadata: stored.metadata ?? {},
-      notes: 'Audit information. Metadata is never used to classify a video; the container-metadata engine only reports anomalies, never DETECTED, and is excluded from the summary line.',
+      notes: 'Audit information. Metadata is never used to classify a video.',
     },
     standing_note: STANDING_NOTE,
     disclaimer: DISCLAIMER,

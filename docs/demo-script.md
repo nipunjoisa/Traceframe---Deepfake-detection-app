@@ -7,7 +7,7 @@ that is the point of the demo.
 ## 0. Before the room fills (10 minutes)
 
 1. Terminal in the repo: `npm run demo`. Wait about a minute (models load). Leave it running.
-2. `npm run preflight` in a second terminal. It must end `READY: 0 failing`. SyncNet and C2PA should be `Live`.
+2. `npm run preflight` in a second terminal. It must end `READY: 0 failing`. SyncNet should be `Live`.
 3. If clips are missing: `npm run demo:clips` (downloads `1_real_face.mp4`, `2_deepfake_face.webm`, makes `3_tts_no_face.mp4`).
 4. Warm the news cache the day of the demo (GDELT rate-limits and answers 429 under load; entries now last 7 days):
    `node scripts/warm-gdelt.mjs`. Check `server/cache/gdelt/` has entries. Do not rely on live GDELT in the room.
@@ -32,9 +32,6 @@ What the results show (verdict by engine):
 - Layer 1, Xception, EfficientNet-B4, UCF, SPSL: all NOT DETECTED. AASIST: NOT DETECTED.
 - Full-scene engine: **AIGVDet INCONCLUSIVE (marginal)** (a read near its own threshold is not called either way). DeMamba is built but off by default and does not appear.
 - SyncNet: **NOT DETECTED**: audio and lips agree within 0 frames, SyncNet confidence 8.19 (a speaking face, so the measurement is trusted). Say: this is the one engine that checks audio against mouth movement.
-- C2PA: INCONCLUSIVE, "no Content Credentials found": absence is not evidence of anything.
-- Container metadata: INCONCLUSIVE with anomalies (encoder tag, no camera data). Say: that is normal for a file that has
-  passed through ffmpeg; this engine does not judge, it lists.
 Headline: "No signals detected by the engines that ran (uncalibrated)".
 
 Say: "Note the amber marker on each NOT DETECTED row: *weak evidence, see limitations*. A clear result from an
@@ -97,20 +94,7 @@ cannot say whether it is a type Layer 1 saw. One clip supports no rate. See `doc
 
 **What happens on commercial closed-source generators (Veo, Kling, Grok Imagine, Wan)?** Layer 1 is at chance on
 them (pooled AUC 0.483; it flags about 12% of Wan 2.6 fakes and under 1% of the others at its threshold), so its
-NOT DETECTED must never be read as reassurance. Those clips need other signals: provenance (C2PA) when it exists,
-and human review. We state that on the card rather than tune thresholds to look better.
-
-**What is the container-metadata engine for?** Our own research found metadata separates real from fake at AUC
-0.99-1.00 on benchmarks, and that this is dataset leakage, not a real-world signal. So the engine does the opposite
-of classifying: it lists anomalies (encoder strings, missing camera data, exact-integer durations, re-encoding) and may
-only answer NOT DETECTED or INCONCLUSIVE, never DETECTED. It exists so an investigator sees how the file was handled,
-and it is kept out of the headline.
-
-**Why can C2PA never fire with no trust anchors configured?** C2PA reports DETECTED only when a valid manifest from a
-*trusted* signer declares the content AI-generated. Without a trust list, every signer is untrusted, and an untrusted
-"AI-generated" manifest cannot be told apart from one attached to authentic footage to discredit it, so it is shown
-as INCONCLUSIVE with the declaration quoted. Which issuers to trust is the operator's decision; none is bundled
-(`C2PA_TRUST_ANCHORS`). So on this laptop C2PA is a provenance reader, not a detector.
+NOT DETECTED must never be read as reassurance. Those clips need other signals and human review. We state that on the card rather than tune thresholds to look better.
 
 **Why is SyncNet included when it can be defeated by design?** Wav2Lip and similar lip-sync generators are trained
 against a SyncNet expert discriminator, so SyncNet is weakest exactly against forgeries built to beat it, and its NOT

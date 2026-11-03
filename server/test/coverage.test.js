@@ -10,8 +10,6 @@ const layer1 = (outcome) => run('layer1_clip', { outcome, finding: 'x', raw_scor
 const unconfigured = (engine_id) => ({ engine_id, execution_status: 'UNAVAILABLE' });
 const DFB = ['deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl'];
 const common = [
-  run('metadata_forensics', { outcome: 'INCONCLUSIVE', inconclusive_reason: 'anomalies', finding: 'anomalies' }),
-  run('c2pa', { outcome: 'INCONCLUSIVE', inconclusive_reason: 'absent', finding: 'none' }),
   unconfigured('syncnet'),
 ];
 
