@@ -105,6 +105,46 @@ export function validateSummary(raw, input) {
   return { ok: true, errors: [], result: { relevance: data.relevance, matched: [...data.matched], summary: data.summary.trim(), gaps: data.gaps.trim() } };
 }
 
+
+// ---- deterministic absence guard (runs AFTER validation) ----
+// A 7b local model sometimes says none_found although headlines clearly share names with the search. Wrongly asserting
+// absence is the harmful error; wrongly hedging is not. So this can only WEAKEN none_found to cannot_tell. It never
+// produces partially_relevant or relevant_found and does nothing for any other model value.
+const STOPWORDS = new Set(['about', 'after', 'again', 'against', 'also', 'been', 'before', 'being', 'between', 'could', 'does', 'doing', 'down', 'during', 'each', 'from', 'further', 'have', 'having', 'here', 'into', 'just', 'more', 'most', 'once', 'only', 'other', 'over', 'same', 'some', 'such', 'than', 'that', 'their', 'them', 'then', 'there', 'these', 'they', 'this', 'those', 'through', 'under', 'until', 'very', 'were', 'what', 'when', 'where', 'which', 'while', 'will', 'with', 'would', 'your', 'ours', 'should', 'being']);
+const GENERIC_TOKENS = new Set(['news', 'video', 'report', 'says', 'latest', 'today']);
+export const GUARD_CHIP_TEXT = 'Cannot tell — headlines share terms with your search';
+const stem = (t) => (t.length > 4 && t.endsWith('s') && !t.endsWith('ss') ? t.slice(0, -1) : t);
+export function distinctiveTokens(text) {
+  const out = new Map(); // stem -> first surface form
+  for (const raw of String(text ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').split(/[^\p{L}\p{N}]+/u)) {
+    if (raw.length < 4 || STOPWORDS.has(raw) || GENERIC_TOKENS.has(raw)) continue;
+    const st = stem(raw);
+    if (st.length < 4 || GENERIC_TOKENS.has(st) || STOPWORDS.has(st)) continue;
+    if (!out.has(st)) out.set(st, raw);
+  }
+  return out;
+}
+export function absenceGuard(result, input) {
+  if (result.relevance !== 'none_found') return { triggered: false };
+  const query = distinctiveTokens(input.query);
+  const seen = new Set();
+  let bestInOne = 0;
+  for (const a of input.articles) {
+    const title = distinctiveTokens(a.title);
+    let n = 0;
+    for (const st of query.keys()) if (title.has(st)) { seen.add(st); n += 1; }
+    bestInOne = Math.max(bestInOne, n);
+  }
+  if (seen.size < 2 && bestInOne < 2) return { triggered: false };
+  return { triggered: true, terms: [...query.keys()].filter((st) => seen.has(st)).map((st) => query.get(st)) };
+}
+export function applyGuard(result, input) {
+  const g = absenceGuard(result, input);
+  if (!g.triggered) return { result, guard: null };
+  const guard = { override: 'none_found -> cannot_tell', original: 'none_found', terms: g.terms, note: `Automatic check: these headlines share the terms ${g.terms.join(', ')} with your search, so 'no related headlines' is not shown.` };
+  return { result: { ...result, relevance: 'cannot_tell', guard }, guard };
+}
+
 // ---- providers: complete({systemPrompt, userPrompt}) -> text; throw { kind: 'unconfigured' | 'retryable' | 'fatal' } ----
 const fail = (kind, message) => Object.assign(new Error(message), { kind });
 
@@ -190,5 +230,7 @@ export async function summarise(request, { config = summaryConfig(), provider = 
   const checked = validateSummary(audit.rawResponse, input);
   audit.validation = { ok: checked.ok, errors: checked.errors };
   if (!checked.ok) return { status: 'failed', rejected: true, message: NOT_VERIFIED_MESSAGE, audit };
-  return { status: 'ok', result: checked.result, articles: input.articles, audit };
+  const guarded = applyGuard(checked.result, input);
+  if (guarded.guard) audit.guard = { applied: true, originalModelValue: 'none_found', sharedTerms: guarded.guard.terms };
+  return { status: 'ok', result: guarded.result, articles: input.articles, audit };
 }

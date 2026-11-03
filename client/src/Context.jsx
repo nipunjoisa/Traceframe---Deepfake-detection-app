@@ -85,9 +85,10 @@ function SummaryBox({ query, articles, config }) {
         <div className="engine-row" style={{ borderStyle: 'dashed' }}>
           <p className="t-label-sm c-ash">{SUMMARY_TITLE}</p>
           {out.audit?.provider === 'stub' && <p className="t-caption c-amber" data-testid="stub-label" style={{ borderLeft: '2px solid var(--color-saffron-spark)', paddingLeft: 14 }}>STUB: canned text, not a real summary</p>}
-          <p><span className="t-caption c-mist" data-testid="relevance-chip" style={{ border: '1px solid var(--color-ash, #888)', borderRadius: 999, padding: '2px 10px' }}>{RELEVANCE_CHIP[out.result.relevance]}</span></p>
+          <p><span className="t-caption c-mist" data-testid="relevance-chip" style={{ border: '1px solid var(--color-ash, #888)', borderRadius: 999, padding: '2px 10px' }}>{out.result.guard ? 'Cannot tell — headlines share terms with your search' : RELEVANCE_CHIP[out.result.relevance]}</span></p>
           <p className="t-body c-mist" style={{ maxWidth: 'none' }}><Cited text={out.result.summary} /></p>
           {out.result.gaps && <p className="t-caption c-ash">Not covered by these headlines: {out.result.gaps}</p>}
+          {out.result.guard && <p className="t-caption c-amber" data-testid="guard-note">{out.result.guard.note}</p>}
           <p className="t-caption c-ash">{SUMMARY_FOOTER}</p>
         </div>
       )}
@@ -98,6 +99,7 @@ function SummaryBox({ query, articles, config }) {
             <dt>Provider</dt><dd>{out.audit.provider}</dd>
             <dt>Model</dt><dd>{out.audit.model}</dd>
             <dt>Time</dt><dd>{out.audit.timestamp}</dd>
+            {out.audit.guard && <><dt>Automatic check</dt><dd>Overrode the model value "{out.audit.guard.originalModelValue}" because the headlines share the terms {out.audit.guard.sharedTerms.join(', ')} with the search</dd></>}
             <dt>Validation</dt><dd>{out.audit.validation.ok ? 'passed' : `rejected: ${out.audit.validation.errors.join('; ')}`}</dd>
             <dt>System prompt</dt><dd><pre style={{ whiteSpace: 'pre-wrap' }}>{out.audit.systemPrompt}</pre></dd>
             <dt>User prompt</dt><dd><pre style={{ whiteSpace: 'pre-wrap' }}>{out.audit.userPrompt}</pre></dd>

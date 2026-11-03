@@ -105,6 +105,23 @@ for (const [name, out, text] of [
   });
 }
 
+test('guard override: chip says cannot tell, names the terms, keeps the validated summary and the automatic-check line', async ({ page }) => {
+  const note = "Automatic check: these headlines share the terms fifa, yamal with your search, so 'no related headlines' is not shown.";
+  const guarded = { ...okOut, result: { relevance: 'cannot_tell', matched: [], summary: 'None of the headlines mention a slap [1][2][3].', gaps: 'No slap is reported.', guard: { override: 'none_found -> cannot_tell', original: 'none_found', terms: ['fifa', 'yamal'], note } }, audit: { ...audit, guard: { applied: true, originalModelValue: 'none_found', sharedTerms: ['fifa', 'yamal'] } } };
+  const panel = await open(page, { summary: (route) => route.fulfill({ json: guarded }) });
+  await page.getByRole('button', { name: 'Summarise headlines (AI)' }).click();
+  await expect(page.getByTestId('relevance-chip')).toHaveText('Cannot tell — headlines share terms with your search');
+  await expect(page.getByTestId('guard-note')).toHaveText(note);
+  await expect(page.getByTestId('news-summary')).toContainText('None of the headlines mention a slap');
+  await expect(page.getByTestId('news-summary')).not.toContainText('No related headlines');
+  await page.getByTestId('summary-audit').locator('summary').click();
+  await expect(page.getByTestId('summary-audit')).toContainText('Overrode the model value "none_found"');
+  const dir = path.join(path.dirname(shots), '2026-11-03');
+  fs.mkdirSync(dir, { recursive: true });
+  await panel.scrollIntoViewIfNeeded();
+  await panel.screenshot({ path: path.join(dir, 'summary-guard-override.png') });
+});
+
 test('stub provider output is labelled as canned text and cites an existing headline', async ({ page }) => {
   const stub = { ...okOut, result: { relevance: 'cannot_tell', matched: [], summary: 'STUB RESPONSE (canned, no AI model was called): the first listed headline is shown only as a placeholder [1].', gaps: 'A stub does not read the headlines, so it covers nothing.' }, audit: { ...audit, provider: 'stub' } };
   const panel = await open(page, { provider: 'stub', summary: (route) => route.fulfill({ json: stub }) });
