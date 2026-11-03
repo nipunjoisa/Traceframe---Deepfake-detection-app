@@ -98,6 +98,7 @@ export function AuditPanel({ report }) {
         <Fact k="Audio" v={m.has_audio ? m.audio_codec : 'none'} />
         <Fact k="Size" v={m.size_bytes ? `${(m.size_bytes / 1048576).toFixed(2)} MB` : null} />
         {audit.nvidia && <Fact k="Sent to NVIDIA" v={audit.nvidia.sent ? `yes, at ${new Date(audit.nvidia.sent_at).toLocaleString()}` : 'no'} />}
+        {audit.nvidia?.grpc_statuses?.length > 0 && <Fact k="NVIDIA gRPC status" v={audit.nvidia.grpc_statuses.join(', then ')} mono />}
       </dl>
       <dl style={{ display: 'grid', gap: 'var(--spacing-12)', margin: 0 }}>
         <Fact k={`SHA-256 of the uploaded file (computed at ${audit.hash_stage})`} v={audit.file_sha256} mono />

@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
 import {
-  analyseNvidiaSvd, mapVerdict, NOT_CONFIGURED_MESSAGE, readFinalResult, THRESHOLD, UPLOAD_NOTICE,
+  analyseNvidiaSvd, CAPACITY_MESSAGE, classifyGrpcError, mapVerdict, NOT_CONFIGURED_MESSAGE, readFinalResult, RETRY_DELAY_MS, THRESHOLD, UPLOAD_NOTICE,
 } from '../src/nvidia-svd.js';
 import { buildReport, normalizeFinding } from '../src/normalize.js';
 import { engineStatuses, ENGINE_STATUS } from '../src/health.js';
@@ -136,39 +136,163 @@ test('a read close to the threshold is INCONCLUSIVE (marginal), not DETECTED', a
   assert.equal(f.evidence.reported_outcome, 'DETECTED');
 });
 
-for (const [name, code, expected] of [
-  ['bad key', grpc.status.UNAUTHENTICATED, /rejected the API key/],
-  ['rate limit', grpc.status.RESOURCE_EXHAUSTED, /rate limit/],
-  ['invalid video', grpc.status.INVALID_ARGUMENT, /rejected this video/],
-  ['service error', grpc.status.INTERNAL, /returned an error/],
+const LEAK = 'secret upstream detail';
+for (const [name, code, details, message, statusName] of [
+  ['RESOURCE_EXHAUSTED', grpc.status.RESOURCE_EXHAUSTED, LEAK, CAPACITY_MESSAGE, 'RESOURCE_EXHAUSTED'],
+  ['INVALID_ARGUMENT', grpc.status.INVALID_ARGUMENT, LEAK, 'NVIDIA rejected the video format or size.', 'INVALID_ARGUMENT'],
+  ['INVALID_ARGUMENT with a limit', grpc.status.INVALID_ARGUMENT, `${LEAK}: maximum file size is 50 MB`, "NVIDIA rejected the video format or size. NVIDIA's stated limit: 50 MB.", 'INVALID_ARGUMENT'],
+  ['a format error under another status', grpc.status.FAILED_PRECONDITION, `${LEAK}: unsupported codec`, 'NVIDIA rejected the video format or size.', 'FAILED_PRECONDITION'],
+  ['UNAUTHENTICATED', grpc.status.UNAUTHENTICATED, LEAK, 'NVIDIA did not accept the API key.', 'UNAUTHENTICATED'],
+  ['PERMISSION_DENIED', grpc.status.PERMISSION_DENIED, LEAK, 'NVIDIA did not accept the API key.', 'PERMISSION_DENIED'],
+  ['DEADLINE_EXCEEDED', grpc.status.DEADLINE_EXCEEDED, LEAK, 'NVIDIA did not answer in time.', 'DEADLINE_EXCEEDED'],
+  ['UNAVAILABLE', grpc.status.UNAVAILABLE, LEAK, 'NVIDIA did not answer in time.', 'UNAVAILABLE'],
+  ['INTERNAL', grpc.status.INTERNAL, LEAK, 'NVIDIA returned an error (INTERNAL).', 'INTERNAL'],
+  ['NOT_FOUND', grpc.status.NOT_FOUND, LEAK, 'NVIDIA returned an error (NOT_FOUND).', 'NOT_FOUND'],
 ]) {
-  test(`error (${name}) is INCONCLUSIVE with a readable message, and leaks neither the key nor NVIDIA's text`, async () => {
-    behaviour = (call) => call.emit('error', { code, details: 'secret upstream detail' });
-    const out = await run();
+  test(`error (${name}) is INCONCLUSIVE with its own message; status name goes to audit and log; no key or NVIDIA text leaks`, async () => {
+    behaviour = (call) => call.emit('error', { code, details });
+    const statuses = [];
+    const logged = [];
+    // A short budget, so this checks the message and not the retry.
+    const out = await run(mp4WithAudio, { onStatus: (s) => statuses.push(s), log: (l) => logged.push(l) });
     assert.equal(out.execution_status, 'FAILED');
-    assert.match(out.finding, expected);
+    assert.equal(out.finding, message);
+    assert.deepEqual(statuses, [statusName]);
+    assert.ok(logged.some((l) => l.includes(statusName)));
     const f = asFinding(out);
     assert.equal(f.outcome, 'INCONCLUSIVE');
     assert.equal(f.inconclusive_reason, 'failed');
     assert.equal(f.raw_score, null);
-    const text = JSON.stringify(f);
+    const text = JSON.stringify(f) + logged.join();
     assert.ok(!text.includes(KEY));
-    assert.ok(!text.includes('secret upstream detail'));
+    assert.ok(!text.includes(LEAK));
+    assert.ok(!text.includes(mp4WithAudio));
+    assert.ok(!text.includes(os.tmpdir()));
   });
 }
+
+test('an unrecognised status code cannot put anything but a gRPC name in the message', () => {
+  for (const code of [999, 'NOPE', undefined, 'toString']) {
+    const { status, message } = classifyGrpcError({ code, details: LEAK });
+    assert.equal(status, 'UNKNOWN');
+    assert.equal(message, 'NVIDIA returned an error (UNKNOWN).');
+  }
+});
+
+// Retry: a scripted detector stands in for the transport, and the wait is recorded instead of slept.
+const scripted = (...steps) => {
+  const calls = [];
+  const detect = async () => {
+    const step = steps[calls.length];
+    calls.push(step);
+    if (step.answer) return step.answer;
+    const { status, message, retry } = classifyGrpcError(step);
+    throw Object.assign(new Error(message), { readable: true, grpcStatus: status, retry });
+  };
+  return { detect, calls };
+};
+const capacity = { code: grpc.status.RESOURCE_EXHAUSTED, details: 'rate limit exceeded' };
+const good = { answer: { finalResult: final(0.9).final_result, clips: 3 } };
+const retryRun = async (steps, extra = {}) => {
+  const { detect, calls } = scripted(...steps);
+  const waits = [], statuses = [], logged = [];
+  let sends = 0;
+  const out = await run(mp4WithAudio, {
+    detect, timeoutMs: 120000, sleep: async (ms) => { waits.push(ms); }, onStatus: (s) => statuses.push(s), onSend: () => { sends += 1; }, log: (l) => logged.push(l), ...extra,
+  });
+  return { out, calls, waits, statuses, logged, sends };
+};
+
+test('RESOURCE_EXHAUSTED retries once after 20 seconds, and a success then counts', async () => {
+  const { out, calls, waits, statuses, sends } = await retryRun([capacity, good]);
+  assert.equal(RETRY_DELAY_MS, 20000);
+  assert.deepEqual(waits, [20000]);
+  assert.equal(calls.length, 2);
+  assert.equal(sends, 2);
+  assert.deepEqual(statuses, ['RESOURCE_EXHAUSTED', 'OK']);
+  assert.equal(asFinding(out).outcome, 'DETECTED');
+});
+
+test('RESOURCE_EXHAUSTED twice stops after one retry and is INCONCLUSIVE', async () => {
+  const { out, calls, waits, statuses } = await retryRun([capacity, capacity, good]);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(waits, [20000]);
+  assert.deepEqual(statuses, ['RESOURCE_EXHAUSTED', 'RESOURCE_EXHAUSTED']);
+  assert.equal(out.finding, CAPACITY_MESSAGE);
+  assert.equal(asFinding(out).outcome, 'INCONCLUSIVE');
+});
+
+test('the retry reports its own failure when that differs', async () => {
+  const { out, statuses } = await retryRun([capacity, { code: grpc.status.UNAUTHENTICATED, details: '' }]);
+  assert.deepEqual(statuses, ['RESOURCE_EXHAUSTED', 'UNAUTHENTICATED']);
+  assert.equal(out.finding, 'NVIDIA did not accept the API key.');
+});
+
+for (const [name, details, message] of [
+  ['gRPC message limit', 'Received message larger than max (209715200 vs. 4194304)', "NVIDIA rejected the video format or size. NVIDIA's stated limit: 4 MB."],
+  ['request too large', 'request too large', 'NVIDIA rejected the video format or size.'],
+  ['file size limit', 'file size limit exceeded', 'NVIDIA rejected the video format or size.'],
+]) {
+  test(`RESOURCE_EXHAUSTED rejected as too large (${name}) is a size error and is not retried`, async () => {
+    const { out, calls, waits, statuses } = await retryRun([{ code: grpc.status.RESOURCE_EXHAUSTED, details }, good]);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(waits, []);
+    assert.deepEqual(statuses, ['RESOURCE_EXHAUSTED']);
+    assert.equal(out.finding, message);
+    assert.equal(asFinding(out).outcome, 'INCONCLUSIVE');
+  });
+}
+
+for (const details of ['rate limit exceeded', 'Too many requests', 'quota exceeded', 'credits exhausted', '']) {
+  test(`capacity wording is not mistaken for a size error: ${JSON.stringify(details)}`, () => {
+    const { message, retry } = classifyGrpcError({ code: grpc.status.RESOURCE_EXHAUSTED, details });
+    assert.equal(message, CAPACITY_MESSAGE);
+    assert.equal(retry, true);
+  });
+}
+
+test('no other status is retried', async () => {
+  for (const code of [grpc.status.UNAUTHENTICATED, grpc.status.PERMISSION_DENIED, grpc.status.INVALID_ARGUMENT, grpc.status.DEADLINE_EXCEEDED, grpc.status.UNAVAILABLE, grpc.status.INTERNAL]) {
+    const { calls, waits } = await retryRun([{ code, details: '' }, good]);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(waits, []);
+  }
+});
+
+test('no retry when too little of the time budget would be left after the wait', async () => {
+  const { out, calls, waits } = await retryRun([capacity, good], { timeoutMs: 40000 });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(waits, []);
+  assert.equal(out.finding, CAPACITY_MESSAGE);
+});
+
+test('a failure with no gRPC status logs nothing and leaves no status name', async () => {
+  const statuses = [], logged = [];
+  const out = await run(mp4WithAudio, { detect: async () => { throw new Error('/secret/server/path'); }, onStatus: (s) => statuses.push(s), log: (l) => logged.push(l) });
+  assert.equal(out.finding, 'NVIDIA could not be called.');
+  assert.deepEqual(statuses, []);
+  assert.deepEqual(logged, []);
+});
+
+test('the status names reach audit.nvidia in the report; older jobs without them still work', () => {
+  const upload = { requested: true, sent: true, sent_at: '2026-11-03T00:00:00.000Z' };
+  const report = (nvidia_upload) => buildReport({ engines: [], metadata: {}, nvidia_upload }).audit.nvidia;
+  assert.deepEqual(report({ ...upload, grpc_statuses: ['RESOURCE_EXHAUSTED', 'OK'] }).grpc_statuses, ['RESOURCE_EXHAUSTED', 'OK']);
+  assert.deepEqual(report(upload).grpc_statuses, []);
+});
 
 test('timeout: a silent server becomes INCONCLUSIVE with a readable message', async () => {
   behaviour = () => {}; // never answers
   const out = await run(mp4WithAudio, { timeoutMs: 1500 });
   assert.equal(out.execution_status, 'FAILED');
-  assert.match(out.finding, /time limit/);
+  assert.equal(out.finding, 'NVIDIA did not answer in time.');
   assert.equal(asFinding(out).outcome, 'INCONCLUSIVE');
 });
 
 test('an unreachable service is INCONCLUSIVE, never a crash', async () => {
   const out = await analyseNvidiaSvd(mp4WithAudio, { metadata: { duration_seconds: 1 }, timeoutMs: 4000, env: env({ NVIDIA_SVD_TARGET: '127.0.0.1:9' }), requested: true });
   assert.equal(out.execution_status, 'FAILED');
-  assert.match(out.finding, /could not be reached|time limit/);
+  assert.equal(out.finding, 'NVIDIA did not answer in time.');
 });
 
 for (const [name, messages] of [

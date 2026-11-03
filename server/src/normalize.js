@@ -697,7 +697,7 @@ export function buildReport(stored, { analysisId = null } = {}) {
       metadata: stored.metadata ?? {},
       notes: 'Audit information. Metadata is never used to classify a video.',
       // What actually left this computer for NVIDIA. Absent on jobs from before the per-upload choice existed.
-      ...(stored.nvidia_upload ? { nvidia: { requested: stored.nvidia_upload.requested === true, sent: stored.nvidia_upload.sent === true, sent_at: stored.nvidia_upload.sent_at ?? null } } : {}),
+      ...(stored.nvidia_upload ? { nvidia: { requested: stored.nvidia_upload.requested === true, sent: stored.nvidia_upload.sent === true, sent_at: stored.nvidia_upload.sent_at ?? null, grpc_statuses: Array.isArray(stored.nvidia_upload.grpc_statuses) ? stored.nvidia_upload.grpc_statuses : [] } } : {}),
     },
     standing_note: STANDING_NOTE,
     disclaimer: DISCLAIMER,

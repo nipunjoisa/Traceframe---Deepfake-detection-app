@@ -61,22 +61,50 @@ function detectorService() {
   return serviceClass;
 }
 
-const fail = (message) => Object.assign(new Error(message), { readable: true });
+const fail = (message, extra = {}) => Object.assign(new Error(message), { readable: true, ...extra });
 
-// gRPC status to a readable message. NVIDIA's own detail text is not repeated, so nothing unexpected reaches the report.
-export function describeGrpcError(error) {
-  switch (error?.code) {
-    case grpc.status.UNAUTHENTICATED:
-    case grpc.status.PERMISSION_DENIED: return 'NVIDIA rejected the API key.';
-    case grpc.status.RESOURCE_EXHAUSTED: return 'NVIDIA refused the request: rate limit reached, trial credits used up, or the video is too large for the service.';
-    case grpc.status.DEADLINE_EXCEEDED: return 'NVIDIA did not finish within the time limit.';
-    case grpc.status.UNAVAILABLE: return 'NVIDIA could not be reached.';
-    case grpc.status.INVALID_ARGUMENT: return 'NVIDIA rejected this video as invalid input.';
-    case grpc.status.UNIMPLEMENTED:
-    case grpc.status.NOT_FOUND: return 'NVIDIA does not offer this API at the configured address or function id.';
-    case grpc.status.CANCELLED: return 'The request to NVIDIA was cancelled.';
-    default: return 'NVIDIA returned an error.';
+export const RETRY_DELAY_MS = 20000;
+// A retry is pointless with less than this left after the wait: the upload itself needs time.
+const RETRY_MIN_BUDGET_MS = 30000;
+
+export const CAPACITY_MESSAGE = 'NVIDIA says the trial is out of capacity: rate limit or credits. Check your credits on build.nvidia.com or retry in a few minutes.';
+export const FORMAT_OR_SIZE_MESSAGE = 'NVIDIA rejected the video format or size.';
+export const KEY_MESSAGE = 'NVIDIA did not accept the API key.';
+export const NO_ANSWER_MESSAGE = 'NVIDIA did not answer in time.';
+
+// gRPC itself reports an oversize message as RESOURCE_EXHAUSTED, so the status alone cannot tell size from credits.
+const SIZE_DETAIL = /too (large|big|long)|larger than|(size|length|duration).{0,40}(limit|exceed|max)|(exceed\w*|max\w*).{0,40}(size|length|duration)|payload|\b413\b/i;
+const FORMAT_DETAIL = /(unsupported|invalid|unrecogni[sz]ed|bad|not supported).{0,40}(format|codec|container|video|frame rate)|(format|codec|container).{0,40}(not supported|unsupported|invalid)|variable frame rate/i;
+
+const megabytes = (bytes) => `${Number((bytes / 1048576).toFixed(1))} MB`;
+
+// The limit NVIDIA states in its error detail, if any. Only the number and unit are kept, never the detail's text.
+export function statedLimit(details) {
+  const text = String(details ?? '');
+  const grpcSizes = text.match(/\(\s*\d{1,15}\s*vs\.?\s*(\d{1,15})\s*\)/); // "Received message larger than max (N vs. M)"
+  if (grpcSizes) return megabytes(Number(grpcSizes[1]));
+  const stated = text.match(/(?:limit|max(?:imum)?)\D{0,30}(\d{1,9}(?:\.\d{1,3})?)\s*(bytes?|kb|mb|gb|seconds?|s)\b/i);
+  if (!stated) return null;
+  const unit = stated[2].toLowerCase();
+  if (unit.startsWith('byte')) return megabytes(Number(stated[1]));
+  if (unit.startsWith('s')) return `${stated[1]} s`;
+  return `${stated[1]} ${unit.toUpperCase()}`;
+}
+
+// A gRPC error to what the report says. NVIDIA's detail text only steers the choice and supplies a limit: it is never
+// repeated or logged, so nothing unexpected reaches the report. `status` is always a name from gRPC's own list.
+export function classifyGrpcError(error) {
+  const status = typeof error?.code === 'number' && typeof grpc.status[error.code] === 'string' ? grpc.status[error.code] : 'UNKNOWN';
+  if (status === 'UNAUTHENTICATED' || status === 'PERMISSION_DENIED') return { status, message: KEY_MESSAGE, retry: false };
+  if (status === 'DEADLINE_EXCEEDED' || status === 'UNAVAILABLE') return { status, message: NO_ANSWER_MESSAGE, retry: false };
+  const details = String(error?.details ?? '');
+  const tooLarge = SIZE_DETAIL.test(details);
+  if (status === 'INVALID_ARGUMENT' || tooLarge || FORMAT_DETAIL.test(details)) {
+    const limit = statedLimit(details);
+    return { status, message: limit ? `${FORMAT_OR_SIZE_MESSAGE} NVIDIA's stated limit: ${limit}.` : FORMAT_OR_SIZE_MESSAGE, retry: false };
   }
+  if (status === 'RESOURCE_EXHAUSTED') return { status, message: CAPACITY_MESSAGE, retry: true };
+  return { status, message: `NVIDIA returned an error (${status}).`, retry: false };
 }
 
 // Streams one file and collects the response. Resolves with what the server sent; rejects with a readable message.
@@ -97,7 +125,11 @@ export async function callDetector({ file, apiKey, target = DEFAULT_TARGET, func
         if (message.stream_output === 'final_result') finalResult = message.final_result;
         else if (message.stream_output === 'clip_result') clips += 1;
       });
-      call.on('error', (error) => { stop.abort(); reject(fail(describeGrpcError(error))); });
+      call.on('error', (error) => {
+        stop.abort();
+        const { status, message, retry } = classifyGrpcError(error);
+        reject(fail(message, { grpcStatus: status, retry }));
+      });
       call.on('end', () => { stop.abort(); resolve({ finalResult, clips }); });
       (async () => {
         for await (const chunk of createReadStream(file, { highWaterMark: CHUNK_BYTES, signal: stop.signal })) {
@@ -173,8 +205,9 @@ export async function prepareUpload(file, { timeoutMs = 60000 } = {}) {
 
 // Runs the engine. Returns fields for the analyzer's engine result and never throws.
 // `requested` is the per-upload opt-in. It defaults to false and must be exactly true, so a caller that does not pass
-// the choice sends nothing. This is the only path to callDetector. `onSend` fires immediately before the upload starts.
-export async function analyseNvidiaSvd(file, { metadata = {}, timeoutMs = 145000, env = process.env, detect = callDetector, requested = false, onSend = () => {} } = {}) {
+// the choice sends nothing. This is the only path to callDetector. `onSend` fires immediately before each upload attempt;
+// `onStatus` receives the gRPC status name of each attempt, for the audit panel.
+export async function analyseNvidiaSvd(file, { metadata = {}, timeoutMs = 145000, env = process.env, detect = callDetector, requested = false, onSend = () => {}, onStatus = () => {}, sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }), log = console.warn } = {}) {
   const apiKey = nvidiaKey(env); // read at call time only; never stored, logged or returned
   if (!apiKey) return { execution_status: 'UNAVAILABLE', finding: NOT_CONFIGURED_MESSAGE };
   if (requested !== true) return { execution_status: 'NOT_REQUESTED', finding: NOT_REQUESTED_MESSAGE };
@@ -194,14 +227,37 @@ export async function analyseNvidiaSvd(file, { metadata = {}, timeoutMs = 145000
     if (size > maxBytes) return outOfRange(`the prepared video is larger than ${Math.round(maxBytes / 1048576)} MB (NVIDIA_SVD_MAX_MB)`);
 
     const target = String(env.NVIDIA_SVD_TARGET || DEFAULT_TARGET).trim();
-    onSend();
-    const answer = await detect({
-      file: upload.path,
-      apiKey,
-      target,
-      functionId: String(env.NVIDIA_SVD_FUNCTION_ID || DEFAULT_FUNCTION_ID).trim(),
-      timeoutMs: Math.max(1000, timeoutMs - (Date.now() - started)),
-    });
+    const remaining = () => timeoutMs - (Date.now() - started);
+    const attempt = async () => {
+      onSend();
+      try {
+        const reply = await detect({
+          file: upload.path,
+          apiKey,
+          target,
+          functionId: String(env.NVIDIA_SVD_FUNCTION_ID || DEFAULT_FUNCTION_ID).trim(),
+          timeoutMs: Math.max(1000, remaining()),
+        });
+        onStatus('OK');
+        return reply;
+      } catch (error) {
+        if (error.grpcStatus) {
+          onStatus(error.grpcStatus);
+          log(`[nvidia_svd] gRPC status ${error.grpcStatus}`);
+        }
+        throw error;
+      }
+    };
+    let answer;
+    try {
+      answer = await attempt();
+    } catch (error) {
+      // Once only, and never for a video rejected as too large (classifyGrpcError sets retry to false for those).
+      if (!error.retry || remaining() - RETRY_DELAY_MS < RETRY_MIN_BUDGET_MS) throw error;
+      log(`[nvidia_svd] retrying once in ${RETRY_DELAY_MS / 1000} s`);
+      await sleep(RETRY_DELAY_MS);
+      answer = await attempt();
+    }
     const { logit, probability, totalClips } = readFinalResult(answer.finalResult);
     const { outcome, margin } = mapVerdict(probability);
     const said = outcome === 'DETECTED' ? 'above' : 'at or below';

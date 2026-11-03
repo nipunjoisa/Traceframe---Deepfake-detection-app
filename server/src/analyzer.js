@@ -202,7 +202,7 @@ export const PIPELINE_STAGES = [
 // `nvidiaRequested` is the per-upload opt-in; anything but true sends nothing to NVIDIA.
 export async function analyze(file, query = '', ingestion = {}, { onProgress = () => {}, nvidiaRequested = false } = {}) {
   // Filled in the moment an upload starts, so the record holds even if the engine task later fails or times out.
-  const nvidiaUpload = { requested: nvidiaRequested === true, sent: false, sent_at: null };
+  const nvidiaUpload = { requested: nvidiaRequested === true, sent: false, sent_at: null, grpc_statuses: [] };
   const hash = ingestion.sha256 ?? await sha256File(file);
   const hashStage = ingestion.sha256 ? 'INGESTION' : 'BEFORE_PROBE';
   onProgress('probe', 'running');
@@ -256,7 +256,8 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
         metadata,
         timeoutMs: engineTimeoutMs('nvidia_svd') - 5000,
         requested: nvidiaUpload.requested,
-        onSend: () => { nvidiaUpload.sent = true; nvidiaUpload.sent_at = new Date().toISOString(); },
+        onSend: () => { nvidiaUpload.sent = true; nvidiaUpload.sent_at ??= new Date().toISOString(); },
+        onStatus: (status) => { nvidiaUpload.grpc_statuses.push(status); },
       })),
     },
     {

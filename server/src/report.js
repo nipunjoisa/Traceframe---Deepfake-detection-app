@@ -101,6 +101,7 @@ export function renderPdf(report, stream) {
     if (key !== 'metadata_tags') pdf.text(`${key}: ${value}`);
   }
   if (report.audit.nvidia) pdf.text(`Sent to NVIDIA: ${report.audit.nvidia.sent ? `yes, at ${report.audit.nvidia.sent_at}` : 'no'}`);
+  if (report.audit.nvidia?.grpc_statuses?.length) pdf.text(`NVIDIA gRPC status: ${report.audit.nvidia.grpc_statuses.join(', then ')}`);
   pdf.text(report.audit.notes);
 
   pdf.moveDown().fontSize(10).text(`NOTE: ${report.standing_note}`);

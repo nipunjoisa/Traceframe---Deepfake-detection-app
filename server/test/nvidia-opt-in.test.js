@@ -79,7 +79,7 @@ test('an UNTICKED upload makes zero NVIDIA calls, with a key configured', async 
   assert.equal(finding.inconclusive_reason, 'not_requested');
   assert.equal(finding.notes, 'Not requested for this upload');
   assert.equal(finding.raw_score, null);
-  assert.deepEqual(report.audit.nvidia, { requested: false, sent: false, sent_at: null });
+  assert.deepEqual(report.audit.nvidia, { requested: false, sent: false, sent_at: null, grpc_statuses: [] });
 });
 
 test('a TICKED upload makes exactly one NVIDIA call, stored and shown with its time', async (t) => {
@@ -92,6 +92,7 @@ test('a TICKED upload makes exactly one NVIDIA call, stored and shown with its t
   assert.equal(finding.outcome, 'DETECTED');
   assert.equal(report.audit.nvidia.requested, true);
   assert.equal(report.audit.nvidia.sent, true);
+  assert.deepEqual(report.audit.nvidia.grpc_statuses, ['OK']);
   assert.ok(Date.parse(report.audit.nvidia.sent_at) >= startedAt - 1000);
   assert.ok(finding.warnings.some((w) => w.startsWith('TEST:')), 'a loopback answer is labelled as test data');
 });
