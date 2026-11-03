@@ -152,7 +152,7 @@ The owner will use this engine for demonstration only, under NVIDIA's trial term
 - **Beyond the engine:** "nothing is ever sent to NVIDIA unless the box was ticked" also covers the chat provider. The NVIDIA analyst runs only for ticked uploads, including in automatic mode. The headline summary belongs to no upload, so it cannot use NVIDIA at all, and `demo:ai:nvidia` leaves it off.
 - **Test answers are labelled:** an answer from a loopback target carries "TEST: this answer came from a local test server, not from NVIDIA" on the card.
 
-**Notice text:** the brief's notice has no closing quote (`"Uploads the video to NVIDIA. `), so it may be cut off. "Uploads the video to NVIDIA." is used as given, from `UPLOAD_NOTICE` in `server/src/nvidia-svd.js`.
+**Notice text:** set by the owner. The API serves it from `UPLOAD_NOTICE` in `server/src/nvidia-svd.js`; the UI and tests read that constant, so change it only there.
 
 **Verification** (on the owner's running stack, which has no key; no call was made to NVIDIA):
 

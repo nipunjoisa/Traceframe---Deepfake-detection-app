@@ -5,6 +5,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { UPLOAD_NOTICE } from '../../server/src/nvidia-svd.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const shots = path.resolve(here, '../../docs/screenshots', process.env.E2E_SHOTS_DATE || '2026-11-03-nvidia-opt-in');
@@ -48,7 +49,7 @@ test('key, UNCHECKED: default unticked, zero NVIDIA calls, row says not requeste
   await page.setViewportSize({ width: 1920, height: 1080 });
   await open(page);
   await expect(box(page)).not.toBeChecked();
-  await expect(page.getByRole('note', { name: 'NVIDIA upload notice' })).toHaveText('Uploads the video to NVIDIA.');
+  await expect(page.getByRole('note', { name: 'NVIDIA upload notice' })).toHaveText(UPLOAD_NOTICE);
   await page.waitForTimeout(3000);
   await page.screenshot({ path: path.join(shots, 'upload-key-unchecked.png') });
   const before = await calls(request);

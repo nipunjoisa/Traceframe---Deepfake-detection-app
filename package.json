@@ -24,6 +24,7 @@
     "deepfakebench": "cd deepfakebench-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9200",
     "fullscene": "cd fullscene-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9500",
     "layer1": "sh -c 'cd services/layer1 && exec \"${LAYER1_PYTHON:-$HOME/.venvs/dfd-v2/bin/python}\" service.py'",
+    "demo:reset": "node scripts/demo-reset.mjs",
     "demo:clips": "sh scripts/fetch-demo-clips.sh",
     "record-sample": "node scripts/record-sample.mjs"
   },

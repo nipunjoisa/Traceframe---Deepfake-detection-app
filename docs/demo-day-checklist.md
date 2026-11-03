@@ -9,6 +9,9 @@
 A running API ignores new flags, so a stale stack silently runs the wrong mode.
 - [ ] Ctrl-C the old `npm run demo*` terminal. Then `pgrep -fl "src/index.js|vite|uvicorn|ollama"` must print nothing relevant; `pkill` the leftovers.
 
+## 2b. Empty the old jobs (optional)
+- [ ] With the stack stopped: `npm run demo:reset`, check what it lists, type `y`. Everything is moved to `~/traceframe-backups/<timestamp>/` first. It refuses to run while the API is up.
+
 ## 3. Start one stack (from the repo root)
 | Mode | Command | Use when |
 |---|---|---|

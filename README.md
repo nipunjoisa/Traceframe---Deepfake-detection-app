@@ -102,6 +102,8 @@ Layer 1 (the CLIP research model from dfd-v2, frozen at tag `layer1-v1.1`, check
 
 `npm run demo` (start everything), `npm run preflight`, `npm run layer1|whisper|aasist|deepfakebench` (one service), `npm run demo:clips`, `npm run record-sample`, `node scripts/analyse-clips.mjs [--out file.json]` (run every demo clip through the real API), `npm test` (server), `cd client && npx playwright test` (UI smoke test against the running stack).
 
+**`npm run demo:reset`** empties the demo data, for example before a demo. Stop the API first; it refuses to run otherwise. It prints what it will remove and waits for you to type `y`. It then moves everything in `server/uploads` and an export of the jobs and reports (`analyses.json`) to `~/traceframe-backups/<timestamp>/`, and clears them from the local database. It does not touch code, weights, `server/cache` (the news cache and saved frame thumbnails), `.env` or engine settings.
+
 ### Troubleshooting
 
 - **Preflight says NOT READY.** Fix the rows marked FAIL. "offline (expected)" rows are fine.
@@ -167,6 +169,8 @@ An optional engine that runs on NVIDIA's servers instead of this computer. It is
 | Key, box ticked | Checkbox, ticked | The engine's result | That video, without its audio |
 
 The first two states are left out of coverage and the engine counts, so the headline does not change. The audit panel records "Sent to NVIDIA: yes, at <time>" or "no".
+
+The notice beside the checkbox comes from `UPLOAD_NOTICE` in `server/src/nvidia-svd.js`.
 
 **How to enable it**
 

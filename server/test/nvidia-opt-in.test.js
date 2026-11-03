@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { startMockNvidia } from '../../scripts/test-helpers/mock-nvidia-grpc.mjs';
+import { UPLOAD_NOTICE } from '../src/nvidia-svd.js';
 
 const exec = promisify(execFile);
 const KEY = 'dummy-test-key-not-real';
@@ -126,5 +127,5 @@ test('/limits offers the choice with a key and never returns the key', async (t)
   if (skip(t)) return;
   const text = await (await fetch(`${base}/api/v1/limits`)).text();
   assert.ok(!text.includes(KEY));
-  assert.deepEqual(JSON.parse(text).nvidia_upload, { label: "Also analyse with NVIDIA's hosted detector", notice: 'Uploads the video to NVIDIA.' });
+  assert.deepEqual(JSON.parse(text).nvidia_upload, { label: "Also analyse with NVIDIA's hosted detector", notice: UPLOAD_NOTICE });
 });

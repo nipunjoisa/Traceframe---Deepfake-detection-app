@@ -270,7 +270,7 @@ test('a video that cannot be prepared is INCONCLUSIVE', async () => {
 test('its own timeout setting is honoured, and the notice names the upload', () => {
   assert.equal(engineTimeoutMs('nvidia_svd', {}), 150000);
   assert.equal(engineTimeoutMs('nvidia_svd', { NVIDIA_SVD_TIMEOUT_MS: '9000' }), 9000);
-  assert.equal(UPLOAD_NOTICE, 'Uploads the video to NVIDIA.');
+  assert.equal(UPLOAD_NOTICE, 'Uploads the video to NVIDIA. Demo use only. Do not use on videos that show faces, instead report as INCONCLUSIVE and let the other engines work on videos that use faces.  Results must not be published.'); // the one place the wording is pinned; everything else uses the constant
 });
 
 // Sends a generated test pattern only (no people, no audio).
