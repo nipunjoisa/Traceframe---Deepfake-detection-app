@@ -7,10 +7,12 @@
 // The prompt asks for good behaviour; validateAnalyst() enforces it. Nothing a model writes reaches a viewer unless it
 // passes, and the checks do not depend on the model obeying, so text inside a video cannot talk its way past them.
 import { DEFAULT_MODELS, makeProvider, UNCONFIGURED_MESSAGE } from './news-summary.js';
+import { tookNoPart } from './normalize.js';
 
 export const OVERALL = ['likely_manipulated', 'likely_authentic', 'mixed_or_unclear'];
 export const FOOTER = 'AI-generated from the engine results above; not itself a detector.';
 export const NOT_VERIFIED_MESSAGE = 'The AI analyst summary could not be verified and is not shown';
+export const NVIDIA_ANALYST_NOT_REQUESTED = 'The NVIDIA analyst runs only for uploads where NVIDIA was ticked, because it sends the transcript to NVIDIA.';
 export const NOT_REPRODUCIBLE = 'NOT part of the reproducible forensic record: the output of an AI model can differ every time it is run and cannot be re-verified from the file.';
 
 const MAX_TRANSCRIPT = 3000;
@@ -55,10 +57,10 @@ export const SYSTEM_PROMPT = [
 
 const clip = (value, n) => String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replaceAll(OPEN, '').replaceAll(CLOSE, '').replaceAll('<<<', '').replaceAll('>>>', '').trim().slice(0, n);
 
-// Everything the model sees, taken from the normalised report. An engine that never ran for want of a key is left out.
+// Everything the model sees, taken from the normalised report. An optional engine that was not part of this run is left out.
 export function buildAnalystInput(report) {
   const engines = (report.findings ?? [])
-    .filter((f) => !f.informational && f.inconclusive_reason !== 'not_configured')
+    .filter((f) => !f.informational && !tookNoPart(f))
     .map((f) => ({
       engine_id: f.engine_id,
       label: f.label,

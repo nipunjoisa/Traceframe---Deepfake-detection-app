@@ -218,6 +218,12 @@ test('NVIDIA provider: documented endpoint, key at call time, one fence removed,
   await assert.rejects(busy.complete({ systemPrompt: 's', userPrompt: 'u' }), (e) => e.kind === 'retryable');
 });
 
+test('the headline summary never uses NVIDIA, since it belongs to no upload', async () => {
+  const { summaryConfig } = await import('../src/news-summary.js');
+  assert.equal(summaryConfig({ NEWS_LLM_ENABLED: '1', NEWS_LLM_PROVIDER: 'nvidia' }).enabled, false);
+  assert.equal(summaryConfig({ NEWS_LLM_ENABLED: '1', NEWS_LLM_PROVIDER: 'ollama' }).enabled, true);
+});
+
 test('providers: all four resolve, an unknown one is unconfigured', async () => {
   assert.equal(makeAnalystProvider(config()).id, 'stub');
   assert.equal(makeAnalystProvider(config({ ANALYST_PROVIDER: 'nvidia' })).id, 'nvidia');

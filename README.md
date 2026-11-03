@@ -76,7 +76,7 @@ The in-app **Engine status** panel and `GET /api/v1/engines` report each engine 
 | AASIST synthetic speech (ASVspoof2019 LA) | `audio.frequency.aasist` | Live |
 | Whisper transcription (context, not detection) | `context.semantic.whisper` | Live |
 | SyncNet audio-visual sync | `av.temporal.syncnet` | Awaiting model/SDK |
-| NVIDIA Synthetic Video Detector (hosted) | `fullscene.frequency.nvidia_svd` | Not configured until `NVIDIA_API_KEY` is set; see [below](#nvidia-synthetic-video-detector-hosted) |
+| NVIDIA Synthetic Video Detector (hosted) | `fullscene.frequency.nvidia_svd` | Opt-in per upload; needs `NVIDIA_API_KEY`; see [below](#nvidia-synthetic-video-detector-hosted) |
 
 *Adapter ready, service offline* means the URL is set but the service is not answering. Start it, or unset the URL.
 
@@ -156,19 +156,39 @@ Two more engines beside Layer 1 that look at the whole frame and its motion, ser
 
 ## NVIDIA Synthetic Video Detector (hosted)
 
-An optional engine that runs on NVIDIA's servers instead of this computer. **With a key set, each video (without its audio) is uploaded to NVIDIA for analysis**, and the upload screen shows a one-line notice saying so. With no key, nothing is uploaded and the engine reports "not configured" without affecting the headline or coverage.
+An optional engine that runs on NVIDIA's servers instead of this computer. It is for **demonstration only**, under NVIDIA's trial terms: no uploads of faces, no publishing of results, no real-world deployment.
 
-**Setup**
+**It is opt-in per upload.** A key on its own sends nothing. It adds a checkbox to the upload screen, "Also analyse with NVIDIA's hosted detector", which starts unticked for every upload.
+
+| State | Upload screen | NVIDIA row | Sent to NVIDIA |
+|---|---|---|---|
+| No key | No checkbox | INCONCLUSIVE, "needs NVIDIA_API_KEY" | Nothing |
+| Key, box not ticked | Checkbox, unticked | INCONCLUSIVE, "Not requested for this upload" | Nothing |
+| Key, box ticked | Checkbox, ticked | The engine's result | That video, without its audio |
+
+The first two states are left out of coverage and the engine counts, so the headline does not change. The audit panel records "Sent to NVIDIA: yes, at <time>" or "no".
+
+**How to enable it**
 
 1. Create a key at https://build.nvidia.com/nvidia/synthetic-video-detector.
-2. In your own terminal run `export NVIDIA_API_KEY=...`, or put it in the gitignored `server/.env`. Never commit it.
-3. Restart the API.
+2. Stop any running stack. A running API does not pick up a new key.
+3. In one Terminal window, export the key and start the stack **in that same window**. A key exported in another window is not seen:
+   ```bash
+   export NVIDIA_API_KEY=...
+   npm run demo
+   ```
+4. Check that the checkbox appears on the upload screen. Never put the key in a file you commit, a log or a screenshot.
 
-**Before you set a key, read NVIDIA's terms.** The card shows these too:
+**Do not tick the box for:**
 
-- NVIDIA's trial terms let it use uploads to improve its products, including AI models.
-- Its API page asks users not to upload faces or voices of people. Removing audio deals with voices but not faces, and two of the three demo clips show identifiable people.
-- Use is limited to internal test and evaluation, and its Evaluation License restricts disclosing test results without NVIDIA's written consent.
+- anything showing a person's face, including demo clips `1_real_face.mp4` and `2_deepfake_face.webm`;
+- anything with personal or confidential information, or a person who has not agreed;
+- anything you do not have the rights to upload;
+- real casework, or any video whose result you mean to publish.
+
+Good choices are clips with no people, such as `3_tts_no_face.mp4` or a generated test pattern. Removing the audio deals with voices but not faces.
+
+**Why:** NVIDIA's trial terms let it use uploads to improve its products, including AI models. Its API page asks users not to upload faces or voices of people. Use is limited to internal test and evaluation, and its Evaluation License restricts disclosing test results without NVIDIA's written consent. The card states this too.
 
 **How it works**
 
@@ -185,7 +205,7 @@ Findings, sources and terms: `docs/integrate-sentinel-2026-11-03.md`.
 An optional report section, below the engine rows, in which an AI model writes an overall assessment from the engine results. It is labelled AI-generated and ends with "AI-generated from the engine results above; not itself a detector."
 
 - **Output:** likely manipulated, likely authentic, or mixed or unclear, with reasons per engine, disagreements, caveats and a short narrative. There is no numeric confidence.
-- **Input:** engine verdicts, raw scores, limitation notes, training-data families and the transcript. No video or frames. With a hosted provider, the transcript leaves this computer; the panel says so before you click.
+- **Input:** engine verdicts, raw scores, limitation notes, training-data families and the transcript. No video or frames. With a hosted provider, the transcript leaves this computer; the panel says so before you click, and the NVIDIA provider also needs that upload's box ticked.
 - **Validation:** text is shown only if it passes the server's checks. Every reason must name an engine in the report, it must mention disagreement and the DeepFakeBench shared family, and it may not claim certainty or give a numeric confidence. The overall value must also be possible given the real outcomes, so text spoken in a video cannot talk the model into a contradicting answer. Otherwise the panel says "The AI analyst summary could not be verified and is not shown".
 - **Separate from the evidence:** it does not change any verdict, the headline or coverage. It appears in the client PDF if generated, and not in the server's JSON and PDF, because it is not reproducible.
 
@@ -198,7 +218,7 @@ An optional report section, below the engine rows, in which an AI model writes a
 | `npm run demo:ai:claude` | `anthropic` | `export ANTHROPIC_API_KEY=...` |
 | `npm run demo:ai:nvidia` | `nvidia`: Nemotron through NVIDIA's chat API | `export NVIDIA_API_KEY=...` |
 
-Setting `NVIDIA_API_KEY` for `demo:ai:nvidia` also switches on the hosted detector, so videos are uploaded too.
+`demo:ai:nvidia` sends a transcript to NVIDIA only for an upload whose NVIDIA box was ticked; other reports say so instead of offering the button. It leaves the headline summary off, because a headline summary belongs to no upload and so cannot be opted in to.
 
 
 ## Credits

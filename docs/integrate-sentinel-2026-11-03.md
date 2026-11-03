@@ -1,5 +1,11 @@
 # Integrating HayreBuilds/sentinel, 3 Nov 2026 (branch integrate-sentinel)
 
+## Later change: per-upload opt-in
+
+The NVIDIA engine became opt-in per upload after this log was first written; see "Per-upload opt-in" at the end. Earlier sections that say a key alone uploads videos describe the first version.
+
+The C2PA and container-metadata engines were removed on purpose by the owner, and there is nothing to restore.
+
 ## Start point
 
 The brief names `layer2-overnight-2026-10-30` at head `8146232`. The local branch was actually three commits later, at `df0b797`.
@@ -130,3 +136,38 @@ Run on the final code, with no `NVIDIA_API_KEY` in the environment.
 - **Clean restart** (see above).
 - **Any call to NVIDIA.** Neither the hosted detector nor the Nemotron chat provider has been run against the real service, so the function id, the probability check and the chat request are untested live.
 - **Real LLM run of the analyst summary.** Only the stub and mocked providers have run. A small local model may fail the strict validator often; that has not been measured.
+
+## Per-upload opt-in
+
+The owner will use this engine for demonstration only, under NVIDIA's trial terms: no uploads of faces, no publishing of results, no real-world deployment. So a key alone no longer sends anything.
+
+| State | Checkbox | Row | Sent |
+|---|---|---|---|
+| No key | Hidden | INCONCLUSIVE `not_configured`, "needs NVIDIA_API_KEY" | Nothing |
+| Key, unticked (default) | Shown, unticked | INCONCLUSIVE `not_requested`, "Not requested for this upload" | Nothing |
+| Key, ticked | Shown, ticked | The engine's result | That video, without audio |
+
+- **Enforcement:** `analyseNvidiaSvd` is the only path to the upload. Its `requested` defaults to false and must be exactly `true`. The route accepts only the form value `nvidia=true`, stored as `nvidiaRequested` on the job.
+- **Record:** `nvidia_upload` is filled in the moment an upload starts, so it holds even if the engine then fails or times out. A failed call therefore reads "yes": the video may have left. It appears in the audit panel, the JSON and the server PDF.
+- **Beyond the engine:** "nothing is ever sent to NVIDIA unless the box was ticked" also covers the chat provider. The NVIDIA analyst runs only for ticked uploads, including in automatic mode. The headline summary belongs to no upload, so it cannot use NVIDIA at all, and `demo:ai:nvidia` leaves it off.
+- **Test answers are labelled:** an answer from a loopback target carries "TEST: this answer came from a local test server, not from NVIDIA" on the card.
+
+**Notice text:** the brief's notice has no closing quote (`"Uploads the video to NVIDIA. `), so it may be cut off. "Uploads the video to NVIDIA." is used as given, from `UPLOAD_NOTICE` in `server/src/nvidia-svd.js`.
+
+**Verification** (on the owner's running stack, which has no key; no call was made to NVIDIA):
+
+| Check | Result |
+|---|---|
+| `npm test` | 211 tests: 210 passed, 0 failed, 1 skipped (live NVIDIA check) |
+| Playwright, no-key stack | 43 tests: 33 passed, 0 failed, 10 skipped |
+| Playwright, unchecked and checked | 2 passed, on a second API with a dummy key and the local mock. The mock's own counter read 0 calls after unticked and 1 after ticked |
+| Preflight | READY, 0 failing, 0 warnings |
+| Vite build | Passed |
+
+`server/test/nvidia-opt-in.test.js` proves zero calls unticked and exactly one ticked through the real upload route, with a key configured and a mock counting gRPC calls.
+
+**Page height at 1080p:** clip 2, unticked, rows collapsed: 3,608 px.
+
+**Skipped in this run:** the stub analyst browser test needs a stub-mode stack, and the running stack is in Ollama mode. The stub's server tests passed.
+
+Screenshots: `docs/screenshots/2026-11-03-nvidia-opt-in/`. Files with `MOCK` in the name show the local mock's test data.

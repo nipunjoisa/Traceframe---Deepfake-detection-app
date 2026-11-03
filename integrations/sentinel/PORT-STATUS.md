@@ -8,7 +8,7 @@ This folder is a reference copy, imported with `git subtree add` (no squash) fro
 
 | File | Status | What happened and why |
 |---|---|---|
-| `backend/src/services/nvidia.ts`: `detectSyntheticVideo` | Rewritten | Now `server/src/nvidia-svd.js`. His REST path and `{input: base64}` payload do not match NVIDIA's API, which is bidirectional gRPC with the file streamed in chunks. |
+| `backend/src/services/nvidia.ts`: `detectSyntheticVideo` | Rewritten | Now `server/src/nvidia-svd.js`, opt-in per upload. His REST path and `{input: base64}` payload do not match NVIDIA's API, which is bidirectional gRPC with the file streamed in chunks. |
 | `backend/src/services/nvidia.ts`: `chat` | Rewritten | Now `NvidiaSummaryProvider` in `server/src/news-summary.js`, using the same `integrate.api.nvidia.com/v1/chat/completions` endpoint. |
 | `backend/src/services/nvidia.ts`: `synthesizeDetectionResults` | Rewritten | Now `server/src/analyst-summary.js`. His free-text prompt asked for a "definitive" verdict and a 0-100 confidence; the new one returns validated JSON with no number. |
 | `backend/src/services/nvidia.ts`: `analyzeFrameArtifacts` | Skipped | The vision call only ever received the fake "frame" (see the defects below). A real frame-vision engine would be new work and has no validation behind it. Future work. |
@@ -62,6 +62,10 @@ These are defects, so they must not come back:
 - Routes: `POST /api/analyze/audio`, `POST /api/analyze/text` and `GET /api/report/:id/pdf` do not exist. `GET /api/report/:id` returns only a placeholder message.
 - Features: Studio Voice, Background Noise Removal, Active Speaker Detection, embedding matching, reranking, RIVA translation, Magpie TTS and PaliGemma are listed but never called. "14 NVIDIA NIM endpoints" is really 5 wrappers, of which 3 are called.
 - "PDF reports suitable for legal proceedings": no PDF is generated.
+
+## Not part of this port
+
+The C2PA and container-metadata engines are absent from TraceFrame on purpose. The owner removed them before this integration (`5b0df97`), and there is nothing to restore. Sentinel never had either.
 
 ## Ideas worth borrowing (none implemented, because neither is small)
 

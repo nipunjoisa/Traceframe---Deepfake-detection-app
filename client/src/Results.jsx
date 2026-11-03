@@ -110,7 +110,7 @@ function Limitations({ items }) {
 }
 
 const REASONS = {
-  not_applicable: 'not applicable to this clip', not_configured: 'not configured', unavailable: 'engine not configured or unavailable', failed: 'engine failed or timed out',
+  not_applicable: 'not applicable to this clip', not_configured: 'not configured', not_requested: 'not requested for this upload', unavailable: 'engine not configured or unavailable', failed: 'engine failed or timed out',
   marginal: 'marginal read (uncalibrated)', out_of_range: 'input outside the validated range',
   inconclusive: 'inconclusive',
 };

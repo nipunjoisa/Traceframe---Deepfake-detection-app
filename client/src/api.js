@@ -15,10 +15,11 @@ export const getWaveform = (id) => fetch(`/api/v1/analyses/${id}/waveform`).then
 export const frameUrl = (id, index) => `/api/v1/analyses/${id}/frames/${index}.jpg`;
 export const reportUrl = (id, kind) => `/api/v1/analyses/${id}/report.${kind}`;
 
-export async function uploadVideo(file, query) {
+export async function uploadVideo(file, query, sendToNvidia = false) {
   const body = new FormData();
   body.append('file', file);
   body.append('query', query);
+  if (sendToNvidia === true) body.append('nvidia', 'true');
   return json(await fetch('/api/v1/analyses', { method: 'POST', body }));
 }
 

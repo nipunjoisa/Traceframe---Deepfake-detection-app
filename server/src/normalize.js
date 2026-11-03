@@ -139,6 +139,9 @@ function shortString(value) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : null;
 }
 
+// An optional hosted engine that was not part of this run: no key, or not ticked for this upload.
+export const tookNoPart = (f) => f.inconclusive_reason === 'not_configured' || f.inconclusive_reason === 'not_requested';
+
 function shortNote(value) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, 300) : null;
 }
@@ -189,6 +192,9 @@ export function normalizeFinding(raw) {
   if (entry.unregistered) {
     reason = 'failed';
     notes = 'Engine is not in the engine registry; its output is not accepted.';
+  } else if (raw.execution_status === 'NOT_REQUESTED') {
+    reason = 'not_requested';
+    notes = 'Not requested for this upload';
   } else if (raw.execution_status === 'UNAVAILABLE' && entry.needs_key) {
     reason = 'not_configured';
     notes = raw.finding || `Not configured: needs ${entry.needs_key}. The engine did not run.`;
@@ -311,7 +317,7 @@ export function normalizeFinding(raw) {
     placeholder,
     // Limitations and warnings travel with the result so the report and UI always show them.
     // An engine waiting for a key shows its limitations too: they include the terms to read before adding one.
-    limitations: ran ? stringList(response.limitations?.length ? response.limitations : entry.limitations) : reason === 'not_configured' ? stringList(entry.limitations) : [],
+    limitations: ran ? stringList(response.limitations?.length ? response.limitations : entry.limitations) : tookNoPart({ inconclusive_reason: reason }) ? stringList(entry.limitations) : [],
     warnings: ran ? stringList(response.warnings, 10, 400) : [],
     // What actually happened when the engine was called (COMPLETED / UNAVAILABLE / FAILED), and how long it took.
     execution: { status: raw.execution_status ?? null, duration_ms: asConfidence(raw.duration_ms) },
@@ -423,8 +429,8 @@ export function findDisagreements(findings) {
     const detected = inDomain.filter((f) => f.outcome === 'DETECTED').map((f) => f.engine_id);
     const notDetected = inDomain.filter((f) => f.outcome === 'NOT_DETECTED').map((f) => f.engine_id);
     if (detected.length && notDetected.length) {
-      // An engine waiting for a key took no part in the run, so it is not listed as inconclusive here.
-      const took = inDomain.filter((f) => f.inconclusive_reason !== 'not_configured');
+      // An optional engine that was not part of this run is not listed as inconclusive here.
+      const took = inDomain.filter((f) => !tookNoPart(f));
       const inconclusive = took.filter((f) => f.outcome === 'INCONCLUSIVE').map((f) => f.engine_id);
       // The notice names training-data FAMILIES, not engines: engines of one family are not separate witnesses.
       const families = (outcome) => [...new Set(took.filter((f) => f.outcome === outcome).map((f) => f.family?.label ?? f.label ?? f.engine_id))];
@@ -509,8 +515,9 @@ export function isApplicable(finding, clip = {}) {
 }
 
 export function buildSummary(everyFinding, openSet, clip = { has_face: null, has_audio: null }) {
-  // An optional hosted engine with no key was never part of this run: it is neither a coverage gap nor a count.
-  const allFindings = everyFinding.filter((f) => f.inconclusive_reason !== 'not_configured');
+  // An optional hosted engine with no key, or not ticked for this upload, was never part of this run: it is neither a
+  // coverage gap nor a count.
+  const allFindings = everyFinding.filter((f) => !tookNoPart(f));
   const findings = allFindings.filter((f) => isApplicable(f, clip));
   const notApplicable = allFindings.length - findings.length;
   const detected = findings.filter((f) => f.outcome === 'DETECTED');
@@ -689,6 +696,8 @@ export function buildReport(stored, { analysisId = null } = {}) {
       hashed_at: stored.hashed_at ?? null,
       metadata: stored.metadata ?? {},
       notes: 'Audit information. Metadata is never used to classify a video.',
+      // What actually left this computer for NVIDIA. Absent on jobs from before the per-upload choice existed.
+      ...(stored.nvidia_upload ? { nvidia: { requested: stored.nvidia_upload.requested === true, sent: stored.nvidia_upload.sent === true, sent_at: stored.nvidia_upload.sent_at ?? null } } : {}),
     },
     standing_note: STANDING_NOTE,
     disclaimer: DISCLAIMER,

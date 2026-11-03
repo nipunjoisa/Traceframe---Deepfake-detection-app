@@ -156,7 +156,7 @@ async function truncateMedia(file, seconds) {
 }
 
 // Pipeline state of an engine once it has settled, from its real execution status.
-export const PROGRESS_STATE = { COMPLETED: 'done', UNAVAILABLE: 'unavailable', SKIPPED: 'skipped', FAILED: 'failed' };
+export const PROGRESS_STATE = { COMPLETED: 'done', UNAVAILABLE: 'unavailable', SKIPPED: 'skipped', NOT_REQUESTED: 'skipped', FAILED: 'failed' };
 
 export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = () => {}) {
   const durations = [];
@@ -199,7 +199,10 @@ export const PIPELINE_STAGES = [
 ];
 
 // `ingestion` carries the hash computed at upload time, before any processing.
-export async function analyze(file, query = '', ingestion = {}, { onProgress = () => {} } = {}) {
+// `nvidiaRequested` is the per-upload opt-in; anything but true sends nothing to NVIDIA.
+export async function analyze(file, query = '', ingestion = {}, { onProgress = () => {}, nvidiaRequested = false } = {}) {
+  // Filled in the moment an upload starts, so the record holds even if the engine task later fails or times out.
+  const nvidiaUpload = { requested: nvidiaRequested === true, sent: false, sent_at: null };
   const hash = ingestion.sha256 ?? await sha256File(file);
   const hashStage = ingestion.sha256 ? 'INGESTION' : 'BEFORE_PROBE';
   onProgress('probe', 'running');
@@ -245,11 +248,16 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
       timeoutMs: engineTimeoutMs(name),
       run: () => remoteAdapter(`${name.toUpperCase()}_API_URL`, name, 'fullscene', 'generated_video', file, engineTimeoutMs(name)),
     })),
-    // Hosted by NVIDIA: runs only with NVIDIA_API_KEY set; without it, nothing leaves this computer.
+    // Hosted by NVIDIA: runs only with NVIDIA_API_KEY set AND the box ticked for this upload; otherwise nothing leaves this computer.
     {
       name: 'nvidia_svd', domain: 'fullscene', technique: 'generated_video',
       timeoutMs: engineTimeoutMs('nvidia_svd'),
-      run: async () => result('nvidia_svd', 'fullscene', 'generated_video', await analyseNvidiaSvd(file, { metadata, timeoutMs: engineTimeoutMs('nvidia_svd') - 5000 })),
+      run: async () => result('nvidia_svd', 'fullscene', 'generated_video', await analyseNvidiaSvd(file, {
+        metadata,
+        timeoutMs: engineTimeoutMs('nvidia_svd') - 5000,
+        requested: nvidiaUpload.requested,
+        onSend: () => { nvidiaUpload.sent = true; nvidiaUpload.sent_at = new Date().toISOString(); },
+      })),
     },
     {
       name: 'deepfakebench', domain: 'face', technique: 'face_manipulation',
@@ -296,6 +304,7 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
     metadata,
     engines,
     context,
+    nvidia_upload: nvidiaUpload,
     ...(context_tier ? { context_tier } : {}),
   };
 }

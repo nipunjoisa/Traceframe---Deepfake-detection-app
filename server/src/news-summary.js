@@ -23,7 +23,8 @@ export function summaryConfig(env = process.env) {
   const enabled = ['1', 'true', 'yes', 'on'].includes(String(env.NEWS_LLM_ENABLED ?? '').trim().toLowerCase());
   const provider = String(env.NEWS_LLM_PROVIDER || 'stub').trim().toLowerCase();
   return {
-    enabled,
+    // A headline summary belongs to no upload, so it could never be opted in to: NVIDIA is not offered here.
+    enabled: enabled && provider !== 'nvidia',
     provider,
     model: env.NEWS_LLM_MODEL || DEFAULT_MODELS[provider] || null,
     timeoutMs: Number(env.NEWS_LLM_TIMEOUT_MS || 30000),

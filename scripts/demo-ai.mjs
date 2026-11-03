@@ -15,18 +15,19 @@ if (provider === 'anthropic' && !process.env.ANTHROPIC_API_KEY) {
   process.exit(1);
 }
 if (provider === 'nvidia' && !process.env.NVIDIA_API_KEY) {
-  console.error('NVIDIA_API_KEY is not set in this shell. In your own terminal run:\n\n  export NVIDIA_API_KEY=...\n\nthen run `npm run demo:ai:nvidia` again. The key is read from the environment at call time and is never stored or logged. With it set, videos are also uploaded to NVIDIA by the hosted detector.');
+  console.error('NVIDIA_API_KEY is not set in this shell. In your own terminal run:\n\n  export NVIDIA_API_KEY=...\n\nthen run `npm run demo:ai:nvidia` again. The key is read from the environment at call time and is never stored or logged. With it set, the upload screen offers NVIDIA per upload; only ticked uploads are sent.');
   process.exit(1);
 }
-process.env.NEWS_LLM_ENABLED = '1';
-process.env.NEWS_LLM_PROVIDER = provider;
+// A headline summary belongs to no upload, so it cannot be opted in to: NVIDIA mode leaves it off.
+process.env.NEWS_LLM_ENABLED = provider === 'nvidia' ? '0' : '1';
+process.env.NEWS_LLM_PROVIDER = provider === 'nvidia' ? 'stub' : provider;
 process.env.ANALYST_ENABLED = '1';
 process.env.ANALYST_PROVIDER = provider;
 
 const port = process.env.PORT || 8000;
 try {
   const limits = await (await fetch(`http://localhost:${port}/api/v1/limits`, { signal: AbortSignal.timeout(1500) })).json();
-  if (limits.news_summary?.provider !== provider) {
+  if ((provider === 'nvidia' ? limits.analyst_summary?.provider : limits.news_summary?.provider) !== provider) {
     console.error(`An API is already running on port ${port} ${limits.news_summary ? `with the ${limits.news_summary.provider} summariser` : 'with the AI summary OFF'}, so it would ignore this setting. Stop it (Ctrl+C in the terminal running \`npm run demo\`) and run this command again.`);
     process.exit(1);
   }

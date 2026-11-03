@@ -37,14 +37,16 @@ const DEFAULT_MAX_MB = 100;
 const DEFAULT_MAX_SECONDS = 300;
 
 export const NOT_CONFIGURED_MESSAGE = 'Not configured: needs NVIDIA_API_KEY. The engine did not run and nothing was uploaded to NVIDIA.';
-export const UPLOAD_NOTICE = "This server has an NVIDIA API key, so each video (without its audio) is also uploaded to NVIDIA for analysis; NVIDIA's trial terms let it record uploads to improve its models.";
+export const NOT_REQUESTED_MESSAGE = 'Not requested for this upload';
+export const UPLOAD_CHECKBOX_LABEL = "Also analyse with NVIDIA's hosted detector";
+export const UPLOAD_NOTICE = 'Uploads the video to NVIDIA.';
 export const RAW_SCORE_LABEL = `the probability NVIDIA's detector reported, compared with its documented default threshold of ${THRESHOLD}. It is uncalibrated on this platform and is not a probability that the clip is fake.`;
 
 export const nvidiaKey = (env = process.env) => String(env[KEY_ENV] ?? '').trim();
 export const nvidiaConfigured = (env = process.env) => Boolean(nvidiaKey(env));
 
 // TLS always, except a loopback target used by the tests. The key is never sent in clear to another machine.
-const isLoopback = (target) => /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(target);
+export const isLoopback = (target) => /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(target);
 
 function positive(value, fallback) {
   const number = Number(value);
@@ -170,9 +172,12 @@ export async function prepareUpload(file, { timeoutMs = 60000 } = {}) {
 }
 
 // Runs the engine. Returns fields for the analyzer's engine result and never throws.
-export async function analyseNvidiaSvd(file, { metadata = {}, timeoutMs = 145000, env = process.env, detect = callDetector } = {}) {
+// `requested` is the per-upload opt-in. It defaults to false and must be exactly true, so a caller that does not pass
+// the choice sends nothing. This is the only path to callDetector. `onSend` fires immediately before the upload starts.
+export async function analyseNvidiaSvd(file, { metadata = {}, timeoutMs = 145000, env = process.env, detect = callDetector, requested = false, onSend = () => {} } = {}) {
   const apiKey = nvidiaKey(env); // read at call time only; never stored, logged or returned
   if (!apiKey) return { execution_status: 'UNAVAILABLE', finding: NOT_CONFIGURED_MESSAGE };
+  if (requested !== true) return { execution_status: 'NOT_REQUESTED', finding: NOT_REQUESTED_MESSAGE };
 
   const outOfRange = (why) => ({
     response: { applicability: 'OUT_OF_VALIDATED_RANGE', applicability_reason: why, range_note: `Not sent to NVIDIA: ${why}. This limit is TraceFrame's own; NVIDIA documents none.`, model_version: API_VERSION },
@@ -188,10 +193,12 @@ export async function analyseNvidiaSvd(file, { metadata = {}, timeoutMs = 145000
     const { size } = await fs.stat(upload.path);
     if (size > maxBytes) return outOfRange(`the prepared video is larger than ${Math.round(maxBytes / 1048576)} MB (NVIDIA_SVD_MAX_MB)`);
 
+    const target = String(env.NVIDIA_SVD_TARGET || DEFAULT_TARGET).trim();
+    onSend();
     const answer = await detect({
       file: upload.path,
       apiKey,
-      target: String(env.NVIDIA_SVD_TARGET || DEFAULT_TARGET).trim(),
+      target,
       functionId: String(env.NVIDIA_SVD_FUNCTION_ID || DEFAULT_FUNCTION_ID).trim(),
       timeoutMs: Math.max(1000, timeoutMs - (Date.now() - started)),
     });
@@ -214,9 +221,10 @@ export async function analyseNvidiaSvd(file, { metadata = {}, timeoutMs = 145000
           { metric: 'threshold_source', value: THRESHOLD_SOURCE },
           { metric: 'video_sent', value: upload.reencoded ? `re-encoded to H.264 MP4 (was ${upload.reason}), audio removed` : 'original H.264 video stream, audio removed' },
         ],
-        warnings: upload.reencoded
-          ? [`This clip was re-encoded before upload because NVIDIA's hosted API takes only constant-frame-rate H.264 MP4 (it was ${upload.reason}). NVIDIA warns that re-encoding may reduce detection accuracy.`]
-          : [],
+        warnings: [
+          ...(isLoopback(target) ? ['TEST: this answer came from a local test server, not from NVIDIA. The number is test data.'] : []),
+          ...(upload.reencoded ? [`This clip was re-encoded before upload because NVIDIA's hosted API takes only constant-frame-rate H.264 MP4 (it was ${upload.reason}). NVIDIA warns that re-encoding may reduce detection accuracy.`] : []),
+        ],
       },
     };
   } catch (error) {

@@ -52,9 +52,11 @@ export function AnalystSummary({ report, recorded, onResult }) {
   }, []);
 
   // Optional automatic mode (ANALYST_AUTO): still one call per report.
+  // The NVIDIA provider sends the transcript to NVIDIA, so it needs the same per-upload opt-in as the video.
+  const blocked = config?.provider === 'nvidia' && report.audit?.nvidia?.requested !== true;
   useEffect(() => {
-    if (config?.auto && report.analysis_id && !recorded && !started.current) run();
-  }, [config, report.analysis_id, recorded, run]);
+    if (config?.auto && !blocked && report.analysis_id && !recorded && !started.current) run();
+  }, [config, blocked, report.analysis_id, recorded, run]);
 
   if (!config || recorded || !report.analysis_id) return null;
   const { kind, out } = state;
@@ -64,7 +66,8 @@ export function AnalystSummary({ report, recorded, onResult }) {
         <p className="t-label c-amber">AI analyst summary · AI-generated</p>
         <p className="t-caption c-ash">Written by an AI model from the engine results above. Separate from the evidence, and it changes no verdict.</p>
       </div>
-      {kind !== 'ok' && (
+      {blocked && <p className="t-caption c-ash" role="status">The NVIDIA analyst runs only for uploads where NVIDIA was ticked, because it sends the transcript to NVIDIA.</p>}
+      {kind !== 'ok' && !blocked && (
         <div className="news-ai">
           <button type="button" className="btn-primary news-ai-button" disabled={kind === 'loading'} onClick={run}>
             <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8z" fill="currentColor" /></svg>

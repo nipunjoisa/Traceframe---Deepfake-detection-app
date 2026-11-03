@@ -181,7 +181,7 @@ for (const r of rows) console.log(`${r.check.padEnd(w1)}  ${r.status.padEnd(w2)}
     const limits = await (await fetch(`http://localhost:${port}/api/v1/limits`, { signal: AbortSignal.timeout(2000) })).json();
     if (limits.analyst_summary?.enabled) line = `AI analyst summary: ON, provider ${limits.analyst_summary.provider}, model ${limits.analyst_summary.model}${limits.analyst_summary.auto ? ', automatic' : ', on request'}`;
     console.log(line);
-    console.log(limits.nvidia_upload ? 'NVIDIA hosted detector: KEY SET in the running API: videos are uploaded to NVIDIA' : 'NVIDIA hosted detector: no key in the running API: nothing is uploaded');
+    console.log(limits.nvidia_upload ? 'NVIDIA hosted detector: KEY SET in the running API: opt-in per upload (a video is sent only when its box is ticked)' : 'NVIDIA hosted detector: no key in the running API: nothing is uploaded');
   } catch {
     console.log(line);
   }

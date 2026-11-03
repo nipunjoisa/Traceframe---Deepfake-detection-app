@@ -12,6 +12,7 @@ function UploadForm({ limits, error, onAnalyze, onSample }) {
   const [query, setQuery] = useState('');
   const [msg, setMsg] = useState('');
   const [over, setOver] = useState(false);
+  const [sendToNvidia, setSendToNvidia] = useState(false); // never remembered: each upload starts unticked
   const input = useRef(null);
   const maxMb = limits?.max_upload_mb ?? 100;
 
@@ -30,7 +31,7 @@ function UploadForm({ limits, error, onAnalyze, onSample }) {
   return (
     <>
       <form id="upload-form" className="fade" style={{ '--d': 1, display: 'grid', gap: 'var(--spacing-18)' }} noValidate
-        onSubmit={(e) => { e.preventDefault(); if (file) onAnalyze(file, query); }}>
+        onSubmit={(e) => { e.preventDefault(); if (file) { onAnalyze(file, query, Boolean(limits?.nvidia_upload) && sendToNvidia); setSendToNvidia(false); } }}>
         <div className={`drop drop-lg ${previewUrl ? 'has-preview' : ''}`} data-over={over} style={ar ? { '--ar': ar } : undefined}
           onDragEnter={(e) => { swallow(e); setOver(true); }} onDragOver={(e) => { swallow(e); setOver(true); }}
           onDragLeave={(e) => { swallow(e); setOver(false); }}
@@ -53,9 +54,13 @@ function UploadForm({ limits, error, onAnalyze, onSample }) {
           </p>
         )}
         {limits?.nvidia_upload && (
-          <p className="t-caption c-amber" role="note" aria-label="NVIDIA upload notice" style={{ margin: 0, maxWidth: 'none' }}>
-            {limits.nvidia_upload.notice}
-          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 14px' }}>
+            <label className="t-caption" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', minHeight: 24 }}>
+              <input type="checkbox" name="nvidia" checked={sendToNvidia} onChange={(e) => setSendToNvidia(e.target.checked)} />
+              {limits.nvidia_upload.label}
+            </label>
+            <span className="t-caption c-amber" role="note" aria-label="NVIDIA upload notice">{limits.nvidia_upload.notice}</span>
+          </div>
         )}
         <label className="t-caption c-ash" style={{ display: 'grid', gap: 'var(--spacing-6)' }}>
           Optional: search news for a claim about this clip (GDELT)

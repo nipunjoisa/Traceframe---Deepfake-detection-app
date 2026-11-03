@@ -64,7 +64,7 @@ after(async () => {
 
 const env = (extra = {}) => ({ NVIDIA_API_KEY: KEY, NVIDIA_SVD_TARGET: `127.0.0.1:${port}`, ...extra });
 const answer = (...messages) => (call) => { for (const m of messages) call.write(m); call.end(); };
-const run = (file = mp4WithAudio, options = {}) => analyseNvidiaSvd(file, { metadata: { duration_seconds: 1 }, timeoutMs: 8000, env: env(), ...options });
+const run = (file = mp4WithAudio, options = {}) => analyseNvidiaSvd(file, { metadata: { duration_seconds: 1 }, timeoutMs: 8000, env: env(), requested: true, ...options });
 const asFinding = (out) => normalizeFinding({ engine_id: 'nvidia_svd', execution_status: 'COMPLETED', response: null, ...out, duration_ms: 5 });
 
 test('success: the documented metadata and stream are sent, and DETECTED comes from the threshold', async () => {
@@ -94,7 +94,7 @@ test('audio is not uploaded, and a compliant H.264 MP4 is copied without a re-en
   const streams = JSON.parse(stdout).streams;
   assert.deepEqual(streams.map((s) => s.codec_type), ['video']);
   assert.equal(streams[0].codec_name, 'h264');
-  assert.deepEqual(out.response.warnings, []);
+  assert.deepEqual(out.response.warnings.filter((w) => !w.startsWith('TEST:')), []);
   assert.equal(asFinding(out).outcome, 'NOT_DETECTED');
 });
 
@@ -105,8 +105,8 @@ test('VP9 WebM is re-encoded to H.264 MP4, and the card says so', async () => {
   await fs.writeFile(sent, seen.bytes);
   const { stdout } = await exec('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name', '-of', 'json', sent]);
   assert.equal(JSON.parse(stdout).streams[0].codec_name, 'h264');
-  assert.match(out.response.warnings[0], /re-encoded.*may reduce detection accuracy/);
-  assert.match(asFinding(out).warnings[0], /vp9/);
+  assert.ok(out.response.warnings.some((w) => /re-encoded.*may reduce detection accuracy/.test(w)));
+  assert.ok(asFinding(out).warnings.some((w) => /vp9/.test(w)));
 });
 
 test('the temporary upload copy is removed afterwards', async () => {
@@ -166,7 +166,7 @@ test('timeout: a silent server becomes INCONCLUSIVE with a readable message', as
 });
 
 test('an unreachable service is INCONCLUSIVE, never a crash', async () => {
-  const out = await analyseNvidiaSvd(mp4WithAudio, { metadata: { duration_seconds: 1 }, timeoutMs: 4000, env: env({ NVIDIA_SVD_TARGET: '127.0.0.1:9' }) });
+  const out = await analyseNvidiaSvd(mp4WithAudio, { metadata: { duration_seconds: 1 }, timeoutMs: 4000, env: env({ NVIDIA_SVD_TARGET: '127.0.0.1:9' }), requested: true });
   assert.equal(out.execution_status, 'FAILED');
   assert.match(out.finding, /could not be reached|time limit/);
 });
@@ -216,6 +216,25 @@ test('no key: nothing is sent, the engine says so plainly, and it is not a cover
   assert.equal(withEngine.summary.coverage_note, without.summary.coverage_note);
 });
 
+test('the adapter fails closed: with a key, anything but requested=true sends nothing', async () => {
+  for (const options of [{}, { requested: false }, { requested: 'true' }, { requested: 1 }]) {
+    seen = {};
+    let sendFired = false;
+    const out = await analyseNvidiaSvd(mp4WithAudio, { metadata: { duration_seconds: 1 }, env: env(), onSend: () => { sendFired = true; }, ...options });
+    assert.deepEqual(seen, {});
+    assert.equal(sendFired, false);
+    assert.equal(out.execution_status, 'NOT_REQUESTED');
+    assert.equal(out.finding, 'Not requested for this upload');
+  }
+});
+
+test('no key beats requested: a ticked upload with no key still reports needs NVIDIA_API_KEY and sends nothing', async () => {
+  seen = {};
+  const out = await analyseNvidiaSvd(mp4WithAudio, { metadata: { duration_seconds: 1 }, env: { NVIDIA_SVD_TARGET: `127.0.0.1:${port}` }, requested: true });
+  assert.deepEqual(seen, {});
+  assert.equal(out.finding, NOT_CONFIGURED_MESSAGE);
+});
+
 test('engine status says "needs NVIDIA_API_KEY" and never returns the key', async () => {
   const find = (list) => list.find((e) => e.id === ENGINE_ID);
   const off = find(await engineStatuses({}));
@@ -228,14 +247,14 @@ test('engine status says "needs NVIDIA_API_KEY" and never returns the key', asyn
 
 test('too long and oversize input are INCONCLUSIVE and are not uploaded', async () => {
   seen = {};
-  const long = await analyseNvidiaSvd(mp4WithAudio, { metadata: { duration_seconds: 301 }, env: env() });
+  const long = await analyseNvidiaSvd(mp4WithAudio, { metadata: { duration_seconds: 301 }, env: env(), requested: true });
   assert.deepEqual(seen, {});
   const longFinding = asFinding(long);
   assert.equal(longFinding.outcome, 'INCONCLUSIVE');
   assert.equal(longFinding.inconclusive_reason, 'out_of_range');
   assert.match(longFinding.notes, /Not sent to NVIDIA: the video is longer than 300 s/);
 
-  const big = await analyseNvidiaSvd(mp4WithAudio, { metadata: { duration_seconds: 1 }, env: env({ NVIDIA_SVD_MAX_MB: '0.000001' }) });
+  const big = await analyseNvidiaSvd(mp4WithAudio, { metadata: { duration_seconds: 1 }, env: env({ NVIDIA_SVD_MAX_MB: '0.000001' }), requested: true });
   assert.deepEqual(seen, {});
   assert.match(asFinding(big).notes, /larger than/);
 });
@@ -251,14 +270,14 @@ test('a video that cannot be prepared is INCONCLUSIVE', async () => {
 test('its own timeout setting is honoured, and the notice names the upload', () => {
   assert.equal(engineTimeoutMs('nvidia_svd', {}), 150000);
   assert.equal(engineTimeoutMs('nvidia_svd', { NVIDIA_SVD_TIMEOUT_MS: '9000' }), 9000);
-  assert.match(UPLOAD_NOTICE, /uploaded to NVIDIA/);
+  assert.equal(UPLOAD_NOTICE, 'Uploads the video to NVIDIA.');
 });
 
 // Sends a generated test pattern only (no people, no audio).
 test('LIVE: the hosted API answers a test pattern', { skip: process.env.NVIDIA_API_KEY ? false : 'NVIDIA_API_KEY is not in the environment' }, async () => {
   const pattern = path.join(dir, 'pattern.mp4');
   await exec('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=640x480:rate=25:duration=4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', pattern]);
-  const out = await analyseNvidiaSvd(pattern, { metadata: { duration_seconds: 4 }, timeoutMs: 120000 });
+  const out = await analyseNvidiaSvd(pattern, { metadata: { duration_seconds: 4 }, timeoutMs: 120000, requested: true });
   assert.ok(out.response, out.finding);
   assert.ok(typeof out.response.p_fake === 'number');
 });

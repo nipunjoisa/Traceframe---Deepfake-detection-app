@@ -53,7 +53,7 @@ export async function engineStatuses(env = process.env) {
       // The key's value is never returned.
       if (entry.needs_key) {
         return String(env[entry.needs_key] ?? '').trim()
-          ? { ...base, hosted: true, status: ENGINE_STATUS.KEY_SET, detail: `${entry.needs_key} is set; hosted service, not called until a video is analysed` }
+          ? { ...base, hosted: true, status: ENGINE_STATUS.KEY_SET, detail: `${entry.needs_key} is set; hosted service, opt-in per upload` }
           : { ...base, hosted: true, status: ENGINE_STATUS.NOT_CONFIGURED, detail: `needs ${entry.needs_key}` };
       }
       if (entry.under_development) {

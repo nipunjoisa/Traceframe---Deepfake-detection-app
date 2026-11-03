@@ -100,6 +100,7 @@ export function renderPdf(report, stream) {
   for (const [key, value] of Object.entries(report.audit.metadata)) {
     if (key !== 'metadata_tags') pdf.text(`${key}: ${value}`);
   }
+  if (report.audit.nvidia) pdf.text(`Sent to NVIDIA: ${report.audit.nvidia.sent ? `yes, at ${report.audit.nvidia.sent_at}` : 'no'}`);
   pdf.text(report.audit.notes);
 
   pdf.moveDown().fontSize(10).text(`NOTE: ${report.standing_note}`);

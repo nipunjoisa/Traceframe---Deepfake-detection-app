@@ -22,7 +22,7 @@ export default function App() {
 
   const home = useCallback(() => { setView('home'); setError(null); }, []);
 
-  async function analyze(file, query) {
+  async function analyze(file, query, sendToNvidia = false) {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     const videoUrl = URL.createObjectURL(file);
     urlRef.current = videoUrl;
@@ -30,7 +30,7 @@ export default function App() {
     setRun({ filename: file.name, videoUrl, stages: [], status: 'Uploading…' });
     setView('loading');
     try {
-      const job = await uploadVideo(file, query);
+      const job = await uploadVideo(file, query, sendToNvidia);
       const final = await pollUntilDone(job.id, (s) =>
         setRun((r) => ({ ...r, stages: s.progress || [], status: s.status.toLowerCase() })));
       setRun((r) => ({ ...r, stages: final.progress || r.stages }));

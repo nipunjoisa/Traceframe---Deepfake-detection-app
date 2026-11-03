@@ -46,46 +46,11 @@ test('no key: a real run shows the row as not configured, with the card, and doe
   await expect(row).toContainText('needs NVIDIA_API_KEY');
   await expect(row).toContainText('nothing was uploaded to NVIDIA');
   await expect(row).toContainText('Reason: not configured');
-  await expect(row).toContainText('the video is uploaded to NVIDIA for analysis');
+  await expect(row).toContainText('only a ticked upload is sent to NVIDIA');
   await expect(row).toContainText('faces or voices of people');
   await expect(page.locator('aside').getByText(/Signals detected in one domain \(audio\)/)).toBeVisible();
   await expect(page.locator('aside').getByText(/Layer 1 and AIGVDet did not detect/)).toBeVisible();
   await row.screenshot({ path: path.join(shots, 'nvidia-card-not-configured.png') });
-});
-
-test('MOCK key set: the upload notice and a card with a result, for layout only', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.route('**/api/v1/limits', async (route) => {
-    const body = await (await route.fetch()).json();
-    await route.fulfill({ json: { ...body, nvidia_upload: { notice: "This server has an NVIDIA API key, so each video (without its audio) is also uploaded to NVIDIA for analysis; NVIDIA's trial terms let it record uploads to improve its models." } } });
-  });
-  await page.goto('/#analyze');
-  await expect(page.getByRole('heading', { name: 'Check a clip.' })).toBeVisible();
-  const notice = page.getByRole('note', { name: 'NVIDIA upload notice' });
-  await expect(notice).toBeVisible();
-  await expect(notice).toContainText('uploaded to NVIDIA');
-  await page.waitForTimeout(3500); // let the brain assemble
-  await page.screenshot({ path: path.join(shots, 'nvidia-upload-notice-MOCK-limits.png') });
-
-  await page.route('**/api/v1/analyses/*/results', async (route) => {
-    const report = await (await route.fetch()).json();
-    const finding = report.findings.find((f) => f.engine_id === 'fullscene.frequency.nvidia_svd');
-    Object.assign(finding, {
-      outcome: 'NOT_DETECTED', status: 'NOT_DETECTED', inconclusive_reason: null, raw_score: 0.1234,
-      raw_score_label: "the probability NVIDIA's detector reported, compared with its documented default threshold of 0.3. It is uncalibrated on this platform and is not a probability that the clip is fake.",
-      caution: 'Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.',
-      notes: 'MOCK RESPONSE, LAYOUT ONLY: NVIDIA was not called and this number is test data.',
-      warnings: ['MOCK: this clip was re-encoded before upload (example of the warning shown).'],
-      evidence: { items: [{ metric: 'threshold', value: 0.3 }, { metric: 'threshold_source', value: "NVIDIA's documented default (nim-clients synthetic-video-detector docs/v1.md, scripts/v1/constants.py)" }, { metric: 'video_sent', value: 'original H.264 video stream, audio removed' }] },
-      execution: { status: 'COMPLETED', duration_ms: 1000 },
-    });
-    await route.fulfill({ json: report });
-  });
-  await analyse(page, '3_tts_no_face.mp4');
-  const row = page.locator('ol.engines > li', { hasText: ENGINE });
-  await row.locator('summary').first().click();
-  await expect(row).toContainText('MOCK RESPONSE');
-  await row.screenshot({ path: path.join(shots, 'nvidia-card-MOCK-result.png') });
 });
 
 test('AI analyst summary is absent when it is off', async ({ page, request }) => {
@@ -124,17 +89,32 @@ test('AI analyst summary with the stub provider, real API, on clip 2', async ({ 
 test('MOCK rejected analyst output: only the plain message is shown', async ({ page }) => {
   await page.route('**/api/v1/limits', async (route) => {
     const body = await (await route.fetch()).json();
-    await route.fulfill({ json: { ...body, analyst_summary: { enabled: true, auto: false, provider: 'nvidia', model: 'mock' } } });
+    await route.fulfill({ json: { ...body, analyst_summary: { enabled: true, auto: false, provider: 'anthropic', model: 'mock' } } });
   });
   await page.route('**/analyst-summary', (route) => route.fulfill({ json: {
     status: 'failed', rejected: true, message: 'The AI analyst summary could not be verified and is not shown',
-    audit: { provider: 'nvidia', model: 'mock', timestamp: '2026-11-03T00:00:00Z', systemPrompt: 'mock', userPrompt: 'mock', validation: { ok: false, errors: ['claims certainty'] }, note: 'mock' },
+    audit: { provider: 'anthropic', model: 'mock', timestamp: '2026-11-03T00:00:00Z', systemPrompt: 'mock', userPrompt: 'mock', validation: { ok: false, errors: ['claims certainty'] }, note: 'mock' },
   } }));
   await analyse(page, '3_tts_no_face.mp4');
   const section = page.getByTestId('analyst-summary');
-  await expect(section).toContainText('Sends the engine results and the transcript to NVIDIA. No video or frames are sent.');
+  await expect(section).toContainText('Sends the engine results and the transcript to Anthropic. No video or frames are sent.');
   await section.getByRole('button', { name: 'Generate AI analyst summary' }).click();
   await expect(section).toHaveAttribute('data-state', 'rejected');
   await expect(section).toContainText('could not be verified and is not shown');
   await expect(section.getByTestId('analyst-footer')).toHaveCount(0);
+});
+
+test('MOCK NVIDIA analyst on an unticked upload: no button, and it says why', async ({ page, request }) => {
+  test.skip(Boolean((await limits(request)).nvidia_upload), 'the running API has a key');
+  await page.route('**/api/v1/limits', async (route) => {
+    const body = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...body, analyst_summary: { enabled: true, auto: true, provider: 'nvidia', model: 'mock' } } });
+  });
+  let requested = 0;
+  await page.route('**/analyst-summary', (route) => { requested += 1; return route.abort(); });
+  await analyse(page, '3_tts_no_face.mp4');
+  const section = page.getByTestId('analyst-summary');
+  await expect(section).toContainText('only for uploads where NVIDIA was ticked');
+  await expect(section.getByRole('button', { name: 'Generate AI analyst summary' })).toHaveCount(0);
+  expect(requested).toBe(0); // not even in automatic mode
 });
