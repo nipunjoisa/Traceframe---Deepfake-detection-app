@@ -56,11 +56,19 @@ export const AIGVDET_LIMITATIONS = [
   ...FULLSCENE_COMMON,
 ];
 export const DEMAMBA_LIMITATIONS = [
+  'THIRD-PARTY fine-tune, provenance unverified. In the project\'s own sanity run (50 real, 50 fake GenVidBench clips) it flagged 13 of 50 real clips (26%) and scored the real-face demo clip 0.9987. A DETECTED from it is weak evidence. It is off by default for these reasons.',
   'THIRD-PARTY fine-tune: the checkpoint was trained and uploaded by an individual Hugging Face user (Ahsanz) on GenVideo-100K using the DeMamba code. The DeMamba authors have released code and data but no checkpoint. It is not the authors\' model and its provenance is unverified beyond its SHA-256.',
   'The uploader\'s own validation reports a real-video recall of 0.83 on GenVideo (about 17% of real clips flagged), and an AP of 0.21 on the Sora subset. Real clips of any kind may be flagged.',
   'Trained on GenVideo-100K (2023-24 open-source generators, real videos from Kinetics-400 and Youku). Verdict is the sigmoid-0.5 rule of the uploader\'s evaluation script; nothing was tuned on any clip.',
   ...FULLSCENE_COMMON,
 ];
+
+// An engine marked `disabled_by_default` is built, but produces no verdict row and is not called unless its
+// `enable_env` is switched on. This is a ruling by the project driver, made after seeing a sanity run (see the entry).
+export function engineEnabled(entry, environment = process.env) {
+  if (!entry?.disabled_by_default) return true;
+  return ['1', 'true', 'yes', 'on'].includes(String(environment[entry.enable_env] ?? '').trim().toLowerCase());
+}
 
 export const ENGINE_REGISTRY = {
   layer1_clip: {
@@ -115,6 +123,12 @@ export const ENGINE_REGISTRY = {
     technique: 'Temporal',
     label: 'DeMamba (X-CLIP + Mamba, third-party fine-tune)',
     env: 'DEMAMBA_API_URL',
+    // DISABLED BY DEFAULT. Ruling by the project driver, 2 Nov 2026, made AFTER seeing the 1 Nov sanity run (not
+    // pre-registered): it flagged 13 of 50 real clips (26%) and scored the real-face demo clip 0.9987, so a DETECTED
+    // from it carries almost no information, and its only checkpoint is an unverified third-party fine-tune.
+    disabled_by_default: true,
+    enable_env: 'DEMAMBA_ENABLED',
+    disabled_reason: 'Off by default: in the project\'s sanity run it flagged 26% of real clips and its only checkpoint is an unverified third-party fine-tune (set DEMAMBA_ENABLED=1 to run it).',
     timeout_ms: 100000,
     family: { key: 'genvideo-100k', label: 'DeMamba (third-party)', training_data: 'GenVideo-100K (2023-24 open-source generators; Kinetics-400 / Youku reals)' },
     weights: { source: 'THIRD-PARTY: huggingface.co/Ahsanz/DeMamba-GenVideo100K best_acc.pth (not released by the DeMamba authors)', licence: 'Apache-2.0 per the uploader\'s model card (unverified); DeMamba code Apache-2.0' },

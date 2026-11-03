@@ -332,7 +332,7 @@ test('1080p: the summary line and every engine verdict are above the fold, with 
   await page.getByRole('button', { name: /Recorded sample/ }).click();
   await expect(page.locator('ol.engines > li').first()).toBeVisible();
   await page.waitForTimeout(3000);
-  await expect(page.getByText(/^Signals detected in three domains \(full-scene visual, face-visual, audio\)/)).toBeInViewport();
+  await expect(page.getByText(/^Signals detected in two domains \(face-visual, audio\)/)).toBeInViewport();
   const rows = page.locator('ol.engines > li');
   const n = await rows.count();
   const offscreen = [];

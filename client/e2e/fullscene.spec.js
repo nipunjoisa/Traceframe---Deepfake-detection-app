@@ -18,27 +18,33 @@ test('AIGVDet and DeMamba cards: family, third-party label, limitations, no fuse
   const aig = page.locator('ol.engines > li', { hasText: 'AIGVDet' });
   const dem = page.locator('ol.engines > li', { hasText: 'DeMamba' });
   await expect(aig).toHaveCount(1);
-  await expect(dem).toHaveCount(1);
-  for (const row of [aig, dem]) {
+  // DeMamba is disabled by default (ruling of 2 Nov 2026): no verdict row unless the stack runs with DEMAMBA_ENABLED=1
+  const demambaOn = Boolean(process.env.E2E_DEMAMBA);
+  await expect(dem).toHaveCount(demambaOn ? 1 : 0);
+  for (const row of demambaOn ? [aig, dem] : [aig]) {
     await expect(row.locator('.verdict')).toHaveText(/DETECTED|NOT DETECTED|INCONCLUSIVE/);
     await row.locator('summary').first().click();
     await expect(row.getByTestId('engine-family')).toContainText('Training-data family');
     await expect(row).toContainText(/uncalibrated/i);
   }
   await expect(aig.getByTestId('engine-family')).toContainText('Moonvalley');
-  await expect(dem.getByTestId('engine-family')).toContainText('THIRD-PARTY');
-  await expect(dem).toContainText('THIRD-PARTY fine-tune');
+  if (demambaOn) {
+    await expect(dem.getByTestId('engine-family')).toContainText('THIRD-PARTY');
+    await expect(dem).toContainText('provenance unverified');
+    await expect(dem).toContainText('26%');
+  }
   // limitations both engines share are shown once in the group's shared note; engine-specific ones sit on the row
   await expect(page.getByText(/Closed-source commercial generators/).first()).toBeAttached();
   await expect(page.getByText(/NOT_DETECTED is not reassurance/).first()).toBeAttached();
   await expect(page.getByText(/Trained on only 550 text-to-video clips/).first()).toBeAttached();
-  await expect(page.getByText(/THIRD-PARTY fine-tune/).first()).toBeAttached();
+  if (demambaOn) await expect(page.getByText(/THIRD-PARTY fine-tune/).first()).toBeAttached();
+  else await expect(page.getByText(/DeMamba/)).toHaveCount(0);
   // no combined score or label anywhere, and the headline never says "independent"
   const body = await page.locator('body').innerText();
   expect(body).not.toMatch(/independent (confirmation|detectors|engines)/i);
   expect(body).not.toMatch(/\bREAL\b|\bFAKE\b/);
   console.log('PAGE_HEIGHT full-scene run, 1080p, rows expanded', await page.evaluate(() => document.documentElement.scrollHeight));
-  await dem.scrollIntoViewIfNeeded();
+  await aig.scrollIntoViewIfNeeded();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(shots, 'fullscene-cards.png'), fullPage: true });
 });

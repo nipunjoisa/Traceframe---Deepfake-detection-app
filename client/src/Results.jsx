@@ -84,7 +84,7 @@ function Groups({ rows, report }) {
 
 // An engine with many own limitations shows the points that matter most (closed-source generators,
 // in-domain recall) and folds the rest behind an expander; nothing is dropped.
-const KEY_LIMITATION = /closed-source|in-domain recall/i;
+const KEY_LIMITATION = /closed-source|in-domain recall|provenance unverified/i;
 const COLLAPSE_OVER = 4;
 
 function Limitations({ items }) {

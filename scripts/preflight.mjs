@@ -133,7 +133,8 @@ for (const [name, dir, extra] of [
 for (const engine of await engineStatuses(env)) {
   const configured = engine.environment_variable && env[engine.environment_variable];
   let status;
-  if (engine.status === ENGINE_STATUS.LIVE) status = 'OK';
+  if (engine.status === ENGINE_STATUS.DISABLED) status = 'disabled (expected)';
+  else if (engine.status === ENGINE_STATUS.LIVE) status = 'OK';
   else if (configured) status = 'FAIL';
   else status = 'offline (expected)';
   add(`Engine ${engine.id}`, status, `${engine.status}: ${engine.detail}`);

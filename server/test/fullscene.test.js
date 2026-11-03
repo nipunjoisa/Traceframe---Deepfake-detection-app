@@ -6,7 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { normalizeFinding, buildSummary, findDisagreements } from '../src/normalize.js';
 import { remoteAdapter } from '../src/analyzer.js';
-import { ENGINE_REGISTRY } from '../src/registry.js';
+import { engineEnabled, ENGINE_REGISTRY } from '../src/registry.js';
+import { engineStatuses, ENGINE_STATUS } from '../src/health.js';
+import { PIPELINE_STAGES } from '../src/analyzer.js';
 
 const raw = (engine_id, response, extra = {}) => ({ engine_id, execution_status: 'COMPLETED', response, ...extra });
 const aig = (response) => normalizeFinding(raw('aigvdet', { model_version: 'AIGVDet test', family: 'aigvdet-moonvalley', applicability: 'APPLICABLE', calibrated: false, ...response }));
@@ -100,4 +102,31 @@ test('registry: both engines are separate, with different families and a 90 s-or
   assert.notEqual(ENGINE_REGISTRY.aigvdet.family.key, ENGINE_REGISTRY.demamba.family.key);
   assert.notEqual(ENGINE_REGISTRY.aigvdet.family.key, ENGINE_REGISTRY.layer1_clip.family.key);
   assert.ok(ENGINE_REGISTRY.aigvdet.timeout_ms >= 90000);
+});
+
+test('DeMamba is disabled by default: no verdict row, listed as disabled with the reason; DEMAMBA_ENABLED=1 turns it on', async () => {
+  assert.equal(engineEnabled(ENGINE_REGISTRY.demamba, {}), false);
+  assert.equal(engineEnabled(ENGINE_REGISTRY.demamba, { DEMAMBA_API_URL: 'http://127.0.0.1:9500/score/demamba' }), false);
+  assert.equal(engineEnabled(ENGINE_REGISTRY.demamba, { DEMAMBA_ENABLED: '1' }), true);
+  assert.equal(engineEnabled(ENGINE_REGISTRY.aigvdet, {}), true);
+  // the analysis pipeline (module-level, default env) does not include it
+  assert.equal(PIPELINE_STAGES.some((s) => s.key === 'demamba'), false);
+  assert.equal(PIPELINE_STAGES.some((s) => s.key === 'aigvdet'), true);
+  // the engine-status panel lists it, as disabled by default, with one plain sentence, even when its URL is configured
+  const off = (await engineStatuses({ DEMAMBA_API_URL: 'http://127.0.0.1:1/score/demamba' })).find((e) => e.id === 'fullscene.temporal.demamba');
+  assert.equal(off.status, ENGINE_STATUS.DISABLED);
+  assert.equal(off.status, 'Disabled by default');
+  assert.match(off.detail, /26% of real clips/);
+  assert.match(off.detail, /third-party fine-tune/);
+  const on = (await engineStatuses({ DEMAMBA_ENABLED: '1', DEMAMBA_API_URL: 'http://127.0.0.1:1/score/demamba' })).find((e) => e.id === 'fullscene.temporal.demamba');
+  assert.notEqual(on.status, ENGINE_STATUS.DISABLED);
+});
+
+test('when enabled, the DeMamba card says: third-party, provenance unverified, 26% of real clips flagged, weak evidence', () => {
+  const f = normalizeFinding(raw('demamba', { outcome: 'DETECTED', score: 0.99, confidence: 0.99, margin: 0.98, model_version: 'DeMamba test', family: 'genvideo-100k', applicability: 'APPLICABLE' }));
+  const text = f.limitations.join(' ');
+  assert.match(text, /THIRD-PARTY fine-tune, provenance unverified/);
+  assert.match(text, /13 of 50 real clips \(26%\)/);
+  assert.match(text, /DETECTED from it is weak evidence/);
+  assert.match(f.weights.source, /THIRD-PARTY/);
 });

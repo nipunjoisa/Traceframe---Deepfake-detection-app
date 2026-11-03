@@ -15,11 +15,12 @@ export function EngineStatus() {
     const timer = setInterval(load, 30000);
     return () => { alive = false; clearInterval(timer); };
   }, []);
-  const live = data?.engines.filter((e) => e.status === 'Live').length;
+  const enabled = data?.engines.filter((e) => e.status !== 'Disabled by default') ?? [];
+  const live = enabled.filter((e) => e.status === 'Live').length;
   return (
     <details className="fade" style={{ '--d': 3 }} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="t-label-sm c-ash" style={{ cursor: 'pointer' }}>
-        {error ? 'Engine status unavailable' : data ? `${live} of ${data.engines.length} engines live (health-checked)` : 'Checking engines…'}
+        {error ? 'Engine status unavailable' : data ? `${live} of ${enabled.length} engines live (health-checked)` : 'Checking engines…'}
       </summary>
       {open && data && (
         <ul className="t-caption c-mist" style={{ margin: '8px 0 0', paddingLeft: 18, display: 'grid', gap: 4 }}>

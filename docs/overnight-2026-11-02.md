@@ -1,0 +1,7 @@
+# 2 Nov 2026 session
+
+## 1. DeMamba off by default (done)
+- **Decision taken (by the project driver, after seeing the sanity run; not pre-registered):** DeMamba is disabled unless `DEMAMBA_ENABLED=1`. Reasons: 13 of 50 real clips flagged (26%), 0.9987 on the real-face demo clip, unverified third-party checkpoint. `DEMAMBA_API_URL` no longer switches it on or off.
+- Registry flag `disabled_by_default` / `enable_env`; `engineEnabled()` gates the analysis task list and the pipeline stages; the engine-status panel and API list it as "Disabled by default" with the reason; the "N of M engines live" count excludes it; preflight prints "disabled (expected)". The enabled card leads with: third-party fine-tune, provenance unverified, 26% of real clips flagged, DETECTED is weak evidence.
+- Clips re-run with it off (`docs/engines-demo-clips-final-2026-11-02.json`): clip 1 "No signals detected by the engines that ran (uncalibrated)", clip 2 "Signals detected in two domains (face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice", clip 3 "Signals detected in one domain (audio); Layer 1 and AIGVDet did not detect". Recorded sample re-recorded.
+- Docs updated: survey, sanity doc (the original "keep enabled" recommendation is kept and marked as overridden), demo script (default path without DeMamba, Q&A "Why is DeMamba built but off?"), CLAUDE.md, README, .env.example.

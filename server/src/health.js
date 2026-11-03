@@ -3,7 +3,7 @@
 // engine is Live only if its configured service answers its /health route.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { ENGINE_REGISTRY } from './registry.js';
+import { engineEnabled, ENGINE_REGISTRY } from './registry.js';
 
 const execFileAsync = promisify(execFile);
 const VERSION_ARGS = { ffprobe: ['-version'], exiftool: ['-ver'], c2patool: ['--version'] };
@@ -21,6 +21,7 @@ export const ENGINE_STATUS = {
   LIVE: 'Live',
   OFFLINE: 'Adapter ready, service offline',
   AWAITING: 'Awaiting model/SDK',
+  DISABLED: 'Disabled by default',
 };
 
 // Health URL for an adapter endpoint such as http://127.0.0.1:9000/transcribe.
@@ -57,6 +58,9 @@ export async function engineStatuses(env = process.env) {
         domain: entry.domain,
         environment_variable: entry.env ?? null,
       };
+      if (!engineEnabled(entry, env)) {
+        return { ...base, status: ENGINE_STATUS.DISABLED, detail: entry.disabled_reason };
+      }
       if (entry.under_development) {
         return { ...base, status: ENGINE_STATUS.AWAITING, detail: entry.awaiting };
       }

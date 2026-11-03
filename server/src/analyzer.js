@@ -7,7 +7,7 @@ import axios from 'axios';
 import os from 'node:os';
 import path from 'node:path';
 import { createNewsService, failureMessage, PROVIDER_LABELS } from './news.js';
-import { ENGINE_REGISTRY } from './registry.js';
+import { engineEnabled, ENGINE_REGISTRY } from './registry.js';
 import { analyseMetadata } from './metadata-forensics.js';
 import { C2paUnavailable, verifyC2pa } from './c2pa.js';
 import { runContextTier } from './context-tier.js';
@@ -189,7 +189,7 @@ export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = 
 export const PIPELINE_STAGES = [
   { key: 'probe', label: 'Media probe (FFprobe)' },
   ...['metadata_forensics', 'layer1_clip', 'aigvdet', 'demamba', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'whisper', 'syncnet', 'c2pa']
-    .filter((key) => !ENGINE_REGISTRY[key].under_development)
+    .filter((key) => !ENGINE_REGISTRY[key].under_development && engineEnabled(ENGINE_REGISTRY[key], env))
     .map((key) => ({
     key,
     label: ENGINE_REGISTRY[key].label,
@@ -284,7 +284,7 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
     audioEngine('AASIST_API_URL', 'aasist', 'audio', 'synthetic_speech'),
     audioEngine('WHISPER_API_URL', 'whisper', 'transcription', 'speech_transcription'),
     audioEngine('SYNCNET_API_URL', 'syncnet', 'cross_modal', 'av_synchrony'),
-  ].filter((task) => !ENGINE_REGISTRY[task.name]?.under_development);
+  ].filter((task) => !ENGINE_REGISTRY[task.name]?.under_development && engineEnabled(ENGINE_REGISTRY[task.name], env));
 
   let engines, context;
   try {

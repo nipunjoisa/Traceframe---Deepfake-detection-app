@@ -2,14 +2,16 @@
 
 Everything below was checked from the official repository, the paper page or the file itself on 1 Nov 2026, not from memory. "Verified" means I read it or downloaded it; "not verified" is said where a fact could not be checked.
 
-**Outcome:** two built (AIGVDet, DeMamba third-party checkpoint), four not built. No unverifiable detector was substituted and no per-frame image detector was needed.
+**Outcome:** two built (AIGVDet, DeMamba third-party checkpoint; DeMamba disabled by default, see the ruling below), four not built. No unverifiable detector was substituted and no per-frame image detector was needed.
+
+**Ruling (2 Nov 2026, by the project driver, made AFTER seeing the 1 Nov sanity run; not pre-registered):** DeMamba is built but **disabled by default** (`DEMAMBA_ENABLED=1` turns it on). Reasons: it flagged 13 of 50 real clips (26%) and scored the real-face demo clip 0.9987, so a DETECTED from it carries almost no information; and its only available checkpoint is an unverified third-party fine-tune. While disabled it has no verdict row and the engine-status panel lists it as "Disabled by default" with that reason. No threshold was changed.
 
 ## Candidate table
 
 | # | Candidate | Official repo | Weights | Code licence | Weights licence | Go / no-go |
 |---|---|---|---|---|---|---|
 | 1 | AIGVDet (Bai et al., arXiv 2403.16638, PRCV 2024) | github.com/multimediaFor/AIGVDet (commit 5e0d5dd, last push 2025-03-21) | Google Drive (README link): `original.pth` and `optical.pth` (270 MB each), RAFT `raft-things.pth` (20 MB) | none in the repo (no LICENSE file); README: "released only for academic research. Commercial usage is strictly prohibited" | same statement (README covers code and dataset) | **GO** |
-| 2 | DeMamba (Chen et al., arXiv 2405.19707) | github.com/chenhaoxing/DeMamba (Apache-2.0, pushed 2026-09-02) | **No official checkpoint**: no release, README links only the GenVideo data. Third-party: huggingface.co/Ahsanz/DeMamba-GenVideo100K `best_acc.pth` (480 MB) | Apache-2.0 | third-party card says apache-2.0 (the uploader's claim; X-CLIP weights inside are Microsoft's, MIT per their repo, not re-verified) | **GO, labelled third-party fine-tune** |
+| 2 | DeMamba (built, **off by default**) (Chen et al., arXiv 2405.19707) | github.com/chenhaoxing/DeMamba (Apache-2.0, pushed 2026-09-02) | **No official checkpoint**: no release, README links only the GenVideo data. Third-party: huggingface.co/Ahsanz/DeMamba-GenVideo100K `best_acc.pth` (480 MB) | Apache-2.0 | third-party card says apache-2.0 (the uploader's claim; X-CLIP weights inside are Microsoft's, MIT per their repo, not re-verified) | **GO, labelled third-party fine-tune** |
 | 3 | D3 (Zheng et al., ICCV 2025) | github.com/Zig-HS/D3 (MIT) | none needed: training-free on a frozen backbone (X-CLIP / CLIP / DINO etc. downloaded from Hugging Face) | MIT | backbone licences not checked | **NO-GO**: no decision threshold (see below) |
 | 4 | ReStraV (Internò et al., NeurIPS 2025, arXiv 2507.00583) | github.com/ChristianInterno/ReStraV (Apache-2.0) | **none released**: `*.pt`, `*.npy` are git-ignored, no releases; the README makes you download training data and run `train.py` | Apache-2.0 | n/a | **NO-GO**: no weights to obtain |
 | 5 | UNITE (Kundu et al., CVPR 2025) | none found: GitHub repo search and Hugging Face search for UNITE / synthetic video detector returned nothing; CVPR and arXiv pages list the paper only | none found | n/a | n/a | **NO-GO**: no release found (not proof none exists) |
@@ -27,7 +29,7 @@ Everything below was checked from the official repository, the paper page or the
 - **Safety.** Loaded with `weights_only=True`; no unpickling of arbitrary objects.
 - **Family:** `aigvdet-moonvalley`. Different from Layer 1 (GenVidBench, CoCoVideo, FF++/DF40): Moonvalley is not among their listed sources.
 
-## 2. DeMamba: go, as a third-party fine-tune
+## 2. DeMamba: built, but disabled by default (third-party fine-tune)
 
 - **What it is.** X-CLIP ViT-B/16 frame encoder plus a Mamba head over patch sequences, trained on GenVideo; clip score from 8 frames sampled at 2 fps (or ceil(8/length) fps for clips shorter than 4 s).
 - **Official checkpoint.** None: the official repo releases code and data only. The only downloadable weights are by an individual (Ahsanz, model created 2026-10-21, 0 downloads when checked), self-described as "our own trained weights, not the official release". Treated as a **provenance risk**: SHA-256 recorded (f89897c7...; equals the Hugging Face LFS id, so the download is complete and untampered in transit), the card says "third-party fine-tune", the verdict is shown with its limitations.
