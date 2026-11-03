@@ -19,3 +19,8 @@
 - Disk 788 GB free (needed 20); `ollama pull qwen2.5:14b-instruct` (9.0 GB) done.
 - 14b regression: 6/18 validated, 12 rejected for an uncited sentence. FIFA not held, no-overlap regressed, so the default stays 7b (rule from the brief). Tables, seconds and memory pressure in `docs/summary-regression-2026-11-03.md`.
 - The 14b model stays pulled (9 GB) for later trials.
+
+## Item 3: DeMamba-enabled check
+- Default stack: engine-status panel line shows "Disabled by default" with `DEMAMBA_ENABLED` named (`docs/screenshots/2026-11-03/demamba-status-disabled.png`, `client/e2e/demamba-state.spec.js`).
+- Stack restarted with `DEMAMBA_ENABLED=1 npm run demo`: fullscene `/health` listed both detectors; `E2E_DEMAMBA=1` run of `fullscene.spec.js` and the status spec passed. The DeMamba card carries the family line "THIRD-PARTY", "provenance unverified" and "26%", and its first limitation is "THIRD-PARTY fine-tune, provenance unverified ... flagged 13 of 50 real clips (26%) ... A DETECTED from it is weak evidence." Screenshots: `fullscene-cards.png`, `demamba-status-enabled.png`. Page height with DeMamba on, rows expanded, 1080p: 4,957 px.
+- That stack was then stopped; the default (DeMamba off) is restored for item 5. `preflight` run from a shell without the variable reports DeMamba as disabled, as expected, because it reads its own environment.
