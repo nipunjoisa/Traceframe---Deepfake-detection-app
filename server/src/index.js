@@ -15,6 +15,7 @@ import { renderPdf } from './report.js';
 import { engineStatuses } from './health.js';
 import { summaryConfig, summarise } from './news-summary.js';
 import { recoverInterruptedJobs } from './recovery.js';
+import { nvidiaConfigured, UPLOAD_NOTICE } from './nvidia-svd.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -50,6 +51,8 @@ app.get('/api/v1/limits', (_, res) =>
     // Only present when the opt-in headline summary is on; with it off nothing about it is visible.
     ...(summaryConfig().enabled ? { news_summary: { enabled: true, provider: summaryConfig().provider, model: summaryConfig().model } } : {}),
     ...(contextTierEnabled() ? { context_tier: { enabled: true, disclosure: CONTEXT_TIER_DISCLOSURE } } : {}),
+    // Only present when an NVIDIA key is set: the upload screen must say that videos leave this computer.
+    ...(nvidiaConfigured() ? { nvidia_upload: { notice: UPLOAD_NOTICE } } : {}),
   }),
 );
 

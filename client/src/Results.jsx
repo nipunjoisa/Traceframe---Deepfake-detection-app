@@ -84,7 +84,7 @@ function Groups({ rows, report }) {
 
 // An engine with many own limitations shows the points that matter most (closed-source generators,
 // in-domain recall) and folds the rest behind an expander; nothing is dropped.
-const KEY_LIMITATION = /closed-source|in-domain recall|provenance unverified/i;
+const KEY_LIMITATION = /closed-source|in-domain recall|provenance unverified|uploaded to NVIDIA|Evaluation License/i;
 const COLLAPSE_OVER = 4;
 
 function Limitations({ items }) {
@@ -109,7 +109,7 @@ function Limitations({ items }) {
 }
 
 const REASONS = {
-  not_applicable: 'not applicable to this clip', unavailable: 'engine not configured or unavailable', failed: 'engine failed or timed out',
+  not_applicable: 'not applicable to this clip', not_configured: 'not configured', unavailable: 'engine not configured or unavailable', failed: 'engine failed or timed out',
   marginal: 'marginal read (uncalibrated)', out_of_range: 'input outside the validated range',
   inconclusive: 'inconclusive',
 };

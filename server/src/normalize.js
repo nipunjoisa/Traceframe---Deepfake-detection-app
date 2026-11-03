@@ -138,6 +138,10 @@ function shortString(value) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : null;
 }
 
+function shortNote(value) {
+  return typeof value === 'string' && value.trim() ? value.trim().slice(0, 300) : null;
+}
+
 const REMOVED_ENGINES = new Set(['c2pa', 'metadata_forensics']);
 
 function registryEntry(name) {
@@ -184,6 +188,9 @@ export function normalizeFinding(raw) {
   if (entry.unregistered) {
     reason = 'failed';
     notes = 'Engine is not in the engine registry; its output is not accepted.';
+  } else if (raw.execution_status === 'UNAVAILABLE' && entry.needs_key) {
+    reason = 'not_configured';
+    notes = raw.finding || `Not configured: needs ${entry.needs_key}. The engine did not run.`;
   } else if (raw.execution_status === 'UNAVAILABLE') {
     reason = 'unavailable';
     if (entry.layer1) notes = LAYER1_NOT_CONFIGURED;
@@ -206,7 +213,7 @@ export function normalizeFinding(raw) {
     applicability = 'OUT_OF_VALIDATED_RANGE';
     reason = 'out_of_range';
     const why = shortString(response.applicability_reason);
-    notes = `Input is outside the range this engine was validated on${why ? `: ${why}` : ''}.`;
+    notes = shortNote(response.range_note) ?? `Input is outside the range this engine was validated on${why ? `: ${why}` : ''}.`;
   } else if (entry.informational) {
     evidence.transcript = summarizeTranscript(response);
     outcome = null;
@@ -295,7 +302,7 @@ export function normalizeFinding(raw) {
     provenance: {
       engine_version: ran ? shortString(response.model_version) ?? 'unreported' : 'not run',
       model_hash: ran ? shortString(response.model_hash) : null,
-      source: placeholder ? 'placeholder' : entry.env ? 'external adapter' : 'built-in',
+      source: placeholder ? 'placeholder' : entry.hosted ? 'hosted API' : entry.env ? 'external adapter' : 'built-in',
       validated_on: CALIBRATION_REGISTRY[entry.engine_id]?.validated_on ?? entry.validated_on ?? [],
       wrapper_version: WRAPPER_VERSION,
     },
@@ -414,9 +421,11 @@ export function findDisagreements(findings) {
     const detected = inDomain.filter((f) => f.outcome === 'DETECTED').map((f) => f.engine_id);
     const notDetected = inDomain.filter((f) => f.outcome === 'NOT_DETECTED').map((f) => f.engine_id);
     if (detected.length && notDetected.length) {
-      const inconclusive = inDomain.filter((f) => f.outcome === 'INCONCLUSIVE').map((f) => f.engine_id);
+      // An engine waiting for a key took no part in the run, so it is not listed as inconclusive here.
+      const took = inDomain.filter((f) => f.inconclusive_reason !== 'not_configured');
+      const inconclusive = took.filter((f) => f.outcome === 'INCONCLUSIVE').map((f) => f.engine_id);
       // The notice names training-data FAMILIES, not engines: engines of one family are not separate witnesses.
-      const families = (outcome) => [...new Set(inDomain.filter((f) => f.outcome === outcome).map((f) => f.family?.label ?? f.label ?? f.engine_id))];
+      const families = (outcome) => [...new Set(took.filter((f) => f.outcome === outcome).map((f) => f.family?.label ?? f.label ?? f.engine_id))];
       disagreements.push({
         domain, note: DISAGREEMENT_NOTE, detected, not_detected: notDetected, inconclusive, no_vote_note: DISAGREEMENT_NO_VOTE_NOTE,
         detected_families: families('DETECTED'), not_detected_families: families('NOT_DETECTED'), inconclusive_families: families('INCONCLUSIVE'),
@@ -497,7 +506,9 @@ export function isApplicable(finding, clip = {}) {
   return !(finding.requires ?? []).some((m) => clip[`has_${m}`] === false);
 }
 
-export function buildSummary(allFindings, openSet, clip = { has_face: null, has_audio: null }) {
+export function buildSummary(everyFinding, openSet, clip = { has_face: null, has_audio: null }) {
+  // An optional hosted engine with no key was never part of this run: it is neither a coverage gap nor a count.
+  const allFindings = everyFinding.filter((f) => f.inconclusive_reason !== 'not_configured');
   const findings = allFindings.filter((f) => isApplicable(f, clip));
   const notApplicable = allFindings.length - findings.length;
   const detected = findings.filter((f) => f.outcome === 'DETECTED');

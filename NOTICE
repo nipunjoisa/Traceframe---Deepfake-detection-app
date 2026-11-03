@@ -14,3 +14,10 @@ HayreBuilds/sentinel
 
   No Sentinel source file is copied into TraceFrame's running code. What happened to each of its files, and why, is
   listed in integrations/sentinel/PORT-STATUS.md.
+
+NVIDIA-Maxine/nim-clients
+  https://github.com/NVIDIA-Maxine/nim-clients (commit d02b7d57541b8598ac4c057947b10b2e42ccb1ee)
+  MIT License; the licence text is kept in the header of the copied file.
+
+  server/src/protos/nvidia/maxine/syntheticvideodetector/v1/syntheticvideodetector.proto is an unmodified copy.
+  The NVIDIA model itself is not distributed here; it is reached through NVIDIA's hosted API under NVIDIA's own terms.

@@ -15,7 +15,8 @@ export function EngineStatus() {
     const timer = setInterval(load, 30000);
     return () => { alive = false; clearInterval(timer); };
   }, []);
-  const enabled = data?.engines.filter((e) => e.status !== 'Disabled by default') ?? [];
+  // A hosted engine is listed below but not counted: it has no free health check, so it cannot be "live (health-checked)".
+  const enabled = data?.engines.filter((e) => e.status !== 'Disabled by default' && !e.hosted) ?? [];
   const live = enabled.filter((e) => e.status === 'Live').length;
   return (
     <details className="fade" style={{ '--d': 3 }} onToggle={(e) => setOpen(e.currentTarget.open)}>

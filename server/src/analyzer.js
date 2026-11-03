@@ -10,6 +10,7 @@ import { createNewsService, failureMessage, PROVIDER_LABELS } from './news.js';
 import { engineEnabled, ENGINE_REGISTRY } from './registry.js';
 import { runContextTier } from './context-tier.js';
 import { analyseLayer1, layer1Configured } from './layer1.js';
+import { analyseNvidiaSvd } from './nvidia-svd.js';
 const exec = promisify(execFile);
 
 const env = process.env;
@@ -138,7 +139,8 @@ function withTimeout(promise, ms, label) {
 // engine's registry default, else ENGINE_TIMEOUT_MS, else 120 s.
 export function engineTimeoutMs(name, environment = env) {
   const entry = ENGINE_REGISTRY[name];
-  const own = entry?.env ? Number(environment[entry.env.replace(/_API_URL$/, '_TIMEOUT_MS')]) : NaN;
+  const ownName = entry?.timeout_env ?? entry?.env?.replace(/_API_URL$/, '_TIMEOUT_MS');
+  const own = ownName ? Number(environment[ownName]) : NaN;
   if (Number.isFinite(own) && own > 0) return own;
   if (entry?.timeout_ms) return entry.timeout_ms;
   const global = Number(environment.ENGINE_TIMEOUT_MS);
@@ -186,7 +188,7 @@ export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = 
 // Stages shown in the UI's live pipeline, in display order.
 export const PIPELINE_STAGES = [
   { key: 'probe', label: 'Media probe (FFprobe)' },
-  ...['layer1_clip', 'aigvdet', 'demamba', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'whisper', 'syncnet']
+  ...['layer1_clip', 'aigvdet', 'demamba', 'nvidia_svd', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'whisper', 'syncnet']
     .filter((key) => !ENGINE_REGISTRY[key].under_development && engineEnabled(ENGINE_REGISTRY[key], env))
     .map((key) => ({
     key,
@@ -243,6 +245,12 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
       timeoutMs: engineTimeoutMs(name),
       run: () => remoteAdapter(`${name.toUpperCase()}_API_URL`, name, 'fullscene', 'generated_video', file, engineTimeoutMs(name)),
     })),
+    // Hosted by NVIDIA: runs only with NVIDIA_API_KEY set; without it, nothing leaves this computer.
+    {
+      name: 'nvidia_svd', domain: 'fullscene', technique: 'generated_video',
+      timeoutMs: engineTimeoutMs('nvidia_svd'),
+      run: async () => result('nvidia_svd', 'fullscene', 'generated_video', await analyseNvidiaSvd(file, { metadata, timeoutMs: engineTimeoutMs('nvidia_svd') - 5000 })),
+    },
     {
       name: 'deepfakebench', domain: 'face', technique: 'face_manipulation',
       timeoutMs: engineTimeoutMs('deepfakebench'),

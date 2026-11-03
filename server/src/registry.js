@@ -61,6 +61,17 @@ export const DEMAMBA_LIMITATIONS = [
   ...FULLSCENE_COMMON,
 ];
 
+// Taken from NVIDIA's model card, API page, documentation and trial terms (read 3 Nov 2026). The first three matter most.
+export const NVIDIA_SVD_LIMITATIONS = [
+  'Hosted model: the video (without audio) is uploaded to NVIDIA for analysis. NVIDIA\'s trial terms (s3.3) let it use uploads to improve its products, including AI models, and its API page asks users not to upload faces or voices of people. Many clips this platform checks contain identifiable people.',
+  'Licence: use is limited to internal test and evaluation, not production, and NVIDIA\'s Evaluation License restricts disclosing evaluation or test results without its prior written consent. Check this before publishing or presenting scores from this engine.',
+  'NVIDIA\'s default threshold of 0.3 is deliberately conservative: its documentation says authentic video, for example poorly lit or atypical footage, may be flagged. A DETECTED is not proof. NOT_DETECTED is not reassurance.',
+  'NVIDIA\'s model card says it works best on diffusion-based generators and that performance can drop by 20% at 50% video compression. Its documentation warns that heavy compression, aggressive re-encoding or codec differences may reduce accuracy.',
+  'NVIDIA reports accuracy of 85.64% on its own internal benchmark of 4000 videos. This project has not verified that figure, and it does not describe this platform.',
+  'Uncalibrated on this platform: its score is shown only as a raw output. Reads close to the threshold are reported INCONCLUSIVE by the same margin gate as the other uncalibrated engines. This threshold and gate were not tuned on any clip.',
+  'NVIDIA reports no model version, so a later result may come from a changed model. The hosted API\'s own interface description mentions a different architecture from the model card, so which model runs cannot be confirmed from the documents.',
+];
+
 // An engine marked `disabled_by_default` is built, but produces no verdict row and is not called unless its
 // `enable_env` is switched on. This is a ruling by the project driver, made after seeing a sanity run (see the entry).
 export function engineEnabled(entry, environment = process.env) {
@@ -133,6 +144,23 @@ export const ENGINE_REGISTRY = {
     validated_on: ['GenVideo validation set (uploader\'s own report)'],
     validation_note: 'Third-party checkpoint; the uploader reports 83% real recall on GenVideo.',
     limitations: DEMAMBA_LIMITATIONS,
+  },
+  // Hosted by NVIDIA rather than a local service: it needs a key instead of a URL, and it cannot be health-checked for free.
+  nvidia_svd: {
+    engine_id: 'fullscene.frequency.nvidia_svd',
+    domain: 'FullScene',
+    technique: 'Frequency',
+    label: 'NVIDIA Synthetic Video Detector (hosted)',
+    hosted: true,
+    needs_key: 'NVIDIA_API_KEY',
+    timeout_env: 'NVIDIA_SVD_TIMEOUT_MS',
+    timeout_ms: 150000,
+    intro: 'A hosted NVIDIA model (DINOv2 + DINOv3 ensemble) that looks for low-level statistical and frequency-domain traces of AI generation. Unlike every other engine here it does not run on this computer: when NVIDIA_API_KEY is set, the video is uploaded to NVIDIA for analysis.',
+    family: { key: 'nvidia-svd', label: 'NVIDIA Synthetic Video Detector', training_data: 'NVIDIA internal hybrid dataset: Panda70M reals; Pyramid Flow, Open-Sora Plan, Allegro and cosmos-predict1 synthetics' },
+    weights: { source: 'Hosted by NVIDIA; nothing is downloaded', licence: 'NVIDIA Software and Model Evaluation License, DINOv3 License, NVIDIA API Trial Terms' },
+    validated_on: ['NVIDIA internal hybrid dataset (NVIDIA\'s own report, not verified here)'],
+    validation_note: 'NVIDIA\'s own benchmark is internal; this platform has not validated the engine.',
+    limitations: NVIDIA_SVD_LIMITATIONS,
   },
   aasist: {
     engine_id: 'audio.frequency.aasist',

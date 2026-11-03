@@ -134,6 +134,8 @@ for (const engine of await engineStatuses(env)) {
   const configured = engine.environment_variable && env[engine.environment_variable];
   let status;
   if (engine.status === ENGINE_STATUS.DISABLED) status = 'disabled (expected)';
+  else if (engine.status === ENGINE_STATUS.NOT_CONFIGURED) status = 'no key (expected)';
+  else if (engine.status === ENGINE_STATUS.KEY_SET) status = 'OK';
   else if (engine.status === ENGINE_STATUS.LIVE) status = 'OK';
   else if (configured) status = 'FAIL';
   else status = 'offline (expected)';

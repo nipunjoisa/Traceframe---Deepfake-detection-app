@@ -52,6 +52,11 @@ function UploadForm({ limits, error, onAnalyze, onSample }) {
             <b>Privacy:</b> {limits.context_tier.disclosure}
           </p>
         )}
+        {limits?.nvidia_upload && (
+          <p className="t-caption c-amber" role="note" aria-label="NVIDIA upload notice" style={{ margin: 0, maxWidth: 'none' }}>
+            {limits.nvidia_upload.notice}
+          </p>
+        )}
         <label className="t-caption c-ash" style={{ display: 'grid', gap: 'var(--spacing-6)' }}>
           Optional: search news for a claim about this clip (GDELT)
           <input className="t-body" value={query} maxLength={250} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. Nancy Reagan"

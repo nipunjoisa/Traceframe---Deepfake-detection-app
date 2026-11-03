@@ -8,6 +8,8 @@ export const ENGINE_STATUS = {
   OFFLINE: 'Adapter ready, service offline',
   AWAITING: 'Awaiting model/SDK',
   DISABLED: 'Disabled by default',
+  NOT_CONFIGURED: 'Not configured',
+  KEY_SET: 'Key set, not health-checked',
 };
 
 // Health URL for an adapter endpoint such as http://127.0.0.1:9000/transcribe.
@@ -46,6 +48,13 @@ export async function engineStatuses(env = process.env) {
       };
       if (!engineEnabled(entry, env)) {
         return { ...base, status: ENGINE_STATUS.DISABLED, detail: entry.disabled_reason };
+      }
+      // A hosted engine has no free health route and a real call uploads a video, so only the key is checked.
+      // The key's value is never returned.
+      if (entry.needs_key) {
+        return String(env[entry.needs_key] ?? '').trim()
+          ? { ...base, hosted: true, status: ENGINE_STATUS.KEY_SET, detail: `${entry.needs_key} is set; hosted service, not called until a video is analysed` }
+          : { ...base, hosted: true, status: ENGINE_STATUS.NOT_CONFIGURED, detail: `needs ${entry.needs_key}` };
       }
       if (entry.under_development) {
         return { ...base, status: ENGINE_STATUS.AWAITING, detail: entry.awaiting };

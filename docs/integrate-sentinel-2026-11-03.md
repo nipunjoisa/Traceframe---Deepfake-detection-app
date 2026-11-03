@@ -15,3 +15,52 @@ The brief names `layer2-overnight-2026-10-30` at head `8146232`. The local branc
 - `git subtree add --prefix=integrations/sentinel https://github.com/HayreBuilds/sentinel main`, not squashed. Merge commit `f6a2b2b`; his 8 commits keep their author, `Sentinel Dev <dev@sentinel.ai>`.
 - A scan of the imported files for API keys found none.
 - Kept his `LICENSE`. Added the top-level `NOTICE` and `integrations/sentinel/PORT-STATUS.md`. Nothing was installed or run from that folder.
+
+## Item 2: NVIDIA Synthetic Video Detector as an engine
+
+### What NVIDIA's API turned out to require
+
+Sentinel's `POST /v1/nvidia/synthetic-video-detector` with `{input: base64}` is not NVIDIA's API. No HTTP endpoint is documented for this model.
+
+| Topic | What the sources say | Source |
+|---|---|---|
+| Transport | "uses gRPC APIs"; bidirectional stream `nvidia.maxine.syntheticvideodetector.v1` | Model API page; client `docs/v1.md`; proto |
+| Target | `grpc.nvcf.nvidia.com:443`, TLS | API page, `docs/v1.md` |
+| Auth | gRPC metadata `authorization: Bearer <key>` and `function-id: <id>` | Client `utils.py` `create_request_metadata` |
+| Function id | `847b6e53-0133-452d-ab85-d7acf3ace723` | API page (example command; `nvcfFunctionId`) |
+| Upload | One file per call, in chunks; the client uses 1 MiB | Proto; `scripts/v1/constants.py` |
+| Hosted input | MP4 with H.264, audio optional, no variable frame rate | `docs/v1.md` |
+| Size and length limits | **None documented.** The adapter's 100 MB and 300 s are TraceFrame's own, labelled so, and configurable | `basic-inference.html`, `overview.html` |
+| Response | Stream of `clip_result {index, logit}` and `keepalive`, then `final_result {logit, probability, csv_data, total_clips}` | Proto |
+| Threshold | "The default classification threshold is **0.3**", described as conservative; 0.5 is described as balanced | `docs/v1.md`; `scripts/v1/constants.py` |
+| Rate limits | "Up to 40 rpm", "10,000 requests per day" | API page data |
+
+Sources, read 3 Nov 2026:
+- https://build.nvidia.com/nvidia/synthetic-video-detector/api and `/modelcard` (the text is in the page's embedded data; WebFetch sees only the shell, so these were read with curl)
+- https://docs.nvidia.com/nim/maxine/synthetic-video-detector/latest/basic-inference.html and `overview.html`. These describe the self-hosted NIM, whose wider container list does not apply to the hosted v1 API
+- https://github.com/NVIDIA-Maxine/nim-clients, commit `d02b7d5`, `synthetic-video-detector/`
+- API trial terms PDF, SHA-256 `afd5df03…8b30`
+- https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-and-model-evaluation-license/
+
+### Decisions
+
+- **Threshold:** NVIDIA's documented default of 0.3, compared the way its client does (`probability > 0.3`). It is a constant, not tuned on any clip.
+- **Margin gate:** every uncalibrated engine here goes through the platform's margin gate, so this one does too. Margin is the distance from 0.3 as a share of the distance to that side's limit. With the gate at 0.2, probabilities from 0.24 to 0.44 report INCONCLUSIVE (marginal), and the card says so.
+- **Audio is never uploaded.** NVIDIA's docs say it is unused, so the adapter removes it. Compliant video is copied without re-encoding.
+- **Other input is re-encoded** to constant-frame-rate H.264 MP4, with a warning on the card, because NVIDIA warns re-encoding may reduce accuracy. Clip 2 (VP9 WebM) needs this.
+- **Consistency checks:** proto3 turns a missing number into 0, so a result is accepted only if `total_clips >= 1` and `probability` matches `expit(logit)` within 0.01.
+- **No key:** INCONCLUSIVE with `reason=not_configured`, and left out of the coverage counts, so the headline and coverage note are the same as without the engine. The status panel reads "Not configured (needs NVIDIA_API_KEY)".
+- **With a key:** the status panel reads "Key set, not health-checked", because a real probe would upload a video. It is left out of "N of M engines live (health-checked)" for the same reason.
+- **Domain:** `FullScene`, technique `Frequency`, id `fullscene.frequency.nvidia_svd`. Its own training-data family.
+
+### Terms the owner should know about
+
+The owner has decided to build this engine. These points still apply when a key is set, and they are on the card:
+
+- **Uploads may be kept and used.** Trial terms s3.3(iv): NVIDIA collects "User Content and Generated Content to improve NVIDIA products and services, including AI models". The API page says input and output "will be recorded". The model card answers "Yes" to whether user-interaction data was used to train the model.
+- **Faces.** The API page says "Please do not upload any confidential information or personal data (such as voices or faces of people)", and trial terms s2.6(a) and s4.3 say similar. Removing audio deals with voices but not faces. Demo clips 1 and 2 show identifiable people; clip 3 does not.
+- **Publishing results.** Evaluation License s2.13 restricts disclosing "any evaluation or test results" without NVIDIA's prior written consent. s1.1 limits use to internal test and evaluation, not production. Whether this reaches hosted-only use, or a thesis or examiner demo, is unclear. This is a project reading, not legal advice.
+
+### Tests
+
+`server/test/nvidia-svd.test.js` runs a real local gRPC server on NVIDIA's proto, covering success, errors, timeout, malformed responses, no key, too long, oversize, re-encoding and audio removal. The live check is skipped because `NVIDIA_API_KEY` is not in the environment; **the hosted API has never been called from this code.**
