@@ -1,0 +1,16 @@
+TraceFrame includes or draws on the following third-party work.
+
+HayreBuilds/sentinel
+  https://github.com/HayreBuilds/sentinel
+  MIT License. Copyright and licence text: integrations/sentinel/LICENSE.
+
+  A reference copy is kept in integrations/sentinel with its full commit history (git subtree, not squashed), so its
+  commits and authorship are preserved. That folder is not installed, built or run by TraceFrame.
+
+  Reused as ideas, with new code written for TraceFrame:
+    - calling NVIDIA's hosted Synthetic Video Detector as a detection engine (server/src/nvidia-svd.js);
+    - a written synthesis across all detection signals (server/src/analyst-summary.js);
+    - NVIDIA's integrate.api.nvidia.com chat API as a provider for that synthesis (server/src/news-summary.js).
+
+  No Sentinel source file is copied into TraceFrame's running code. What happened to each of its files, and why, is
+  listed in integrations/sentinel/PORT-STATUS.md.
