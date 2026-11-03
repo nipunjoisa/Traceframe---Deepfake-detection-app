@@ -13,3 +13,6 @@
 
 ## 3. Sample video links (done, investigation only)
 `docs/sample-videos-status.md`. The sample folder (`layer2-demo/sample_videos`) has no dangling links; the dangling ones are in `dfd-data/scratch/p38_infer_test` (cocovideo 200/200, df26 200/200, ffpp_df40 100/200). Cause: `dfd-data/logs/m47_cleanup.log`, 27 Oct 16:27, deleted the extracted datasets; the CoCoVideo zip had been 0 bytes since 22 Oct (Drive quota). Four real CoCoVideo clips survive byte-identical in `layer2-demo/sample_videos/cocovideo_100/_unused_from_aborted_runs`; no fake CoCoVideo clip exists anywhere. Nothing downloaded or restored.
+
+## 4. Fresh-clone setup for AIGVDet (done)
+`fullscene-service/setup.sh` now downloads all weights from the Hugging Face mirror it already used (no Google Drive), then runs `verify-weights.sh`, which checks each file against `weights.sha256` and stops with a plain message on a mismatch or missing file (tested with a tampered `original.pth`: MISMATCH line, failure notice, non-zero exit). **Provenance note:** `optical.pth` and `raft-things.pth` were cross-checked against the official Google Drive release (identical SHA-256); `original.pth` could only be cross-checked against the Hugging Face mirror, not against the official Drive release. No weights committed.

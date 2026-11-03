@@ -1,6 +1,6 @@
 # Full-scene generated-video detectors
 
-Two **separate** engines for TraceFrame that look at the whole frame and its motion (not a face crop), served by one process on port 9500 (`npm run fullscene`): `POST /score/aigvdet` and `POST /score/demamba`. They are never averaged, voted or fused. Each runs in a killable torch worker with an 80 s budget (TraceFrame allows 100 s); a stall, error or unreadable file is INCONCLUSIVE, never a crash and never NOT_DETECTED. Run `sh setup.sh` once (venv, pinned clone, weights, SHA-256 check).
+Two **separate** engines for TraceFrame that look at the whole frame and its motion (not a face crop), served by one process on port 9500 (`npm run fullscene`): `POST /score/aigvdet` and `POST /score/demamba`. They are never averaged, voted or fused. Each runs in a killable torch worker with an 80 s budget (TraceFrame allows 100 s); a stall, error or unreadable file is INCONCLUSIVE, never a crash and never NOT_DETECTED. Run `sh setup.sh` once (venv, pinned clone, weights from Hugging Face, SHA-256 check; `sh verify-weights.sh` re-checks them and fails with a plain message on any mismatch). DeMamba is disabled by default in TraceFrame (`DEMAMBA_ENABLED=1` enables it).
 
 | | AIGVDet | DeMamba (third-party checkpoint) |
 |---|---|---|
