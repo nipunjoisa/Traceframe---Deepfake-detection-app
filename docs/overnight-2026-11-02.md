@@ -16,3 +16,10 @@
 
 ## 4. Fresh-clone setup for AIGVDet (done)
 `fullscene-service/setup.sh` now downloads all weights from the Hugging Face mirror it already used (no Google Drive), then runs `verify-weights.sh`, which checks each file against `weights.sha256` and stops with a plain message on a mismatch or missing file (tested with a tampered `original.pth`: MISMATCH line, failure notice, non-zero exit). **Provenance note:** `optical.pth` and `raft-things.pth` were cross-checked against the official Google Drive release (identical SHA-256); `original.pth` could only be cross-checked against the Hugging Face mirror, not against the official Drive release. No weights committed.
+
+## 5. Verification
+- Clean restart on **AC power**: everything stopped, one `npm run demo:ai:local`. Preflight READY, 0 failing; AIGVDet OK, DeMamba "disabled (expected)"; "AI summary: ON, provider ollama, model qwen2.5:7b-instruct, reachable yes".
+- Server tests 165 of 165. Playwright 25 passed, 6 skipped (real-provider and real-AI specs, need an env flag; the DeMamba-enabled card check needs `E2E_DEMAMBA=1` on a stack with `DEMAMBA_ENABLED=1`, not run). `vite build` OK.
+- Clips with the default engines (`docs/engines-demo-clips-final-2026-11-02.json`): clip 1 "No signals detected by the engines that ran (uncalibrated)" (14.1 s); clip 2 "Signals detected in two domains (face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice" (22.1 s); clip 3 "Signals detected in one domain (audio); Layer 1 and AIGVDet did not detect" (4.0 s).
+- Page height at 1080p (recorded sample of clip 2, collapsed rows): 3,670 px before the full-scene engines, 3,891 px now (AIGVDet row, group header, shared limitations note; DeMamba off).
+- Not done / open: the 7b model still answers none_found for the FIFA search (chip "No related headlines" overclaims); DeMamba-enabled path not exercised end to end in Playwright.
