@@ -40,6 +40,9 @@ export const startNews = (query, fresh = false) =>
   fetch('/api/v1/news', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, fresh }) }).then(json);
 export const getNews = (id) => fetch(`/api/v1/news/${id}`).then(json);
 
+// AI analyst summary. The server builds its input from the stored report; 404 when the server has it off.
+export const requestAnalystSummary = (id) => fetch(`/api/v1/analyses/${id}/analyst-summary`, { method: 'POST' }).then(json);
+
 // Opt-in AI summary of headlines. Sends only the search text and headline fields; 404 when the server has it off.
 export const summariseNews = (query, articles) =>
   fetch('/api/v1/news/summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, articles }) }).then(json);

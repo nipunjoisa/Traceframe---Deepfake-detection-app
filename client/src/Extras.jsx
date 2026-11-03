@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getEngines } from './api.js';
 
-export const PROTOTYPE_DISCLAIMER = 'Academic research prototype · Results are not legal or scientific proof of authenticity · No fused verdict';
+export const PROTOTYPE_DISCLAIMER = 'Academic research prototype · Results are not legal or scientific proof of authenticity · No combined score';
 
 // Live health checks of every registered engine (restored from the first client). Refreshes every 30 s while open.
 export function EngineStatus() {

@@ -13,8 +13,9 @@ export const STANDING_NOTE =
   'It does not establish authenticity.';
 
 export const DISCLAIMER =
-  'No fused verdict. Findings are itemized per engine and are not combined into a score. ' +
-  'Engines reported as INCONCLUSIVE did not reach a conclusion.';
+  'Findings are itemized per engine and are not combined into a score. ' +
+  'Engines reported as INCONCLUSIVE did not reach a conclusion. ' +
+  'Any AI analyst summary is separate from these findings, is labelled AI-generated and is not itself a detector.';
 
 const LAYER1_NOT_CONFIGURED =
   'Layer 1 is not configured: set LAYER1_API_URL (services/layer1) or install the dfd-v2 venv for the ' +

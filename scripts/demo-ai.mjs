@@ -1,21 +1,27 @@
-// `npm run demo:ai[:local|:claude]`: the normal demo with the AI headline summary switched on. It sets the feature
-// flag and the provider and nothing else. API keys are never accepted as arguments or written anywhere: the Anthropic
-// provider reads ANTHROPIC_API_KEY from the shell you started this in.
+// `npm run demo:ai[:local|:claude|:nvidia]`: the normal demo with the AI headline summary and the AI analyst summary
+// switched on. It sets the feature flags and the provider and nothing else. API keys are never accepted as arguments or
+// written anywhere: the hosted providers read their key from the shell you started this in.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const provider = process.argv[2];
-if (!['stub', 'ollama', 'anthropic'].includes(provider)) {
-  console.error('Usage: demo-ai.mjs stub|ollama|anthropic');
+if (!['stub', 'ollama', 'anthropic', 'nvidia'].includes(provider)) {
+  console.error('Usage: demo-ai.mjs stub|ollama|anthropic|nvidia');
   process.exit(1);
 }
 if (provider === 'anthropic' && !process.env.ANTHROPIC_API_KEY) {
   console.error('ANTHROPIC_API_KEY is not set in this shell. In your own terminal run:\n\n  export ANTHROPIC_API_KEY=...\n\nthen run `npm run demo:ai:claude` again. The key is read from the environment at call time and is never stored or logged.');
   process.exit(1);
 }
+if (provider === 'nvidia' && !process.env.NVIDIA_API_KEY) {
+  console.error('NVIDIA_API_KEY is not set in this shell. In your own terminal run:\n\n  export NVIDIA_API_KEY=...\n\nthen run `npm run demo:ai:nvidia` again. The key is read from the environment at call time and is never stored or logged. With it set, videos are also uploaded to NVIDIA by the hosted detector.');
+  process.exit(1);
+}
 process.env.NEWS_LLM_ENABLED = '1';
 process.env.NEWS_LLM_PROVIDER = provider;
+process.env.ANALYST_ENABLED = '1';
+process.env.ANALYST_PROVIDER = provider;
 
 const port = process.env.PORT || 8000;
 try {

@@ -174,6 +174,19 @@ for (const r of rows) console.log(`${r.check.padEnd(w1)}  ${r.status.padEnd(w2)}
   console.log(`\n${line}`);
 }
 
+// AI analyst summary mode and NVIDIA key (informational; the key's value is never printed).
+{
+  let line = 'AI analyst summary: OFF (start with npm run demo:ai)';
+  try {
+    const limits = await (await fetch(`http://localhost:${port}/api/v1/limits`, { signal: AbortSignal.timeout(2000) })).json();
+    if (limits.analyst_summary?.enabled) line = `AI analyst summary: ON, provider ${limits.analyst_summary.provider}, model ${limits.analyst_summary.model}${limits.analyst_summary.auto ? ', automatic' : ', on request'}`;
+    console.log(line);
+    console.log(limits.nvidia_upload ? 'NVIDIA hosted detector: KEY SET in the running API: videos are uploaded to NVIDIA' : 'NVIDIA hosted detector: no key in the running API: nothing is uploaded');
+  } catch {
+    console.log(line);
+  }
+}
+
 const failures = rows.filter((r) => r.status === 'FAIL');
 const warnings = rows.filter((r) => r.status === 'WARN');
 console.log(

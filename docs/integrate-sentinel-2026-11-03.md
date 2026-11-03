@@ -64,3 +64,29 @@ The owner has decided to build this engine. These points still apply when a key 
 ### Tests
 
 `server/test/nvidia-svd.test.js` runs a real local gRPC server on NVIDIA's proto, covering success, errors, timeout, malformed responses, no key, too long, oversize, re-encoding and audio removal. The live check is skipped because `NVIDIA_API_KEY` is not in the environment; **the hosted API has never been called from this code.**
+
+## Item 3: AI analyst summary
+
+- New: `server/src/analyst-summary.js`, `client/src/AnalystSummary.jsx`, and `POST /api/v1/analyses/:id/analyst-summary`. The route takes nothing from the client; its input comes from the stored report.
+- **Off by default** (`ANALYST_ENABLED`), like the headline summary, so plain `npm run demo` is unchanged. `npm run demo:ai*` turns it on. `ANALYST_AUTO=1` generates it when a report opens.
+- **Providers:** the existing `makeProvider` interface, plus a new `NvidiaSummaryProvider` (`integrate.api.nvidia.com/v1/chat/completions`, default model `nvidia/nemotron-3-ultra-550b-a55b`, confirmed on its build.nvidia.com page). The stub is built from the real outcomes and passes the same validator. **The NVIDIA provider has been tested with a mocked HTTP client only.**
+- **Validator**, beyond the requested schema:
+  - `overall` must be possible given the outcomes: no `likely_authentic` while any engine reports DETECTED or when none reports NOT_DETECTED, and no `likely_manipulated` with no DETECTED. A transcript cannot talk its way past this, because it runs on the real outcomes rather than on the model's reasoning.
+  - A reason may not contradict its engine's outcome.
+  - Decimals in the text must be real raw scores.
+  - The transcript engine and engines that never ran cannot be cited.
+  - Disagreement must be described when it exists and not invented when it does not.
+- **A rejected response's text is never returned by the API,** not even in the audit block. The headline summary keeps it in its audit record; this one does not.
+- **Placement:** below the engine rows, because the footer says "from the engine results above". It is on the screen and in the client PDF if generated. It is not in the server's JSON and PDF, because it is not stored or reproducible.
+- **Wording changed:** the report disclaimer and home-page line no longer say "No fused verdict", which is no longer accurate when this section is on. They still say there is no combined score, which remains true. The recorded sample keeps its old text as a snapshot.
+
+## Item 4: everything else in his repo
+
+Decisions and reasons are in `integrations/sentinel/PORT-STATUS.md`.
+
+- Parakeet ASR: skipped, Whisper covers it.
+- Content safety: skipped. It is not trivial to do honestly: its output format is unverified without a key, it would send the transcript to NVIDIA, and it answers a different question.
+- Image route: future work.
+- Audio, text and PDF routes: logged as claimed in the README and absent in the code.
+- His UI: not ported. Two ideas are logged (reports history, API rate limiting); neither is small, so neither was built.
+- Random confidence, `Math.random` fallback, string-match verdict and 50,000-character fake frame: not ported.

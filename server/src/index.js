@@ -16,6 +16,7 @@ import { engineStatuses } from './health.js';
 import { summaryConfig, summarise } from './news-summary.js';
 import { recoverInterruptedJobs } from './recovery.js';
 import { nvidiaConfigured, UPLOAD_NOTICE } from './nvidia-svd.js';
+import { analyse, analystConfig } from './analyst-summary.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -51,6 +52,7 @@ app.get('/api/v1/limits', (_, res) =>
     // Only present when the opt-in headline summary is on; with it off nothing about it is visible.
     ...(summaryConfig().enabled ? { news_summary: { enabled: true, provider: summaryConfig().provider, model: summaryConfig().model } } : {}),
     ...(contextTierEnabled() ? { context_tier: { enabled: true, disclosure: CONTEXT_TIER_DISCLOSURE } } : {}),
+    ...(analystConfig().enabled ? { analyst_summary: { enabled: true, auto: analystConfig().auto, provider: analystConfig().provider, model: analystConfig().model } } : {}),
     // Only present when an NVIDIA key is set: the upload screen must say that videos leave this computer.
     ...(nvidiaConfigured() ? { nvidia_upload: { notice: UPLOAD_NOTICE } } : {}),
   }),
@@ -203,6 +205,15 @@ app.get('/api/v1/analyses/:id/waveform', async (req, res) => {
 app.get('/api/v1/analyses/:id/results', async (req, res) => {
   const report = await getCompletedReport(req, res);
   if (report) res.json(report);
+});
+
+// AI analyst summary, on request. Absent (404) unless ANALYST_ENABLED. Takes nothing from the client: its input comes
+// only from the stored report. It never changes the report.
+app.post('/api/v1/analyses/:id/analyst-summary', async (req, res) => {
+  const config = analystConfig();
+  if (!config.enabled) return res.status(404).json({ detail: 'Not found' });
+  const report = await getCompletedReport(req, res);
+  if (report) res.json(await analyse(report, { config }));
 });
 
 app.get('/api/v1/analyses/:id/report.json', async (req, res) => {

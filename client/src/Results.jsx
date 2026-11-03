@@ -4,6 +4,7 @@ import { downloadPdf } from './reportPdf.js';
 import { FrameStrip, Waveform } from './Media.jsx';
 import { AuditPanel, DownloadLinks, RunStatus, StandingNote } from './Panels.jsx';
 import { ContextPanel } from './Context.jsx';
+import { AnalystSummary } from './AnalystSummary.jsx';
 import { DiagnosticsList, RecordedBanner, TranscriptDetail } from './Extras.jsx';
 
 // Shape + colour, so colour is never the only cue. Labels are verbatim.
@@ -247,6 +248,7 @@ function OpenSetCard({ openSet }) {
 export function Results({ report, frames, frameSrc, wave, rows, openSet, summary, filename, durationS, videoUrl, recorded, sample, onRestart }) {
   const canvas = useRef(null);
   const video = useRef(null);
+  const [analyst, setAnalyst] = React.useState(null);
   // Background only on the results page: it rotates, and does not react to the pointer.
   useBrain(canvas, { spin: 0.08, interactive: false, hover: false, frames: [{ x: 0.1, y: 0, scale: 1.1, dim: 0.22 }] });
 
@@ -275,7 +277,7 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
             </p>
             <div className="report-actions">
               <button type="button" className="btn-primary"
-                onClick={() => downloadPdf({ rows, filename, durationS, video: video.current, summary, disagreements: disagreementTexts(report) })}>
+                onClick={() => downloadPdf({ rows, filename, durationS, video: video.current, summary, disagreements: disagreementTexts(report), analyst })}>
                 <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 Download PDF report
               </button>
@@ -294,6 +296,7 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
           <section aria-live="polite" style={{ minWidth: 0 }}>
             <Disagreements report={report} />
             <Groups rows={rows} report={report} />
+            <AnalystSummary report={report} recorded={recorded} onResult={setAnalyst} />
             <ContextPanel context={report.context} recorded={recorded} />
             <DiagnosticsList diagnostics={report.diagnostics} />
             <OpenSetCard openSet={openSet} />

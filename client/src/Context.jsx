@@ -33,7 +33,7 @@ export function ageText(value, now = Date.now()) {
 export const SUMMARY_TITLE = 'AI-generated summary of headlines — not part of the forensic record';
 export const SUMMARY_FOOTER = 'This describes what the listed headlines say. It does not verify any claim and says nothing about the video.';
 export const RELEVANCE_CHIP = { relevant_found: 'Headlines match the search', partially_relevant: 'Related headlines only — none reports the claim', none_found: 'No related headlines', cannot_tell: 'Cannot tell' };
-const PROVIDER_NAME = { anthropic: 'Anthropic', ollama: 'Ollama', stub: 'a stub (canned text)' };
+const PROVIDER_NAME = { anthropic: 'Anthropic', nvidia: 'NVIDIA', ollama: 'Ollama', stub: 'a stub (canned text)' };
 
 export function summaryDisclosure(provider, n) {
   if (provider === 'ollama') return 'Runs on this computer. Nothing leaves it.';

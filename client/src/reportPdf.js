@@ -18,7 +18,9 @@ function frameJpeg(video) {
   } catch (e) { return null; }
 }
 
-export function downloadPdf({ rows, filename, durationS, video, summary, disagreements = [] }) {
+const OVERALL_PDF = { likely_manipulated: 'likely manipulated', likely_authentic: 'likely authentic', mixed_or_unclear: 'mixed or unclear' };
+
+export function downloadPdf({ rows, filename, durationS, video, summary, disagreements = [], analyst = null }) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 48;
   let y = M;
@@ -77,6 +79,29 @@ export function downloadPdf({ rows, filename, durationS, video, summary, disagre
     if (noteLines.length) { doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...MUTED); doc.text(noteLines, M, y + 4); y += noteLines.length * 13 + 4; }
     y += 12; doc.setDrawColor(...LINE); doc.line(M, y, W - M, y); y += 22;
   });
+
+  // Only when generated on screen, and only after the evidence. Validated text; labelled; never part of the server copies.
+  if (analyst?.result) {
+    const r = analyst.result;
+    const stub = analyst.audit?.provider === 'stub' ? 'STUB: canned text, not a real assessment. ' : '';
+    const body = [
+      `${stub}AI assessment: ${OVERALL_PDF[r.overall]}.`,
+      r.narrative,
+      ...r.reasons.map((x) => `${x.label}: ${x.point}`),
+      ...r.disagreements.map((x) => `Engine disagreement: ${x}`),
+      ...r.caveats.map((x) => `Caveat: ${x}`),
+      analyst.footer,
+    ];
+    const lines = body.flatMap((t) => doc.splitTextToSize(t, W - 2 * M));
+    if (y + 40 > H - 60) { doc.addPage(); y = M; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...MUTED);
+    doc.text('AI ANALYST SUMMARY · AI-GENERATED', M, y, { charSpace: 1.2 }); y += 18;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+    for (const line of lines) {
+      if (y > H - 60) { doc.addPage(); y = M; doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...MUTED); }
+      doc.text(line, M, y); y += 13;
+    }
+  }
 
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {

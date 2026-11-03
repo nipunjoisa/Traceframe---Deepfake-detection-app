@@ -17,6 +17,7 @@
     "demo:ai": "node scripts/demo-ai.mjs stub",
     "demo:ai:local": "node scripts/demo-ai.mjs ollama",
     "demo:ai:claude": "node scripts/demo-ai.mjs anthropic",
+    "demo:ai:nvidia": "node scripts/demo-ai.mjs nvidia",
     "preflight": "node scripts/preflight.mjs",
     "warm-news": "node scripts/warm-news.mjs",
     "syncnet": "cd syncnet-service && .venv/bin/uvicorn app:app --host 127.0.0.1 --port 9400",
