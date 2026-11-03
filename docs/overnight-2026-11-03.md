@@ -14,3 +14,8 @@
 ## Item 4: demo-day checklist
 - `docs/demo-day-checklist.md`, one page; clip tables copied from `docs/engines-demo-clips-final-2026-11-02.json`.
 - Decision: the 60 s stall limit is my choice (clip 2, the slowest, takes about 22 s); adjust if you prefer.
+
+## Item 2: larger local model trial
+- Disk 788 GB free (needed 20); `ollama pull qwen2.5:14b-instruct` (9.0 GB) done.
+- 14b regression: 6/18 validated, 12 rejected for an uncited sentence. FIFA not held, no-overlap regressed, so the default stays 7b (rule from the brief). Tables, seconds and memory pressure in `docs/summary-regression-2026-11-03.md`.
+- The 14b model stays pulled (9 GB) for later trials.
