@@ -90,3 +90,10 @@ Decisions and reasons are in `integrations/sentinel/PORT-STATUS.md`.
 - Audio, text and PDF routes: logged as claimed in the README and absent in the code.
 - His UI: not ported. Two ideas are logged (reports history, API rate limiting); neither is small, so neither was built.
 - Random confidence, `Math.random` fallback, string-match verdict and 50,000-character fake frame: not ported.
+
+## Item 5: docs
+
+- `CLAUDE.md`: the retirement is recorded, the old text is under "Retired rules (history)", and the replacement is described. New engine and summary are added to the map.
+- `README.md`: new engine, new section, NVIDIA key setup, upload notice, credit. The intro no longer claims there is never an overall reading.
+- `docs/demo-script.md`: "why no single score" is rewritten. New answers say plainly that this changed, why the assessment is separate from the evidence, and why it has no number.
+- `docs/demo-day-checklist.md`: new start options, NVIDIA key step (3b) with the terms and the faces problem, and updated "what not to claim".

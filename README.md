@@ -1,6 +1,6 @@
 # TraceFrame MERN: Layer 2 (Deepfake Detection V2)
 
-TraceFrame is a forensic orchestration platform: **Upload → Analyse → Report**. It sends a video to separate detection engines and reports what each engine checked, what it found, and how certain it is. It never produces a single fused score or a REAL/FAKE label. The authoritative design is [docs/LAYER2_Platform_Design_Document_FINAL.docx](docs/LAYER2_Platform_Design_Document_FINAL.docx).
+TraceFrame is a forensic orchestration platform: **Upload → Analyse → Report**. It sends a video to separate detection engines and reports what each engine checked, what it found, and how certain it is. Every engine's verdict stays separate and there is no numeric combined score. An optional, labelled [AI analyst summary](#ai-analyst-summary) can add a written overall assessment. The authoritative design is [docs/LAYER2_Platform_Design_Document_FINAL.docx](docs/LAYER2_Platform_Design_Document_FINAL.docx).
 
 ## Stack
 
@@ -76,6 +76,7 @@ The in-app **Engine status** panel and `GET /api/v1/engines` report each engine 
 | AASIST synthetic speech (ASVspoof2019 LA) | `audio.frequency.aasist` | Live |
 | Whisper transcription (context, not detection) | `context.semantic.whisper` | Live |
 | SyncNet audio-visual sync | `av.temporal.syncnet` | Awaiting model/SDK |
+| NVIDIA Synthetic Video Detector (hosted) | `fullscene.frequency.nvidia_svd` | Not configured until `NVIDIA_API_KEY` is set; see [below](#nvidia-synthetic-video-detector-hosted) |
 
 *Adapter ready, service offline* means the URL is set but the service is not answering. Start it, or unset the URL.
 
@@ -95,7 +96,7 @@ Layer 1 (the CLIP research model from dfd-v2, frozen at tag `layer1-v1.1`, check
 - **Loading:** real per-engine pipeline states from the job's `progress`; the percentage is settled stages over total.
 - **Results:** one row per engine (verdict label, raw output labelled as such, caution, warnings, limitations, transcript), the open-set card, the **frame strip** (FFmpeg thumbnails at DeepFakeBench's sampled times with its per-frame scores), the **waveform** (Whisper segments shaded), the **run-status** panel (which engines ran, were unavailable or failed, with wall-clock time), the **audit** panel (ingestion SHA-256, ffprobe facts, engine / model versions, Layer 1 encoder build), and JSON and server-PDF downloads. A client-side PDF is built from the same rows.
 - **▶ Recorded sample:** replays `client/src/samples/recorded-sample.json`, a snapshot of a **real** earlier run, labelled *Recorded sample*. Regenerate it with `npm run record-sample -- <analysisId> "<clip description>"`.
-- **No fused score, no REAL/FAKE label** anywhere; the smoke test asserts it.
+- **No numeric combined score and no bare REAL/FAKE label**; the smoke test asserts it. The optional AI analyst summary gives a labelled written assessment with no number.
 
 ### Scripts
 
@@ -151,3 +152,55 @@ Off by default (`NEWS_LLM_ENABLED=false`); with it off nothing changes and the e
 ## Full-scene generated-video engines (AIGVDet, DeMamba)
 
 Two more engines beside Layer 1 that look at the whole frame and its motion, served by `fullscene-service` (`sh fullscene-service/setup.sh` once, then `npm run demo` starts it on port 9500). They are separate engines, domain "full-scene visual", UNCALIBRATED, never combined; each records its training-data family and weights source, licence and SHA-256 on its card. AIGVDet's weights and code are academic-research-only; DeMamba's checkpoint is a **third-party fine-tune** (no official checkpoint exists) and is labelled so. Survey, go/no-go for D3, ReStraV and UNITE: `docs/fullscene-engine-survey.md`; sanity run: `docs/fullscene-sanity-2026-11-01.md`. **DeMamba is disabled by default** (it flagged 26% of real clips in the sanity run and its only checkpoint is an unverified third-party fine-tune); set `DEMAMBA_ENABLED=1` to run it.
+
+
+## NVIDIA Synthetic Video Detector (hosted)
+
+An optional engine that runs on NVIDIA's servers instead of this computer. **With a key set, each video (without its audio) is uploaded to NVIDIA for analysis**, and the upload screen shows a one-line notice saying so. With no key, nothing is uploaded and the engine reports "not configured" without affecting the headline or coverage.
+
+**Setup**
+
+1. Create a key at https://build.nvidia.com/nvidia/synthetic-video-detector.
+2. In your own terminal run `export NVIDIA_API_KEY=...`, or put it in the gitignored `server/.env`. Never commit it.
+3. Restart the API.
+
+**Before you set a key, read NVIDIA's terms.** The card shows these too:
+
+- NVIDIA's trial terms let it use uploads to improve its products, including AI models.
+- Its API page asks users not to upload faces or voices of people. Removing audio deals with voices but not faces, and two of the three demo clips show identifiable people.
+- Use is limited to internal test and evaluation, and its Evaluation License restricts disclosing test results without NVIDIA's written consent.
+
+**How it works**
+
+- **API:** bidirectional gRPC, not REST. Video is H.264 MP4 only; anything else is re-encoded first, and the card warns that this may reduce accuracy.
+- **Verdict:** NVIDIA's documented default threshold of 0.3, plus the margin gate used by the other uncalibrated engines. Probabilities from about 0.24 to 0.44 report INCONCLUSIVE.
+- **Limits:** `NVIDIA_SVD_MAX_MB` (100) and `NVIDIA_SVD_MAX_SECONDS` (300) are TraceFrame's own; NVIDIA documents none.
+- **Not yet run live:** it has been tested against a local server speaking NVIDIA's published interface, but not against NVIDIA's hosted service.
+
+Findings, sources and terms: `docs/integrate-sentinel-2026-11-03.md`.
+
+
+## AI analyst summary
+
+An optional report section, below the engine rows, in which an AI model writes an overall assessment from the engine results. It is labelled AI-generated and ends with "AI-generated from the engine results above; not itself a detector."
+
+- **Output:** likely manipulated, likely authentic, or mixed or unclear, with reasons per engine, disagreements, caveats and a short narrative. There is no numeric confidence.
+- **Input:** engine verdicts, raw scores, limitation notes, training-data families and the transcript. No video or frames. With a hosted provider, the transcript leaves this computer; the panel says so before you click.
+- **Validation:** text is shown only if it passes the server's checks. Every reason must name an engine in the report, it must mention disagreement and the DeepFakeBench shared family, and it may not claim certainty or give a numeric confidence. The overall value must also be possible given the real outcomes, so text spoken in a video cannot talk the model into a contradicting answer. Otherwise the panel says "The AI analyst summary could not be verified and is not shown".
+- **Separate from the evidence:** it does not change any verdict, the headline or coverage. It appears in the client PDF if generated, and not in the server's JSON and PDF, because it is not reproducible.
+
+**How to start it:** off by default (`ANALYST_ENABLED`). The `npm run demo:ai*` commands turn it on along with the headline summary. `ANALYST_AUTO=1` generates it when a report opens.
+
+| Command | Provider | Needs |
+|---|---|---|
+| `npm run demo:ai` | `stub`: canned text, labelled STUB | nothing |
+| `npm run demo:ai:local` | `ollama`: nothing leaves the computer | the local model |
+| `npm run demo:ai:claude` | `anthropic` | `export ANTHROPIC_API_KEY=...` |
+| `npm run demo:ai:nvidia` | `nvidia`: Nemotron through NVIDIA's chat API | `export NVIDIA_API_KEY=...` |
+
+Setting `NVIDIA_API_KEY` for `demo:ai:nvidia` also switches on the hosted detector, so videos are uploaded too.
+
+
+## Credits
+
+The hosted NVIDIA engine and the idea of a synthesis across all signals come from [HayreBuilds/sentinel](https://github.com/HayreBuilds/sentinel) (MIT). A reference copy with its history is in `integrations/sentinel/`, and `integrations/sentinel/PORT-STATUS.md` lists what was reused and what was left out. See `NOTICE`.

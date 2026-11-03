@@ -13,21 +13,30 @@ A running API ignores new flags, so a stale stack silently runs the wrong mode.
 | Mode | Command | Use when |
 |---|---|---|
 | Engines only | `npm run demo` | Default. No AI summary button. Safest. |
-| + stub summary | `npm run demo:ai` | To show the summary button without a model. The text is labelled "STUB: canned text, not a real summary". |
-| + local model | `npm run demo:ai:local` | To show a real AI summary of headlines, fully on this Mac (Ollama, `qwen2.5:7b-instruct`). Needs the model pulled and about 5 GB free memory. |
+| + stub AI | `npm run demo:ai` | To show the summary buttons without a model. The text is labelled STUB. |
+| + local model | `npm run demo:ai:local` | To show real AI summaries, fully on this Mac (Ollama, `qwen2.5:7b-instruct`). Needs the model pulled and about 5 GB free memory. |
+| + NVIDIA chat | `npm run demo:ai:nvidia` | To use Nemotron for the summaries. Needs section 3b. **Also uploads each video to NVIDIA.** Never run live before the demo unless you have rehearsed it. |
 
-DeMamba stays off in all three modes (`DEMAMBA_ENABLED` unset).
+The AI modes turn on both the headline summary and the **AI analyst summary**. `demo:ai:claude` also exists and needs `ANTHROPIC_API_KEY`. DeMamba stays off in every mode (`DEMAMBA_ENABLED` unset).
+
+## 3b. NVIDIA key (optional; skip for the safest demo)
+With no key, the NVIDIA row says "not configured", nothing is uploaded, and every other result stays the same. Decide this before the demo, not during it.
+- [ ] Read the terms in `docs/integrate-sentinel-2026-11-03.md`. NVIDIA's terms let it use uploads to improve its models and ask users not to upload faces. **Clips 1 and 2 show identifiable people; clip 3 does not.** Consider a key only with clip 3 or your own clips.
+- [ ] Showing NVIDIA's scores to an audience: its Evaluation License restricts disclosing test results without written consent. Check this with your supervisor first.
+- [ ] In your own terminal, before starting the stack: `export NVIDIA_API_KEY=...`. Never put it in a command you share, a screenshot or a commit.
+- [ ] Rehearse once. This engine has not yet been run against NVIDIA's real service, so its first live call should not be in front of an audience.
+- [ ] After starting: the upload screen must show the amber line saying videos are uploaded to NVIDIA.
 
 ## 4. News cache
 - [ ] `npm run warm-news` (about a minute, one request per 6 s). Expect one line per query: `ok` with a provider and article count, `empty` for the nonsense query (a real "no matching articles"), or `FAILED`. Re-run once if something FAILED. Cached answers are served for 7 days; an old one is labelled "cached N days ago".
 - [ ] Do not rely on live news during the demo; the cache is what you show. On the results page the **News context** button opens the headlines in a window; **Summarise with AI** sits below the divider there (only in the AI modes).
 
 ## 5. Preflight
-- [ ] `npm run preflight` must end **READY** with 0 failing. Expected: DeMamba "disabled (expected)"; the "AI summary" line matches the mode you started (OFF, stub, or ollama with `reachable yes`).
+- [ ] `npm run preflight` must end **READY** with 0 failing. Expected: DeMamba "disabled (expected)"; the "AI summary" and "AI analyst summary" lines match the mode you started (OFF, stub, or ollama with `reachable yes`); the NVIDIA engine shows "no key (expected)" and the "NVIDIA hosted detector" line says nothing is uploaded, unless you did section 3b.
 - [ ] NOT READY: read the first failing line, fix or restart that service once, re-run. If still failing, use the recording (section 7).
 
 ## 6. The three clips (Upload page, clips in `demo-clips/`; run `npm run demo:clips` if the folder is empty)
-Times are from the 2 Nov run on this Mac. Source: `docs/engines-demo-clips-final-2026-11-02.json`. "Whisper" is context only (no verdict). C2PA and container metadata appear in that source file but were removed from the platform afterwards.
+Times are from the 2 Nov run on this Mac. Source: `docs/engines-demo-clips-final-2026-11-02.json`. "Whisper" is context only (no verdict). C2PA and container metadata appear in that source file but were removed from the platform afterwards. Without a key, each clip also has an NVIDIA row showing INCONCLUSIVE (not configured), which does not change the headline.
 
 **1_real_face.mp4 (~14 s)**: headline "No signals detected by the engines that ran (uncalibrated)".
 | Engine | Verdict |
@@ -70,7 +79,9 @@ If a headline or verdict differs from this table, say so plainly: the engines ar
 
 ## 9. What NOT to claim
 - No accuracy, detection-rate or reliability figure for the platform. Nothing here is calibrated or benchmarked end to end.
-- No "real" or "fake" statement about any clip. The platform reports what each engine found; NOT_DETECTED is not evidence of authenticity.
+- No "real" or "fake" statement about any clip in your own voice. The platform reports what each engine found; NOT_DETECTED is not evidence of authenticity.
+- The AI analyst summary is an AI model's written reading of the results: not a detector, no measured accuracy, can differ between runs. Attribute it ("the AI summary reads this as..."). Do not say its "likely authentic" clears a clip.
+- NVIDIA's "85.64%" is NVIDIA's own figure on its internal benchmark. Do not quote it as this platform's accuracy.
 - The four DeepFakeBench models are one family (same training data): agreement among them is not independent corroboration.
-- News headlines and the AI summary are context only. The summary may summarise but never judges, can be wrong, and is not part of the forensic record or the report.
+- News headlines and the headline AI summary are context only. That summary may summarise but never judges, can be wrong, and is not part of the forensic record or the report.
 - Layer 1 NOT_DETECTED is weak evidence on closed-source generators. DeMamba is built but off; do not say it is running.
