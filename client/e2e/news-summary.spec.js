@@ -58,7 +58,7 @@ test('summary OK: neutral chip, citations jump to the article, footer, audit pan
   await button.click();
   const box = page.getByTestId('news-summary');
   await expect(box).toContainText('AI-generated summary of headlines — not part of the forensic record');
-  await expect(page.getByTestId('relevance-chip')).toHaveText('Partly relevant');
+  await expect(page.getByTestId('relevance-chip')).toHaveText('Related headlines only — none reports the claim');
   await expect(box).toContainText('It does not verify any claim and says nothing about the video.');
   await expect(box).toContainText('Not covered by these headlines');
   expect(calls).toBe(1);

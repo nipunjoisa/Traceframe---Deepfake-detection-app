@@ -167,3 +167,13 @@ test('secret hygiene: a fake key appears in no log, response, audit record, PDF 
     Object.assign(console, orig);
   }
 });
+
+test('the system prompt defines the four relevance levels (claim vs same topic) and keeps the citation and key rules', () => {
+  assert.match(SYSTEM_PROMPT, /"relevant_found": at least one headline reports the specific claim/);
+  assert.match(SYSTEM_PROMPT, /"partially_relevant": the headlines concern the same people, organisations, events or topic, but NONE reports the specific claim/);
+  assert.match(SYSTEM_PROMPT, /state plainly that none reports the claim/);
+  assert.match(SYSTEM_PROMPT, /"none_found": no headline shares the people, organisations or topic/);
+  assert.match(SYSTEM_PROMPT, /"cannot_tell": the search text is too vague/);
+  assert.match(SYSTEM_PROMPT, /All four keys/);
+  assert.match(SYSTEM_PROMPT, /Never write ranges such as \[2-6\]/);
+});
