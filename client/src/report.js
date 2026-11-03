@@ -29,7 +29,8 @@ export function engineRows(report) {
     version: f.provenance?.engine_version ?? null,
     calibration: f.calibration ?? null,
     reason: f.inconclusive_reason || null,
-    durationMs: typeof f.execution?.duration_ms === 'number' ? f.execution.duration_ms : null,
+    // An engine that was never called has no run time to show.
+    durationMs: typeof f.execution?.duration_ms === 'number' && f.execution.status !== 'UNAVAILABLE' ? f.execution.duration_ms : null,
     warnings: f.warnings || [],
     runtime: f.runtime || null,
     // Container-metadata engine: anomalies it reports and the values it observed (no other engine sends these).

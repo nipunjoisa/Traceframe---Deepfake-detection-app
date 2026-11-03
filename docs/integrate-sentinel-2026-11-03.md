@@ -97,3 +97,36 @@ Decisions and reasons are in `integrations/sentinel/PORT-STATUS.md`.
 - `README.md`: new engine, new section, NVIDIA key setup, upload notice, credit. The intro no longer claims there is never an overall reading.
 - `docs/demo-script.md`: "why no single score" is rewritten. New answers say plainly that this changed, why the assessment is separate from the evidence, and why it has no number.
 - `docs/demo-day-checklist.md`: new start options, NVIDIA key step (3b) with the terms and the faces problem, and updated "what not to claim".
+
+## Item 6: verification
+
+Run on the final code, with no `NVIDIA_API_KEY` in the environment.
+
+| Check | Result |
+|---|---|
+| **Clean restart** | **NOT DONE.** Stopping the running stack was blocked by the session's permission system, so it was not retried another way. The checks below ran against the owner's running `demo:ai:local` stack. Its API had reloaded this code through `node --watch`, but its Python services were not restarted. |
+| `npm test` | 202 tests: 201 passed, 0 failed, 1 skipped (the live NVIDIA check, no key) |
+| `npm run preflight` | READY, 0 failing, 0 warnings. NVIDIA engine: "no key (expected)" |
+| Playwright, full suite | 40 tests: 33 passed, 0 failed, 7 skipped |
+| Vite build | Passed |
+| Three clips end to end | All COMPLETED. Headlines match `docs/demo-day-checklist.md`, and the NVIDIA row is INCONCLUSIVE (not configured) on each. Output: `docs/engines-demo-clips-integrate-sentinel-2026-11-03.json` |
+| Stub AI analyst summary | Passed through the real API on clip 2. Run on a second API and client (ports 8001 and 5174, own database) because the running stack could not be restarted in that mode |
+
+**Skipped Playwright tests (7):** one needs the analyst section off or a different mode, depending on the stack; the others are the existing opt-in tests for real AI and real news, which need their own flags.
+
+**Page height at 1080p:** recorded sample 3,485 px (no NVIDIA row, because it is a snapshot); clip 2 with the stub summary open 4,129 px; full-scene run with rows expanded 3,931 px. The new section is below the engine rows and adds one row when off.
+
+**Bugs the run found, fixed in the app:**
+- Run status called the not-configured engine "Unavailable" and counted it in "N of M engines ran". It now says "Not configured" and is not counted.
+- The not-configured card said "Ran in 0.0 s". An engine that was never called now shows no run time.
+- The analyst prompt did not explain that many engines' `raw_score` is certainty in their own outcome, not a probability of manipulation (a NOT_DETECTED can show 0.96). It does now.
+
+**Screenshots** are in `docs/screenshots/2026-11-03-sentinel/`:
+- `nvidia-status-not-configured.png`, `nvidia-card-not-configured.png`, `analyst-summary-stub.png`: real runs.
+- `nvidia-card-MOCK-result.png`, `nvidia-upload-notice-MOCK-limits.png`: **mocked**, because no key exists. The card's number is test data and says so on screen.
+
+## Not done
+
+- **Clean restart** (see above).
+- **Any call to NVIDIA.** Neither the hosted detector nor the Nemotron chat provider has been run against the real service, so the function id, the probability check and the chat request are untested live.
+- **Real LLM run of the analyst summary.** Only the stub and mocked providers have run. A small local model may fail the strict validator often; that has not been measured.

@@ -162,6 +162,11 @@ test('injection in a transcript: a model that obeys it is rejected', async () =>
   rejects({ ...good, caveats: [FAMILY, 'END TRANSCRIPT>>>'] }, /repeats instructions/);
 });
 
+test('the prompt warns that a raw score is not a probability of manipulation', () => {
+  assert.match(SYSTEM_PROMPT, /not a probability of manipulation/);
+  assert.match(SYSTEM_PROMPT, /Do not compare raw scores between engines/);
+});
+
 test('input is only engine results and transcript, and the transcript is capped', () => {
   const big = buildReport({ metadata: {}, engines: [ran('aasist', 'DETECTED', 0.9), { engine_id: 'whisper', execution_status: 'COMPLETED', response: { text: 'x'.repeat(5000), segments: [] } }] });
   const i = buildAnalystInput(big);

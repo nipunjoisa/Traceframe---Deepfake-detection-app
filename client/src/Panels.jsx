@@ -13,6 +13,7 @@ const completed = (f) => (f.execution ? f.execution.status === 'COMPLETED' : f.p
 function stateOf(f) {
   if (!f.execution && !f.placeholder) return { label: completed(f) ? 'Ran (older report: status not recorded)' : 'Did not run', tone: 'c-ash' };
   if (f.placeholder) return { label: 'Placeholder, not run', tone: 'c-ash' };
+  if (f.inconclusive_reason === 'not_configured') return { label: 'Not configured', tone: 'c-ash' };
   switch (f.execution?.status) {
     case 'COMPLETED': return { label: f.informational ? 'Ran (context)' : 'Ran', tone: '' };
     case 'UNAVAILABLE': return { label: 'Unavailable', tone: 'c-ash' };
@@ -24,11 +25,13 @@ function stateOf(f) {
 export function RunStatus({ report }) {
   const findings = report.findings;
   const ran = findings.filter((f) => completed(f) && !f.placeholder).length;
+  // An optional engine with no key is listed below but was never part of this run, so it is not counted.
+  const expected = findings.filter((f) => f.inconclusive_reason !== 'not_configured').length + report.skipped.length;
   return (
     <section style={section} aria-label="Engine run status">
       <div>
         <p className="t-label c-amber">Run status</p>
-        <h2 className="t-h2xs" style={{ marginTop: 6 }}>{ran} of {findings.length + report.skipped.length} engines ran</h2>
+        <h2 className="t-h2xs" style={{ marginTop: 6 }}>{ran} of {expected} engines ran</h2>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,3fr) minmax(0,2fr) minmax(0,1fr)', columnGap: 18 }}>
         {['Engine', 'State', 'Time'].map((h) => <p key={h} className="t-label-sm c-ash" style={{ paddingBottom: 8 }}>{h}</p>)}

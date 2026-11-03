@@ -310,7 +310,8 @@ export function normalizeFinding(raw) {
     notes: placeholder ? `PLACEHOLDER: ${notes}` : notes,
     placeholder,
     // Limitations and warnings travel with the result so the report and UI always show them.
-    limitations: ran ? stringList(response.limitations?.length ? response.limitations : entry.limitations) : [],
+    // An engine waiting for a key shows its limitations too: they include the terms to read before adding one.
+    limitations: ran ? stringList(response.limitations?.length ? response.limitations : entry.limitations) : reason === 'not_configured' ? stringList(entry.limitations) : [],
     warnings: ran ? stringList(response.warnings, 10, 400) : [],
     // What actually happened when the engine was called (COMPLETED / UNAVAILABLE / FAILED), and how long it took.
     execution: { status: raw.execution_status ?? null, duration_ms: asConfidence(raw.duration_ms) },
