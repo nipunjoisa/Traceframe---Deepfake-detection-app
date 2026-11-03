@@ -10,3 +10,6 @@
 - New definitions and chip texts as briefed; schema and validation untouched (all 16 summary tests pass, one new test pins the definitions).
 - `scripts/summary-regression.mjs` added (by hand, local Ollama). After the definitions and two prompt revisions the 7b model still answers none_found for FIFA/Yamal (and for the synthetic same-people-different-event case); revision 1 made another fixture worse; I reverted to the plain definitions. Reported honestly in `docs/summary-regression-2026-11-02.md`, with the live results: Nancy Reagan "Related headlines only", FIFA "No related headlines" (still an overclaim).
 - **Decision taken:** not loosening validation, and not adding an entity-overlap rule, because the brief forbids changing validator strictness.
+
+## 3. Sample video links (done, investigation only)
+`docs/sample-videos-status.md`. The sample folder (`layer2-demo/sample_videos`) has no dangling links; the dangling ones are in `dfd-data/scratch/p38_infer_test` (cocovideo 200/200, df26 200/200, ffpp_df40 100/200). Cause: `dfd-data/logs/m47_cleanup.log`, 27 Oct 16:27, deleted the extracted datasets; the CoCoVideo zip had been 0 bytes since 22 Oct (Drive quota). Four real CoCoVideo clips survive byte-identical in `layer2-demo/sample_videos/cocovideo_100/_unused_from_aborted_runs`; no fake CoCoVideo clip exists anywhere. Nothing downloaded or restored.
