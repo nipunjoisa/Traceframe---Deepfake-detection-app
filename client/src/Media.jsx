@@ -40,12 +40,10 @@ export function FrameStrip({ frames, srcFor }) {
   );
 }
 
-// Peak envelope from FFmpeg, with Whisper's real segment boundaries shaded.
-export function Waveform({ wave, transcript }) {
+// Peak envelope from FFmpeg.
+export function Waveform({ wave }) {
   if (!wave?.has_audio || !wave.peaks?.length) return null;
   const n = wave.peaks.length;
-  const duration = wave.duration_s || 1;
-  const segments = transcript?.segments ?? [];
   return (
     <section style={section} aria-label="Audio waveform">
       <div>
@@ -53,14 +51,10 @@ export function Waveform({ wave, transcript }) {
         <h2 className="t-h2xs" style={{ marginTop: 6 }}>Waveform · {seconds(wave.duration_s)}</h2>
       </div>
       <svg viewBox={`0 0 ${n} 100`} preserveAspectRatio="none" role="img" aria-label="Audio waveform" style={{ width: '100%', height: 110, display: 'block' }}>
-        {segments.map((seg, i) => (
-          <rect key={i} x={(seg.start / duration) * n} width={Math.max(0.5, ((seg.end - seg.start) / duration) * n - 1)} y="0" height="100" fill="var(--color-electric-iris)" opacity="0.22" />
-        ))}
         {wave.peaks.map((p, i) => (
           <rect key={i} x={i + 0.15} width="0.7" y={50 - p * 46} height={Math.max(1, p * 92)} fill="currentColor" opacity="0.8" />
         ))}
       </svg>
-      {segments.length > 0 && <p className="t-caption c-ash">Shaded: transcript segments from Whisper.</p>}
     </section>
   );
 }

@@ -65,7 +65,7 @@ test('key, UNCHECKED: default unticked, zero NVIDIA calls, row says not requeste
   await expect(row(page)).not.toContainText('Ran in');
   const status = page.getByRole('region', { name: 'Engine run status' });
   await expect(status).toContainText('Not requested');
-  await expect(status).toContainText('9 of 9 engines ran');
+  await expect(status).toContainText('8 of 8 engines ran');
   await expect(auditLine(page)).toContainText('no');
   await row(page).screenshot({ path: path.join(shots, 'row-key-unchecked.png') });
 });

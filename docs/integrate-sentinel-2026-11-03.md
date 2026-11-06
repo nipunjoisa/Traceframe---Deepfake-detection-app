@@ -171,3 +171,7 @@ The owner will use this engine for demonstration only, under NVIDIA's trial term
 **Skipped in this run:** the stub analyst browser test needs a stub-mode stack, and the running stack is in Ollama mode. The stub's server tests passed.
 
 Screenshots: `docs/screenshots/2026-11-03-nvidia-opt-in/`. Files with `MOCK` in the name show the local mock's test data.
+
+## Later change: Whisper removed
+
+The owner removed Whisper from the platform on 3 Nov 2026. The analyst now receives engine results only, so what this document says about transcripts describes the earlier state. `normalize.js` hides Whisper rows on older stored jobs.

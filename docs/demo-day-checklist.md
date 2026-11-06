@@ -18,7 +18,7 @@ A running API ignores new flags, so a stale stack silently runs the wrong mode.
 | Engines only | `npm run demo` | Default. No AI summary button. Safest. |
 | + stub AI | `npm run demo:ai` | To show the summary buttons without a model. The text is labelled STUB. |
 | + local model | `npm run demo:ai:local` | To show real AI summaries, fully on this Mac (Ollama, `qwen2.5:7b-instruct`). Needs the model pulled and about 5 GB free memory. |
-| + NVIDIA chat | `npm run demo:ai:nvidia` | To use Nemotron for the analyst summary. Needs section 3b. It sends the transcript to NVIDIA, and only for uploads whose NVIDIA box was ticked. The headline summary stays off. Rehearse it first. |
+| + NVIDIA chat | `npm run demo:ai:nvidia` | To use Nemotron for the analyst summary. Needs section 3b. It sends the engine results to NVIDIA, and only for uploads whose NVIDIA box was ticked. The headline summary stays off. Rehearse it first. |
 
 The AI modes turn on both the headline summary and the **AI analyst summary**. `demo:ai:claude` also exists and needs `ANTHROPIC_API_KEY`. DeMamba stays off in every mode (`DEMAMBA_ENABLED` unset).
 
@@ -48,7 +48,7 @@ Demonstration only, under NVIDIA's trial terms: no uploads of faces, no publishi
 - [ ] NOT READY: read the first failing line, fix or restart that service once, re-run. If still failing, use the recording (section 7).
 
 ## 6. The three clips (Upload page, clips in `demo-clips/`; run `npm run demo:clips` if the folder is empty)
-Times are from the 2 Nov run on this Mac. Source: `docs/engines-demo-clips-final-2026-11-02.json`. "Whisper" is context only (no verdict). C2PA and container metadata appear in that source file but were removed from the platform afterwards. Each clip also has an NVIDIA row showing INCONCLUSIVE ("needs NVIDIA_API_KEY" with no key, "Not requested for this upload" with a key and the box unticked), which does not change the headline.
+Times are from the 2 Nov run on this Mac. Source: `docs/engines-demo-clips-final-2026-11-02.json`. Whisper, C2PA and container metadata appear in that source file but were removed from the platform afterwards. Each clip also has an NVIDIA row showing INCONCLUSIVE ("needs NVIDIA_API_KEY" with no key, "Not requested for this upload" with a key and the box unticked), which does not change the headline.
 
 **1_real_face.mp4 (~14 s)**: headline "No signals detected by the engines that ran (uncalibrated)".
 | Engine | Verdict |

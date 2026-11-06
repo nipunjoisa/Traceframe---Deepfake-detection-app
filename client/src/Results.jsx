@@ -5,7 +5,7 @@ import { FrameStrip, Waveform } from './Media.jsx';
 import { AuditPanel, DownloadLinks, RunStatus, StandingNote } from './Panels.jsx';
 import { ContextPanel } from './Context.jsx';
 import { AnalystSummary } from './AnalystSummary.jsx';
-import { DiagnosticsList, RecordedBanner, TranscriptDetail } from './Extras.jsx';
+import { DiagnosticsList, RecordedBanner } from './Extras.jsx';
 
 // Shape + colour, so colour is never the only cue. Labels are verbatim.
 const VERDICTS = {
@@ -162,8 +162,6 @@ function Row({ en, i, shared, showConfidence = true }) {
           {en.caution && (hide(en.caution) ? <p className="t-label-sm c-amber">UNCALIBRATED</p> : <p className="t-caption c-amber">⚠ {en.caution}</p>)}
           {en.warnings.map((w) => <p key={w} className="t-caption c-amber">⚠ {w}</p>)}
           {own.length > 0 && <Limitations items={own} />}
-          {en.transcript && <p className="t-body c-mist" style={{ fontStyle: 'italic' }}>“{typeof en.transcript === 'string' ? en.transcript : en.transcript.text || JSON.stringify(en.transcript)}”</p>}
-          <TranscriptDetail transcript={en.transcript} />
           {en.evidenceItems?.length > 0 && (
             <details>
               <summary className="t-caption c-ash" style={{ cursor: 'pointer' }}>Evidence reported by this engine ({en.evidenceItems.length})</summary>
@@ -309,7 +307,7 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
             {wave?.has_audio && wave.peaks?.length > 0 && (
               <details className="media-collapse" style={{ marginTop: 'var(--spacing-18)' }}>
                 <summary className="t-label c-amber" style={{ cursor: 'pointer' }}>Audio waveform</summary>
-                <Waveform wave={wave} transcript={rows.find((r) => r.transcript)?.transcript} />
+                <Waveform wave={wave} />
               </details>
             )}
             <RunStatus report={report} />

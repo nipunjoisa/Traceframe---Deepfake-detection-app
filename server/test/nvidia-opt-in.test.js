@@ -15,7 +15,7 @@ const exec = promisify(execFile);
 const KEY = 'dummy-test-key-not-real';
 const uri = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017/traceframe_test';
 
-for (const name of ['LAYER1_API_URL', 'DEEPFAKEBENCH_API_URL', 'DEEPFAKEBENCH_EFFNB4_API_URL', 'DEEPFAKEBENCH_UCF_API_URL', 'DEEPFAKEBENCH_SPSL_API_URL', 'AASIST_API_URL', 'WHISPER_API_URL', 'SYNCNET_API_URL', 'AIGVDET_API_URL', 'DEMAMBA_API_URL']) process.env[name] = '';
+for (const name of ['LAYER1_API_URL', 'DEEPFAKEBENCH_API_URL', 'DEEPFAKEBENCH_EFFNB4_API_URL', 'DEEPFAKEBENCH_UCF_API_URL', 'DEEPFAKEBENCH_SPSL_API_URL', 'AASIST_API_URL', 'SYNCNET_API_URL', 'AIGVDET_API_URL', 'DEMAMBA_API_URL']) process.env[name] = '';
 process.env.LAYER1_SUBPROCESS = 'off';
 process.env.LAYER1_PYTHON = '/nonexistent';
 process.env.ANALYST_ENABLED = '1';
@@ -111,11 +111,11 @@ test('only the exact ticked value counts: anything else sends nothing', async (t
 test('not requested is excluded from coverage: the summary matches a run without the engine', async (t) => {
   if (skip(t)) return;
   const { report } = await upload();
-  assert.equal(report.summary.counts.total, report.findings.filter((f) => !f.informational && !['not_requested', 'not_configured'].includes(f.inconclusive_reason)).length);
+  assert.equal(report.summary.counts.total, report.findings.filter((f) => !['not_requested', 'not_configured'].includes(f.inconclusive_reason)).length);
   assert.ok(!/not_requested/.test(JSON.stringify(report.summary)));
 });
 
-test('the NVIDIA analyst sends no transcript for an unticked upload', async (t) => {
+test('the NVIDIA analyst sends nothing for an unticked upload', async (t) => {
   if (skip(t)) return;
   const { id } = await upload();
   const out = await (await fetch(`${base}/api/v1/analyses/${id}/analyst-summary`, { method: 'POST' })).json();

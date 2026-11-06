@@ -97,7 +97,7 @@ test('MOCK rejected analyst output: only the plain message is shown', async ({ p
   } }));
   await analyse(page, '3_tts_no_face.mp4');
   const section = page.getByTestId('analyst-summary');
-  await expect(section).toContainText('Sends the engine results and the transcript to Anthropic. No video or frames are sent.');
+  await expect(section).toContainText('Sends the engine results to Anthropic. No video or frames are sent.');
   await section.getByRole('button', { name: 'Generate AI analyst summary' }).click();
   await expect(section).toHaveAttribute('data-state', 'rejected');
   await expect(section).toContainText('could not be verified and is not shown');

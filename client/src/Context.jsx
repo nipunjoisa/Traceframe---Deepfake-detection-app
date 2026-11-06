@@ -38,7 +38,7 @@ const PROVIDER_NAME = { anthropic: 'Anthropic', nvidia: 'NVIDIA', ollama: 'Ollam
 export function summaryDisclosure(provider, n) {
   if (provider === 'ollama') return 'Runs on this computer. Nothing leaves it.';
   if (provider === 'stub') return 'Stub summariser: canned text, nothing is sent anywhere.';
-  return `Sends your search text and these ${n} headlines to ${PROVIDER_NAME[provider] ?? provider}. No video, frames or transcript are sent.`;
+  return `Sends your search text and these ${n} headlines to ${PROVIDER_NAME[provider] ?? provider}. No video or frames are sent.`;
 }
 
 // Turns "[2][3]" in a validated summary into buttons that scroll to and highlight the matching article.

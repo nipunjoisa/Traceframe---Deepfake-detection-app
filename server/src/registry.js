@@ -173,19 +173,6 @@ export const ENGINE_REGISTRY = {
     validation_note: 'Validated only on ASVspoof2019 LA; real-world audio is outside the validated range.',
     requires: ['audio'],
   },
-  // Context understanding, not detection: reports a transcript, never
-  // DETECTED/NOT_DETECTED (design doc section 12A).
-  whisper: {
-    engine_id: 'context.semantic.whisper',
-    domain: 'Context',
-    technique: 'Semantic',
-    label: 'Whisper speech transcription',
-    env: 'WHISPER_API_URL',
-    // Transcription on CPU is the slowest engine.
-    timeout_ms: 180000,
-    informational: true,
-    requires: ['audio'],
-  },
   syncnet: {
     engine_id: 'av.temporal.syncnet',
     domain: 'AV',

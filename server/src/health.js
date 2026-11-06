@@ -12,7 +12,7 @@ export const ENGINE_STATUS = {
   KEY_SET: 'Key set, not health-checked',
 };
 
-// Health URL for an adapter endpoint such as http://127.0.0.1:9000/transcribe.
+// Health URL for an adapter endpoint such as http://127.0.0.1:9100/score.
 export function healthUrl(serviceUrl) {
   const url = new URL(serviceUrl);
   return `${url.origin}/health`;

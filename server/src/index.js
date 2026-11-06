@@ -216,7 +216,7 @@ app.post('/api/v1/analyses/:id/analyst-summary', async (req, res) => {
   if (!config.enabled) return res.status(404).json({ detail: 'Not found' });
   const report = await getCompletedReport(req, res);
   if (!report) return;
-  // The NVIDIA chat provider would send the transcript to NVIDIA, so it needs the same per-upload opt-in as the video.
+  // The NVIDIA chat provider would send the engine results to NVIDIA, so it needs the same per-upload opt-in as the video.
   if (config.provider === 'nvidia' && report.audit.nvidia?.requested !== true) return res.json({ status: 'failed', not_requested: true, message: NVIDIA_ANALYST_NOT_REQUESTED });
   res.json(await analyse(report, { config }));
 });

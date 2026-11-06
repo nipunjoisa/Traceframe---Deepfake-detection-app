@@ -7,7 +7,6 @@ TraceFrame is a forensic orchestration platform: **Upload → Analyse → Report
 - React + Vite client (`client/`)
 - Express/Node API (`server/`), MongoDB via Mongoose for jobs and results, FFmpeg/FFprobe for media handling
 - Model services, each a small Python FastAPI app reached by URL:
-  - `whisper-service/`: faster-whisper transcription
   - `aasist-service/`: AASIST synthetic-speech detection
   - `deepfakebench-service/`: DeepfakeBench Xception face-forgery detection
 
@@ -22,7 +21,6 @@ Requires Node.js 20+, MongoDB 7+, FFmpeg/FFprobe, Python 3.11, and `cmake` + `li
 ```bash
 npm install
 cp .env.example server/.env            # the API reads server/.env
-(cd whisper-service && python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt)
 aasist-service/setup.sh                # official AASIST code + ASVspoof2019 LA weights
 deepfakebench-service/setup.sh         # official DeepfakeBench code + FF++ Xception weights (checksummed)
 npm run demo:clips                     # builds the three demo clips into demo-clips/
@@ -31,17 +29,16 @@ npm run demo:clips                     # builds the three demo clips into demo-c
 ### Start, in this order
 
 ```bash
-npm run demo          # 1. starts MongoDB (via brew services if needed), then API + client, Whisper, AASIST, DeepfakeBench
+npm run demo          # 1. starts MongoDB (via brew services if needed), then API + client, AASIST, DeepfakeBench
 npm run preflight     # 2. in a second terminal: must print READY
 ```
 
-`npm run demo` skips anything already running, waits for each health check, and prints the URLs. Ctrl+C stops what it started. Model services can take up to a minute on first start (Whisper downloads its model once). You can also start each piece by hand in this order: MongoDB → `npm run whisper` → `npm run aasist` → `npm run deepfakebench` → `npm run dev`.
+`npm run demo` skips anything already running, waits for each health check, and prints the URLs. Ctrl+C stops what it started. Model services can take up to a minute on first start. You can also start each piece by hand in this order: MongoDB → `npm run aasist` → `npm run deepfakebench` → `npm run dev`.
 
 | Service | URL | Health |
 |---|---|---|
 | Client (open this) | http://localhost:5173 | — |
 | API | http://localhost:8000 | `/health`, `/api/v1/engines` |
-| Whisper | http://127.0.0.1:9000 | `/health` |
 | AASIST | http://127.0.0.1:9100 | `/health` |
 | DeepfakeBench | http://127.0.0.1:9200 | `/health` |
 | Layer 1 (frozen `layer1_v1`) | http://127.0.0.1:9300 | `/health` |
@@ -51,7 +48,6 @@ npm run preflight     # 2. in a second terminal: must print READY
 
 | Variable | Demo value | Notes |
 |---|---|---|
-| `WHISPER_API_URL` | `http://127.0.0.1:9000/transcribe` | unset → engine offline (expected) |
 | `AASIST_API_URL` | `http://127.0.0.1:9100/score` | |
 | `DEEPFAKEBENCH_API_URL` | `http://127.0.0.1:9200/score` | |
 | `LAYER1_API_URL` | `http://127.0.0.1:9300/analyse` | warm Layer 1 service; if unreachable the API runs `python -m dfd.infer` once (disable with `LAYER1_SUBPROCESS=off`; overrides `LAYER1_PYTHON`, `LAYER1_REPO`, `LAYER1_CHECKPOINT`) |
@@ -59,7 +55,7 @@ npm run preflight     # 2. in a second terminal: must print READY
 | `OOD_THRESHOLD` | empty | ignored: Layer 1's unseen-content score is reported raw and never interpreted |
 | `MAX_UPLOAD_MB` | `100` | |
 | `AUDIO_MAX_SECONDS` | `120` | audio engines analyse only the first N seconds of longer videos |
-| `<ENGINE>_TIMEOUT_MS`, `ENGINE_TIMEOUT_MS` | defaults | Whisper 180 s, AASIST 60 s, DeepfakeBench 180 s, Layer 1 120 s |
+| `<ENGINE>_TIMEOUT_MS`, `ENGINE_TIMEOUT_MS` | defaults | AASIST 60 s, DeepfakeBench 180 s, Layer 1 120 s |
 | `GDELT_CACHE_TTL_HOURS`, `GDELT_RETRY_DELAY_MS`, `GDELT_TIMEOUT_MS` | 24 / 5000 / 20000 | news search cache and retry |
 | `GOOGLE_FACTCHECK_API_KEY` | empty | optional |
 
@@ -74,7 +70,6 @@ The in-app **Engine status** panel and `GET /api/v1/engines` report each engine 
 | Layer 1 unified detector (CLIP ViT-B/16, frozen `layer1_v1`) | `face.spatial.layer1` | Live (`npm run layer1`); weak on commercial generators, see below |
 | DeepfakeBench face-forgery (Xception, FF++) | `face.spatial.deepfakebench` | Live |
 | AASIST synthetic speech (ASVspoof2019 LA) | `audio.frequency.aasist` | Live |
-| Whisper transcription (context, not detection) | `context.semantic.whisper` | Live |
 | SyncNet audio-visual sync | `av.temporal.syncnet` | Awaiting model/SDK |
 | NVIDIA Synthetic Video Detector (hosted) | `fullscene.frequency.nvidia_svd` | Opt-in per upload; needs `NVIDIA_API_KEY`; see [below](#nvidia-synthetic-video-detector-hosted) |
 
@@ -94,20 +89,20 @@ Layer 1 (the CLIP research model from dfd-v2, frozen at tag `layer1-v1.1`, check
 `client/` is a Vite + React app implementing the Flask-template design (hero / how it works / upload slides, live loading page, report). Everything shown as an analysis result comes from the API:
 
 - **Loading:** real per-engine pipeline states from the job's `progress`; the percentage is settled stages over total.
-- **Results:** one row per engine (verdict label, raw output labelled as such, caution, warnings, limitations, transcript), the open-set card, the **frame strip** (FFmpeg thumbnails at DeepFakeBench's sampled times with its per-frame scores), the **waveform** (Whisper segments shaded), the **run-status** panel (which engines ran, were unavailable or failed, with wall-clock time), the **audit** panel (ingestion SHA-256, ffprobe facts, engine / model versions, Layer 1 encoder build), and JSON and server-PDF downloads. A client-side PDF is built from the same rows.
+- **Results:** one row per engine (verdict label, raw output labelled as such, caution, warnings, limitations), the open-set card, the **frame strip** (FFmpeg thumbnails at DeepFakeBench's sampled times with its per-frame scores), the **waveform**, the **run-status** panel (which engines ran, were unavailable or failed, with wall-clock time), the **audit** panel (ingestion SHA-256, ffprobe facts, engine / model versions, Layer 1 encoder build), and JSON and server-PDF downloads. A client-side PDF is built from the same rows.
 - **▶ Recorded sample:** replays `client/src/samples/recorded-sample.json`, a snapshot of a **real** earlier run, labelled *Recorded sample*. Regenerate it with `npm run record-sample -- <analysisId> "<clip description>"`.
 - **No numeric combined score and no bare REAL/FAKE label**; the smoke test asserts it. The optional AI analyst summary gives a labelled written assessment with no number.
 
 ### Scripts
 
-`npm run demo` (start everything), `npm run preflight`, `npm run layer1|whisper|aasist|deepfakebench` (one service), `npm run demo:clips`, `npm run record-sample`, `node scripts/analyse-clips.mjs [--out file.json]` (run every demo clip through the real API), `npm test` (server), `cd client && npx playwright test` (UI smoke test against the running stack).
+`npm run demo` (start everything), `npm run preflight`, `npm run layer1|aasist|deepfakebench` (one service), `npm run demo:clips`, `npm run record-sample`, `node scripts/analyse-clips.mjs [--out file.json]` (run every demo clip through the real API), `npm test` (server), `cd client && npx playwright test` (UI smoke test against the running stack).
 
 **`npm run demo:reset`** empties the demo data, for example before a demo. Stop the API first; it refuses to run otherwise. It prints what it will remove and waits for you to type `y`. It then moves everything in `server/uploads` and an export of the jobs and reports (`analyses.json`) to `~/traceframe-backups/<timestamp>/`, and clears them from the local database. It does not touch code, weights, `server/cache` (the news cache and saved frame thumbnails), `.env` or engine settings.
 
 ### Troubleshooting
 
 - **Preflight says NOT READY.** Fix the rows marked FAIL. "offline (expected)" rows are fine.
-- **An engine shows *Adapter ready, service offline*.** Run its npm script (`npm run whisper|aasist|deepfakebench|layer1`) and refresh the panel. The analysis still completes; that engine is reported INCONCLUSIVE with the connection error.
+- **An engine shows *Adapter ready, service offline*.** Run its npm script (`npm run aasist|deepfakebench|layer1`) and refresh the panel. The analysis still completes; that engine is reported INCONCLUSIVE with the connection error.
 - **Port already in use.** `lsof -iTCP:8000 -sTCP:LISTEN` (or 5173/9000/9100/9200/9300) shows the process. `npm run demo` reuses services that are already healthy.
 - **MongoDB will not start.** `brew services restart mongodb-community`, then check `brew services list`.
 - **External context says RATE_LIMITED.** GDELT throttles to about one request per 5 s and can block for a while. Results for a query are cached for 24 h, so run the demo query once beforehand. Cached results are labelled with their original retrieval time.
@@ -146,7 +141,7 @@ Off by default (`NEWS_LLM_ENABLED=false`); with it off nothing changes and the e
 `npm run preflight` prints one line with the active mode, for example `AI summary: ON, provider ollama, model qwen2.5:7b-instruct, reachable yes`, or `AI summary: OFF (start with npm run demo:ai)`.
 
 - **Providers** (`NEWS_LLM_PROVIDER`): `stub` (default, canned text, no network), `anthropic` (key from `ANTHROPIC_API_KEY` in the environment, model `NEWS_LLM_MODEL`, default `claude-haiku-5-5`), `ollama` (local, `http://localhost:11434`, default `qwen2.5:7b-instruct`; `qwen2.5:3b-instruct` is the documented smaller fallback). With no key or no Ollama the panel says "No summariser is configured".
-- **Privacy: what is sent.** Only your search text and up to 10 headlines (number, title, source, date). Never the video, frames, transcript, file name, engine verdicts or article text. Anthropic: the text goes to Anthropic; Ollama: it runs on this computer and nothing leaves it. The key is read at call time and is never stored, logged or returned to the browser.
+- **Privacy: what is sent.** Only your search text and up to 10 headlines (number, title, source, date). Never the video, frames, file name, engine verdicts or article text. Anthropic: the text goes to Anthropic; Ollama: it runs on this computer and nothing leaves it. The key is read at call time and is never stored, logged or returned to the browser.
 - **What it may say.** Whether the headlines are relevant to the search, with a citation on every sentence. It may not say anything about the video, call anything real or fake, or say an event did or did not happen. Output that fails validation is never shown.
 - It is context, not evidence: not part of the forensic record, not in the PDF or JSON export, and it never changes any engine result.
 
@@ -209,7 +204,7 @@ Findings, sources and terms: `docs/integrate-sentinel-2026-11-03.md`.
 An optional report section, below the engine rows, in which an AI model writes an overall assessment from the engine results. It is labelled AI-generated and ends with "AI-generated from the engine results above; not itself a detector."
 
 - **Output:** likely manipulated, likely authentic, or mixed or unclear, with reasons per engine, disagreements, caveats and a short narrative. There is no numeric confidence.
-- **Input:** engine verdicts, raw scores, limitation notes, training-data families and the transcript. No video or frames. With a hosted provider, the transcript leaves this computer; the panel says so before you click, and the NVIDIA provider also needs that upload's box ticked.
+- **Input:** engine verdicts, raw scores, limitation notes, and training-data families. No video or frames. With a hosted provider, these results leave this computer; the panel says so before you click, and the NVIDIA provider also needs that upload's box ticked.
 - **Validation:** text is shown only if it passes the server's checks. Every reason must name an engine in the report, it must mention disagreement and the DeepFakeBench shared family, and it may not claim certainty or give a numeric confidence. The overall value must also be possible given the real outcomes, so text spoken in a video cannot talk the model into a contradicting answer. Otherwise the panel says "The AI analyst summary could not be verified and is not shown".
 - **Separate from the evidence:** it does not change any verdict, the headline or coverage. It appears in the client PDF if generated, and not in the server's JSON and PDF, because it is not reproducible.
 
@@ -222,7 +217,7 @@ An optional report section, below the engine rows, in which an AI model writes a
 | `npm run demo:ai:claude` | `anthropic` | `export ANTHROPIC_API_KEY=...` |
 | `npm run demo:ai:nvidia` | `nvidia`: Nemotron through NVIDIA's chat API | `export NVIDIA_API_KEY=...` |
 
-`demo:ai:nvidia` sends a transcript to NVIDIA only for an upload whose NVIDIA box was ticked; other reports say so instead of offering the button. It leaves the headline summary off, because a headline summary belongs to no upload and so cannot be opted in to.
+`demo:ai:nvidia` sends the engine results to NVIDIA only for an upload whose NVIDIA box was ticked; other reports say so instead of offering the button. It leaves the headline summary off, because a headline summary belongs to no upload and so cannot be opted in to.
 
 
 ## Credits

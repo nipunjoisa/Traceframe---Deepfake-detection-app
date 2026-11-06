@@ -23,7 +23,7 @@ test('with the flag on, the stub returns its fixed canned response and makes no 
   let calls = 0;
   globalThis.fetch = async () => { calls++; throw new Error('network is not allowed'); };
   try {
-    const out = await runContextTier({ env: { CONTEXT_TIER_ENABLED: 'true' }, transcript: 'hello', now: () => new Date('2026-10-31T00:00:00Z') });
+    const out = await runContextTier({ env: { CONTEXT_TIER_ENABLED: 'true' }, now: () => new Date('2026-10-31T00:00:00Z') });
     assert.equal(calls, 0);
     assert.equal(out.provider, 'stub');
     assert.equal(out.response, STUB_RESPONSE);
@@ -63,6 +63,6 @@ test('the audit record carries model, prompt, timestamp, raw response and the no
   assert.match(tier.marker, /NOT part of the reproducible forensic record/);
 });
 
-test('the privacy disclosure says frames and transcript would be sent to an external provider', () => {
-  assert.match(CONTEXT_TIER_DISCLOSURE, /frames and the speech transcript would be sent to an external AI provider/);
+test('the privacy disclosure says frames would be sent to an external provider', () => {
+  assert.match(CONTEXT_TIER_DISCLOSURE, /frames would be sent to an external AI provider/);
 });

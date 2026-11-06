@@ -16,7 +16,7 @@ function stateOf(f) {
   if (f.inconclusive_reason === 'not_configured') return { label: 'Not configured', tone: 'c-ash' };
   if (f.inconclusive_reason === 'not_requested') return { label: 'Not requested', tone: 'c-ash' };
   switch (f.execution?.status) {
-    case 'COMPLETED': return { label: f.informational ? 'Ran (context)' : 'Ran', tone: '' };
+    case 'COMPLETED': return { label: 'Ran', tone: '' };
     case 'UNAVAILABLE': return { label: 'Unavailable', tone: 'c-ash' };
     case 'FAILED': return { label: 'Failed or timed out', tone: 'c-amber' };
     default: return { label: 'Ran', tone: '' };

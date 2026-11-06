@@ -92,7 +92,6 @@ const port = env.PORT || 8000;
 const healthOf = (key) => (env[key] ? `${new URL(env[key]).origin}/health` : null);
 const services = [
   { name: 'api+client', script: 'dev', health: `http://localhost:${port}/health`, url: 'http://localhost:5173' },
-  { name: 'whisper', script: 'whisper', health: healthOf('WHISPER_API_URL'), dir: 'whisper-service' },
   { name: 'aasist', script: 'aasist', health: healthOf('AASIST_API_URL'), dir: 'aasist-service' },
   { name: 'syncnet', script: 'syncnet', health: healthOf('SYNCNET_API_URL'), dir: 'syncnet-service' },
   { name: 'fullscene', script: 'fullscene', health: healthOf('AIGVDET_API_URL'), dir: 'fullscene-service' },

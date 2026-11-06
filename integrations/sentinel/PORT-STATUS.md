@@ -12,7 +12,7 @@ This folder is a reference copy, imported with `git subtree add` (no squash) fro
 | `backend/src/services/nvidia.ts`: `chat` | Rewritten | Now `NvidiaSummaryProvider` in `server/src/news-summary.js`, using the same `integrate.api.nvidia.com/v1/chat/completions` endpoint. |
 | `backend/src/services/nvidia.ts`: `synthesizeDetectionResults` | Rewritten | Now `server/src/analyst-summary.js`. His free-text prompt asked for a "definitive" verdict and a 0-100 confidence; the new one returns validated JSON with no number. |
 | `backend/src/services/nvidia.ts`: `analyzeFrameArtifacts` | Skipped | The vision call only ever received the fake "frame" (see the defects below). A real frame-vision engine would be new work and has no validation behind it. Future work. |
-| `backend/src/services/nvidia.ts`: `transcribeAudio` (Parakeet ASR) | Skipped | Whisper already covers transcription, locally. |
+| `backend/src/services/nvidia.ts`: `transcribeAudio` (Parakeet ASR) | Skipped | TraceFrame does not transcribe speech. |
 | `backend/src/services/nvidia.ts`: `checkContentSafety` | Skipped | Not trivial to do honestly: its output format is unverified without a key, it would send the transcript to NVIDIA, and it answers a different question (harmful content, not manipulation). It was never called in his code either. |
 | `backend/src/routes/analyze.ts`: video route | Rewritten | TraceFrame's existing upload and job pipeline does this job; only the detector and synthesis ideas moved across. |
 | `backend/src/routes/analyze.ts`: image route | Skipped | TraceFrame is a video platform. Logged as future work. |

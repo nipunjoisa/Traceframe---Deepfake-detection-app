@@ -102,24 +102,6 @@ export function summarizeEvidence(items) {
   return summarized;
 }
 
-// Transcript from a speech-transcription engine, whitelisted and capped.
-const TRANSCRIPT_TEXT_LIMIT = 5000;
-const TRANSCRIPT_SEGMENT_LIMIT = 200;
-
-export function summarizeTranscript(response) {
-  const segments = Array.isArray(response.segments) ? response.segments : [];
-  return {
-    language: shortString(response.language),
-    language_probability: asConfidence(response.language_probability),
-    duration_s: asConfidence(response.duration),
-    text: typeof response.text === 'string' ? response.text.slice(0, TRANSCRIPT_TEXT_LIMIT) : '',
-    segments: segments
-      .slice(0, TRANSCRIPT_SEGMENT_LIMIT)
-      .filter((seg) => seg && typeof seg.text === 'string')
-      .map((seg) => ({ start: asConfidence(seg.start), end: asConfidence(seg.end), text: seg.text.slice(0, 500) })),
-  };
-}
-
 // Short list of plain strings (limitations, warnings), capped.
 function stringList(value, max = 10, length = 600) {
   return Array.isArray(value) ? value.filter((v) => typeof v === 'string' && v.trim()).slice(0, max).map((v) => v.trim().slice(0, length)) : [];
@@ -146,7 +128,7 @@ function shortNote(value) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, 300) : null;
 }
 
-const REMOVED_ENGINES = new Set(['c2pa', 'metadata_forensics']);
+const REMOVED_ENGINES = new Set(['c2pa', 'metadata_forensics', 'whisper']);
 
 function registryEntry(name) {
   return (
@@ -186,9 +168,6 @@ export function normalizeFinding(raw) {
   let reason = null; // why an INCONCLUSIVE finding is INCONCLUSIVE (not_applicable is not a coverage gap)
   let notes;
 
-  // Informational engines (transcription) have no detection outcome: when they
-  // succeed, outcome is null and status is TRANSCRIBED. Failures still follow
-  // the contract and are INCONCLUSIVE with a reason.
   if (entry.unregistered) {
     reason = 'failed';
     notes = 'Engine is not in the engine registry; its output is not accepted.';
@@ -221,13 +200,6 @@ export function normalizeFinding(raw) {
     reason = 'out_of_range';
     const why = shortString(response.applicability_reason);
     notes = shortNote(response.range_note) ?? `Input is outside the range this engine was validated on${why ? `: ${why}` : ''}.`;
-  } else if (entry.informational) {
-    evidence.transcript = summarizeTranscript(response);
-    outcome = null;
-    status = 'TRANSCRIBED';
-    notes = evidence.transcript.text
-      ? 'Transcription only (context, not detection). The transcript is not evidence of authenticity or manipulation.'
-      : 'Transcription only (context, not detection). No speech was recognised.';
   } else {
     const reported = normalizeOutcome(response.outcome) ?? normalizeDecision(response.decision);
     // Confidence in the engine's own stated decision: an explicit field if given, else derived
@@ -293,8 +265,7 @@ export function normalizeFinding(raw) {
     confidence,
     raw_score: rawScore,
     calibration,
-    caution: ran && !entry.informational && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
-    informational: Boolean(entry.informational),
+    caution: ran && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
     inconclusive_reason: outcome === 'INCONCLUSIVE' ? reason ?? 'inconclusive' : null,
     requires: entry.requires ?? [],
     family: entry.family ?? null,
@@ -425,7 +396,7 @@ export const DISAGREEMENT_NO_VOTE_NOTE =
 export function findDisagreements(findings) {
   const disagreements = [];
   for (const domain of Object.keys(DOMAIN_TITLES)) {
-    const inDomain = findings.filter((f) => f.domain === domain && !f.informational);
+    const inDomain = findings.filter((f) => f.domain === domain);
     const detected = inDomain.filter((f) => f.outcome === 'DETECTED').map((f) => f.engine_id);
     const notDetected = inDomain.filter((f) => f.outcome === 'NOT_DETECTED').map((f) => f.engine_id);
     if (detected.length && notDetected.length) {
@@ -680,7 +651,7 @@ export function buildReport(stored, { analysisId = null } = {}) {
     schema_version: '3.0',
     analysis_id: analysisId,
     analyzed_at: stored.analyzed_at,
-    summary: buildSummary(findings.filter((f) => !f.informational), openSet, clip),
+    summary: buildSummary(findings, openSet, clip),
     open_set: openSet,
     findings,
     groups: groupFindings(findings),

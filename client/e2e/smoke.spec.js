@@ -342,8 +342,7 @@ test('1080p: the summary line and every engine verdict are above the fold, with 
     const row = rows.nth(i);
     const verdict = (await row.locator('.verdict').innerText()).trim();
     const box = await row.locator(':scope > details > summary').boundingBox();
-    // the informational transcription row has no verdict (N/A): it may sit just below the fold
-    if (verdict !== 'N/A' && box.y + box.height > 1080) offscreen.push(`${await row.locator('.t-h2xs').first().innerText()} (${verdict}) at y=${Math.round(box.y + box.height)}`);
+    if (box.y + box.height > 1080) offscreen.push(`${await row.locator('.t-h2xs').first().innerText()} (${verdict}) at y=${Math.round(box.y + box.height)}`);
   }
   expect(offscreen, 'engine verdicts below the fold').toEqual([]);
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -367,7 +366,7 @@ test('context tier: invisible by default; with the flag on, a privacy disclosure
 
   await page.route('**/api/v1/limits', async (route) => {
     const body = await (await route.fetch()).json();
-    await route.fulfill({ json: { ...body, context_tier: { enabled: true, disclosure: 'The optional context tier is switched on for this server. If you analyse a clip, sampled video frames and the speech transcript would be sent to an external AI provider.' } } });
+    await route.fulfill({ json: { ...body, context_tier: { enabled: true, disclosure: 'The optional context tier is switched on for this server. If you analyse a clip, sampled video frames would be sent to an external AI provider.' } } });
   });
   await page.route('**/api/v1/analyses/*/results', async (route) => {
     const response = await route.fetch();
@@ -377,7 +376,7 @@ test('context tier: invisible by default; with the flag on, a privacy disclosure
   await page.reload();
   await page.waitForTimeout(2500);
   const disclosure = page.getByRole('note', { name: 'Privacy disclosure' });
-  await expect(disclosure).toContainText('frames and the speech transcript would be sent to an external AI provider');
+  await expect(disclosure).toContainText('frames would be sent to an external AI provider');
   await page.setInputFiles('input[type=file]', path.resolve(here, '../../demo-clips/3_tts_no_face.mp4'));
   await page.getByRole('button', { name: /Analyze clip/ }).click();
   const audit = page.getByRole('region', { name: 'Audit' });

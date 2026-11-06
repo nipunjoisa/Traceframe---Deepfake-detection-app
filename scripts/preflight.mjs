@@ -103,7 +103,6 @@ try {
 
 // Python service installs
 for (const [name, dir, extra] of [
-  ['Whisper service install', 'whisper-service', null],
   ['AASIST service install', 'aasist-service', 'third_party/aasist/models/weights/AASIST.pth'],
   ['DeepfakeBench service install', 'deepfakebench-service', null],
   ['SyncNet service install', 'syncnet-service', 'weights/syncnet_v2.model'],

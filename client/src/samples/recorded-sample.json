@@ -55,12 +55,6 @@
    "state": "done"
   },
   {
-   "key": "whisper",
-   "label": "Whisper speech transcription",
-   "engine_id": "context.semantic.whisper",
-   "state": "done"
-  },
-  {
    "key": "syncnet",
    "label": "SyncNet audio-visual synchrony",
    "engine_id": "av.temporal.syncnet",
@@ -141,7 +135,6 @@
     "raw_score": 0.12653765606376238,
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-    "informational": false,
     "inconclusive_reason": null,
     "requires": [],
     "family": {
@@ -239,7 +232,6 @@
     "raw_score": 0.5513,
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-    "informational": false,
     "inconclusive_reason": "marginal",
     "requires": [],
     "family": {
@@ -317,7 +309,6 @@
     "raw_score": 0.7215,
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-    "informational": false,
     "inconclusive_reason": null,
     "requires": [
      "face"
@@ -495,7 +486,6 @@
     "raw_score": 0.7762,
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-    "informational": false,
     "inconclusive_reason": null,
     "requires": [
      "face"
@@ -673,7 +663,6 @@
     "raw_score": 0.83,
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-    "informational": false,
     "inconclusive_reason": null,
     "requires": [
      "face"
@@ -851,7 +840,6 @@
     "raw_score": 0.6975,
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-    "informational": false,
     "inconclusive_reason": null,
     "requires": [
      "face"
@@ -1029,7 +1017,6 @@
     "raw_score": 0.996,
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-    "informational": false,
     "inconclusive_reason": null,
     "requires": [
      "audio"
@@ -1111,78 +1098,6 @@
     "runtime": null
    },
    {
-    "engine_id": "context.semantic.whisper",
-    "label": "Whisper speech transcription",
-    "domain": "Context",
-    "technique": "Semantic",
-    "outcome": null,
-    "confidence": null,
-    "raw_score": null,
-    "calibration": "UNCALIBRATED",
-    "caution": null,
-    "informational": true,
-    "inconclusive_reason": null,
-    "requires": [
-     "audio"
-    ],
-    "family": null,
-    "weights": null,
-    "intro": null,
-    "status": "TRANSCRIBED",
-    "analysis_window": null,
-    "applicability": "APPLICABLE",
-    "evidence": {
-     "items": [],
-     "transcript": {
-      "language": "en",
-      "language_probability": 0.733,
-      "duration_s": 33.38,
-      "text": "America, you blame me for interfering with your democracy but I don't have to. You are doing it to yourselves. Polling stations are closing. You don't know who to trust. You are divided. There are strings we can pull but we don't have to. You are pulling them for us.",
-      "segments": [
-       {
-        "start": 0,
-        "end": 7.8,
-        "text": "America, you blame me for interfering with your democracy but I don't have to. You are"
-       },
-       {
-        "start": 7.8,
-        "end": 14.64,
-        "text": "doing it to yourselves. Polling stations are closing. You don't know who to trust. You"
-       },
-       {
-        "start": 14.64,
-        "end": 23.36,
-        "text": "are divided. There are strings we can pull but we don't have to. You are pulling them"
-       },
-       {
-        "start": 23.36,
-        "end": 25.68,
-        "text": "for us."
-       }
-      ]
-     }
-    },
-    "attribution": null,
-    "ood_score": null,
-    "provenance": {
-     "engine_version": "faster-whisper-base",
-     "model_hash": null,
-     "source": "external adapter",
-     "validated_on": [],
-     "wrapper_version": "3.0.0"
-    },
-    "notes": "Transcription only (context, not detection). The transcript is not evidence of authenticity or manipulation.",
-    "placeholder": false,
-    "limitations": [],
-    "warnings": [],
-    "execution": {
-     "status": "COMPLETED",
-     "duration_ms": 2993
-    },
-    "raw_score_label": null,
-    "runtime": null
-   },
-   {
     "engine_id": "av.temporal.syncnet",
     "label": "SyncNet audio-visual synchrony",
     "domain": "AV",
@@ -1192,7 +1107,6 @@
     "raw_score": null,
     "calibration": "UNCALIBRATED",
     "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-    "informational": false,
     "inconclusive_reason": "marginal",
     "requires": [
      "face",
@@ -1311,7 +1225,6 @@
         "raw_score": 0.12653765606376238,
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-        "informational": false,
         "inconclusive_reason": null,
         "requires": [],
         "family": {
@@ -1409,7 +1322,6 @@
         "raw_score": 0.7215,
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-        "informational": false,
         "inconclusive_reason": null,
         "requires": [
          "face"
@@ -1587,7 +1499,6 @@
         "raw_score": 0.7762,
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-        "informational": false,
         "inconclusive_reason": null,
         "requires": [
          "face"
@@ -1765,7 +1676,6 @@
         "raw_score": 0.83,
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-        "informational": false,
         "inconclusive_reason": null,
         "requires": [
          "face"
@@ -1948,7 +1858,6 @@
         "raw_score": 0.6975,
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-        "informational": false,
         "inconclusive_reason": null,
         "requires": [
          "face"
@@ -2138,7 +2047,6 @@
         "raw_score": 0.5513,
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-        "informational": false,
         "inconclusive_reason": "marginal",
         "requires": [],
         "family": {
@@ -2228,7 +2136,6 @@
         "raw_score": 0.996,
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-        "informational": false,
         "inconclusive_reason": null,
         "requires": [
          "audio"
@@ -2331,7 +2238,6 @@
         "raw_score": null,
         "calibration": "UNCALIBRATED",
         "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
-        "informational": false,
         "inconclusive_reason": "marginal",
         "requires": [
          "face",
@@ -2404,90 +2310,6 @@
         "execution": {
          "status": "COMPLETED",
          "duration_ms": 13156
-        },
-        "raw_score_label": null,
-        "runtime": null
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "domain": "Context",
-    "title": "Context",
-    "disagreement": null,
-    "techniques": [
-     {
-      "technique": "Semantic",
-      "findings": [
-       {
-        "engine_id": "context.semantic.whisper",
-        "label": "Whisper speech transcription",
-        "domain": "Context",
-        "technique": "Semantic",
-        "outcome": null,
-        "confidence": null,
-        "raw_score": null,
-        "calibration": "UNCALIBRATED",
-        "caution": null,
-        "informational": true,
-        "inconclusive_reason": null,
-        "requires": [
-         "audio"
-        ],
-        "family": null,
-        "weights": null,
-        "intro": null,
-        "status": "TRANSCRIBED",
-        "analysis_window": null,
-        "applicability": "APPLICABLE",
-        "evidence": {
-         "items": [],
-         "transcript": {
-          "language": "en",
-          "language_probability": 0.733,
-          "duration_s": 33.38,
-          "text": "America, you blame me for interfering with your democracy but I don't have to. You are doing it to yourselves. Polling stations are closing. You don't know who to trust. You are divided. There are strings we can pull but we don't have to. You are pulling them for us.",
-          "segments": [
-           {
-            "start": 0,
-            "end": 7.8,
-            "text": "America, you blame me for interfering with your democracy but I don't have to. You are"
-           },
-           {
-            "start": 7.8,
-            "end": 14.64,
-            "text": "doing it to yourselves. Polling stations are closing. You don't know who to trust. You"
-           },
-           {
-            "start": 14.64,
-            "end": 23.36,
-            "text": "are divided. There are strings we can pull but we don't have to. You are pulling them"
-           },
-           {
-            "start": 23.36,
-            "end": 25.68,
-            "text": "for us."
-           }
-          ]
-         }
-        },
-        "attribution": null,
-        "ood_score": null,
-        "provenance": {
-         "engine_version": "faster-whisper-base",
-         "model_hash": null,
-         "source": "external adapter",
-         "validated_on": [],
-         "wrapper_version": "3.0.0"
-        },
-        "notes": "Transcription only (context, not detection). The transcript is not evidence of authenticity or manipulation.",
-        "placeholder": false,
-        "limitations": [],
-        "warnings": [],
-        "execution": {
-         "status": "COMPLETED",
-         "duration_ms": 2993
         },
         "raw_score_label": null,
         "runtime": null

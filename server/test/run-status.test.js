@@ -9,7 +9,7 @@ test('runEngines records wall-clock time per engine, including failures and time
   const tasks = [
     { name: 'deepfakebench', domain: 'face', technique: 'face_manipulation', run: async () => { await new Promise((r) => setTimeout(r, 60)); return { engine_id: 'deepfakebench', execution_status: 'COMPLETED', response: { outcome: 'NOT_DETECTED' } }; } },
     { name: 'aasist', domain: 'audio', technique: 'synthetic_speech', run: async () => { throw new Error('boom'); } },
-    { name: 'whisper', domain: 'transcription', technique: 'speech_transcription', timeoutMs: 50, run: () => new Promise(() => {}) },
+    { name: 'syncnet', domain: 'cross_modal', technique: 'av_synchrony', timeoutMs: 50, run: () => new Promise(() => {}) },
   ];
   const results = await runEngines(tasks);
   assert.equal(results.length, 3);

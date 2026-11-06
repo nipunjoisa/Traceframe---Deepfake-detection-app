@@ -54,7 +54,7 @@ test('summary OK: neutral chip, citations jump to the article, footer, audit pan
   const panel = await open(page, { provider: 'anthropic', summary: async (route) => { calls++; body = route.request().postDataJSON(); await route.fulfill({ json: okOut }); } });
   const button = page.getByRole('button', { name: 'Summarise with AI' });
   await expect(button).toBeVisible();
-  await expect(panel).toContainText('Sends your search text and these 3 headlines to Anthropic. No video, frames or transcript are sent.');
+  await expect(panel).toContainText('Sends your search text and these 3 headlines to Anthropic. No video or frames are sent.');
   expect(calls).toBe(0);
   await button.click();
   const box = page.getByTestId('news-summary');

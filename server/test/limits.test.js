@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { engineTimeoutMs, runEngines } from '../src/analyzer.js';
 import { normalizeFinding } from '../src/normalize.js';
 
-test('each engine has its own default timeout; Whisper is longer than AASIST', () => {
-  assert.ok(engineTimeoutMs('whisper', {}) > engineTimeoutMs('aasist', {}));
+test('each engine has its own default timeout; DeepFakeBench is longer than AASIST', () => {
+  assert.ok(engineTimeoutMs('deepfakebench', {}) > engineTimeoutMs('aasist', {}));
   assert.equal(engineTimeoutMs('aasist', {}), 60000);
-  assert.equal(engineTimeoutMs('whisper', {}), 180000);
+  assert.equal(engineTimeoutMs('deepfakebench', {}), 180000);
 });
 
 test('per-engine env overrides the default; ENGINE_TIMEOUT_MS covers engines without one', () => {
-  assert.equal(engineTimeoutMs('whisper', { WHISPER_TIMEOUT_MS: '240000', ENGINE_TIMEOUT_MS: '5000' }), 240000);
+  assert.equal(engineTimeoutMs('deepfakebench', { DEEPFAKEBENCH_TIMEOUT_MS: '240000', ENGINE_TIMEOUT_MS: '5000' }), 240000);
   assert.equal(engineTimeoutMs('aasist', { ENGINE_TIMEOUT_MS: '5000' }), 60000);
   assert.equal(engineTimeoutMs('video_diagnostics', { ENGINE_TIMEOUT_MS: '5000' }), 5000);
   assert.equal(engineTimeoutMs('video_diagnostics', {}), 120000);

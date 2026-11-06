@@ -11,7 +11,7 @@ const PROVIDER_NAME = { anthropic: 'Anthropic', nvidia: 'NVIDIA', ollama: 'Ollam
 export function analystDisclosure(provider) {
   if (provider === 'ollama') return 'Runs on this computer. Nothing leaves it.';
   if (provider === 'stub') return 'Stub: canned text, nothing is sent anywhere.';
-  return `Sends the engine results and the transcript to ${PROVIDER_NAME[provider] ?? provider}. No video or frames are sent.`;
+  return `Sends the engine results to ${PROVIDER_NAME[provider] ?? provider}. No video or frames are sent.`;
 }
 
 function List({ title, items }) {
@@ -52,7 +52,7 @@ export function AnalystSummary({ report, recorded, onResult }) {
   }, []);
 
   // Optional automatic mode (ANALYST_AUTO): still one call per report.
-  // The NVIDIA provider sends the transcript to NVIDIA, so it needs the same per-upload opt-in as the video.
+  // The NVIDIA provider sends the engine results to NVIDIA, so it needs the same per-upload opt-in as the video.
   const blocked = config?.provider === 'nvidia' && report.audit?.nvidia?.requested !== true;
   useEffect(() => {
     if (config?.auto && !blocked && report.analysis_id && !recorded && !started.current) run();
@@ -66,7 +66,7 @@ export function AnalystSummary({ report, recorded, onResult }) {
         <p className="t-label c-amber">AI analyst summary · AI-generated</p>
         <p className="t-caption c-ash">Written by an AI model from the engine results above. Separate from the evidence, and it changes no verdict.</p>
       </div>
-      {blocked && <p className="t-caption c-ash" role="status">The NVIDIA analyst runs only for uploads where NVIDIA was ticked, because it sends the transcript to NVIDIA.</p>}
+      {blocked && <p className="t-caption c-ash" role="status">The NVIDIA analyst runs only for uploads where NVIDIA was ticked, because it sends the engine results to NVIDIA.</p>}
       {kind !== 'ok' && !blocked && (
         <div className="news-ai">
           <button type="button" className="btn-primary news-ai-button" disabled={kind === 'loading'} onClick={run}>

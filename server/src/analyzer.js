@@ -135,7 +135,7 @@ function withTimeout(promise, ms, label) {
 
 // Runs every engine task concurrently with a per-engine timeout. A task that
 // throws or times out becomes a FAILED result; it never fails the whole job.
-// Per-engine timeout: <ENGINE>_TIMEOUT_MS (e.g. WHISPER_TIMEOUT_MS) if set, else the
+// Per-engine timeout: <ENGINE>_TIMEOUT_MS (e.g. AASIST_TIMEOUT_MS) if set, else the
 // engine's registry default, else ENGINE_TIMEOUT_MS, else 120 s.
 export function engineTimeoutMs(name, environment = env) {
   const entry = ENGINE_REGISTRY[name];
@@ -188,7 +188,7 @@ export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = 
 // Stages shown in the UI's live pipeline, in display order.
 export const PIPELINE_STAGES = [
   { key: 'probe', label: 'Media probe (FFprobe)' },
-  ...['layer1_clip', 'aigvdet', 'demamba', 'nvidia_svd', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'whisper', 'syncnet']
+  ...['layer1_clip', 'aigvdet', 'demamba', 'nvidia_svd', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'syncnet']
     .filter((key) => !ENGINE_REGISTRY[key].under_development && engineEnabled(ENGINE_REGISTRY[key], env))
     .map((key) => ({
     key,
@@ -276,7 +276,6 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
       run: () => remoteAdapter(urlKey, name, 'face', 'face_manipulation', file, engineTimeoutMs(name)),
     })),
     audioEngine('AASIST_API_URL', 'aasist', 'audio', 'synthetic_speech'),
-    audioEngine('WHISPER_API_URL', 'whisper', 'transcription', 'speech_transcription'),
     audioEngine('SYNCNET_API_URL', 'syncnet', 'cross_modal', 'av_synchrony'),
   ].filter((task) => !ENGINE_REGISTRY[task.name]?.under_development && engineEnabled(ENGINE_REGISTRY[task.name], env));
 
@@ -294,8 +293,7 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
     if (audioFile !== file) await fs.rm(audioFile, { force: true });
   }
   // Optional context tier (default off): context only, never an engine finding.
-  const whisper = engines.find((e) => e.engine_id === 'whisper');
-  const context_tier = await runContextTier({ transcript: whisper?.response?.text ?? null });
+  const context_tier = await runContextTier();
   return {
     schema_version: '2.0',
     analyzed_at: new Date().toISOString(),

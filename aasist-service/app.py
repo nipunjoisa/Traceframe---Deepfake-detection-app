@@ -1,10 +1,4 @@
-"""AASIST synthetic-speech (spoofing) scoring service for TraceFrame.
 
-Wraps the official clovaai/aasist model and its pretrained ASVspoof2019 LA
-weights. Audio is extracted from the upload with FFmpeg as 16 kHz mono and
-scored with the repo's own evaluation protocol. Scores are raw, uncalibrated
-model outputs; the model is validated only on ASVspoof2019 LA.
-"""
 
 import json
 import os

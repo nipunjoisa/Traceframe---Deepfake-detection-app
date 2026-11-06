@@ -44,24 +44,6 @@ export function RecordedBanner({ sample }) {
   );
 }
 
-export function TranscriptDetail({ transcript }) {
-  if (!transcript || typeof transcript === 'string') return null;
-  const segments = transcript.segments ?? [];
-  const t = (s) => (typeof s === 'number' ? `${s.toFixed(1)} s` : '—');
-  return (
-    <div style={{ display: 'grid', gap: 6 }}>
-      <p className="t-caption c-ash">
-        Language: {transcript.language ?? 'unknown'}{typeof transcript.language_probability === 'number' ? ` (p=${transcript.language_probability})` : ''} · {segments.length} segment(s)
-      </p>
-      {segments.length > 0 && (
-        <ul className="t-caption c-mist" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 2 }}>
-          {segments.map((s, i) => <li key={i}>{t(s.start)} to {t(s.end)}: {s.text}</li>)}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 export function DiagnosticsList({ diagnostics }) {
   if (!diagnostics?.length) return null;
   return (

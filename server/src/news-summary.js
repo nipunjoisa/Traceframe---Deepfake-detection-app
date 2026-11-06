@@ -1,7 +1,7 @@
 // Optional AI summary of news HEADLINES. Opt-in (NEWS_LLM_ENABLED, default off), one click, one call.
 //
 // Input contract: the user's search text and up to 10 articles as {index, title, source, publishedAt}. Nothing else:
-// no video, frames, transcript, filenames, engine verdicts or article body text. The model's output is never shown
+// no video, frames, filenames, engine verdicts or article body text. The model's output is never shown
 // unless it passes validateSummary(). It is context only: it has no outcome, never touches engine verdicts, the
 // headline or coverage, and is not part of the reproducible forensic record.
 import axios from 'axios';

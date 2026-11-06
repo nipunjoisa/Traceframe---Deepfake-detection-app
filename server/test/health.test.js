@@ -4,7 +4,7 @@ import http from 'node:http';
 import { engineStatuses, ENGINE_STATUS, healthUrl } from '../src/health.js';
 
 test('health URL is derived from the adapter endpoint', () => {
-  assert.equal(healthUrl('http://127.0.0.1:9000/transcribe'), 'http://127.0.0.1:9000/health');
+  assert.equal(healthUrl('http://127.0.0.1:9000/score'), 'http://127.0.0.1:9000/health');
 });
 
 test('engine statuses come from real health checks', async () => {
@@ -16,16 +16,16 @@ test('engine statuses come from real health checks', async () => {
   const { port } = server.address();
   try {
     const statuses = await engineStatuses({
-      WHISPER_API_URL: `http://127.0.0.1:${port}/transcribe`,
-      AASIST_API_URL: 'http://127.0.0.1:9/score',
+      AASIST_API_URL: `http://127.0.0.1:${port}/score`,
+      SYNCNET_API_URL: 'http://127.0.0.1:9/score',
     });
     const byId = Object.fromEntries(statuses.map((s) => [s.id, s]));
-    assert.equal(byId['context.semantic.whisper'].status, ENGINE_STATUS.LIVE);
-    assert.equal(byId['context.semantic.whisper'].detail, 'test-model');
-    assert.equal(byId['audio.frequency.aasist'].status, ENGINE_STATUS.OFFLINE);
+    assert.equal(byId['audio.frequency.aasist'].status, ENGINE_STATUS.LIVE);
+    assert.equal(byId['audio.frequency.aasist'].detail, 'test-model');
+    assert.equal(byId['context.semantic.whisper'], undefined);
     assert.equal(byId['face.spatial.deepfakebench'].status, ENGINE_STATUS.OFFLINE);
     assert.equal(byId['face.spatial.layer1'].status, ENGINE_STATUS.OFFLINE); // LAYER1_API_URL not set in this test
-    assert.equal(byId['av.temporal.syncnet'].status, ENGINE_STATUS.OFFLINE); // now a real engine; URL not set in this test
+    assert.equal(byId['av.temporal.syncnet'].status, ENGINE_STATUS.OFFLINE); // nothing listens at this URL
   } finally {
     server.close();
   }
