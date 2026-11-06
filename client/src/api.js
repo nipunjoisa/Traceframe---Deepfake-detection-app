@@ -47,3 +47,4 @@ export const requestAnalystSummary = (id) => fetch(`/api/v1/analyses/${id}/analy
 // Opt-in AI summary of headlines. Sends only the search text and headline fields; 404 when the server has it off.
 export const summariseNews = (query, articles) =>
   fetch('/api/v1/news/summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, articles }) }).then(json);
+export const getSummaryStatus = () => fetch('/api/v1/news/summary/status').then(json);

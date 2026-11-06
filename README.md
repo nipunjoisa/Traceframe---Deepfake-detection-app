@@ -117,6 +117,8 @@ Layer 1 (the CLIP research model from dfd-v2, frozen at tag `layer1-v1.1`, check
 ### Troubleshooting
 
 - **Preflight says NOT READY.** Fix the rows marked FAIL. "offline (expected)" rows are fine.
+- **No "Summarise with AI" button.** The feature is off unless the stack was started with `npm run demo:ai:local` (or `:claude`); plain `npm run demo` leaves it off. `npm run preflight` prints the "AI summary" line.
+- **Summarise says the local AI is not running / the model is missing / still loading.** The panel now says which. Not running: `ollama serve`. Missing: `ollama pull qwen2.5:7b-instruct`. Loading: the first call after a start loads the model into memory; the API warms it at start-up (a tiny request that keeps it loaded for 30 minutes) and the panel shows "Warming the local model" meanwhile. The first call has a 120 s timeout (`NEWS_LLM_FIRST_TIMEOUT_MS`), later calls 30 s (`NEWS_LLM_TIMEOUT_MS`). "Could not be verified" means the model answered but its answer failed the validator; the audit panel lists why. Preflight says whether Ollama is reachable and whether the model is loaded.
 - **An engine shows *Adapter ready, service offline*.** Run its npm script (`npm run whisper|aasist|deepfakebench|layer1`) and refresh the panel. The analysis still completes; that engine is reported INCONCLUSIVE with the connection error.
 - **Port already in use.** `lsof -iTCP:8000 -sTCP:LISTEN` (or 5173/9000/9100/9200/9300) shows the process. `npm run demo` reuses services that are already healthy.
 - **MongoDB will not start.** `brew services restart mongodb-community`, then check `brew services list`.

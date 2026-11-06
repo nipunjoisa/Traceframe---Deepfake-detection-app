@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { getLimits, getNews, startNews, summariseNews } from './api.js';
+import { getLimits, getNews, getSummaryStatus, startNews, summariseNews } from './api.js';
 import './design/news-window.css';
 
 // News context. Context is not a detection engine: it never produces a verdict and is not part of the engine
@@ -72,6 +72,16 @@ function SummaryBox({ query, articles, config }) {
     }
   }
   const { kind, out } = state;
+  // Local model only: show whether it is loading, missing or not running before the person clicks.
+  const [model, setModel] = useState(null);
+  useEffect(() => {
+    if (config.provider !== 'ollama') return undefined;
+    let alive = true, timer;
+    const poll = () => getSummaryStatus().then((s) => { if (!alive) return; setModel(s); if (s.state === 'warming') timer = setTimeout(poll, 2000); }).catch(() => {});
+    poll();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [config.provider]);
+  const modelNote = model && model.state !== 'ready' && model.state !== 'idle' ? model : null;
   return (
     <div data-testid="news-summary" data-state={kind} style={{ display: 'grid', gap: 12 }}>
       <div className="news-ai">
@@ -81,10 +91,11 @@ function SummaryBox({ query, articles, config }) {
         </button>
         <span className="t-caption c-ash">{summaryDisclosure(config.provider, sent.length)}</span>
       </div>
-      {kind === 'loading' && <p className="t-caption c-mist" role="status">Summarising the headlines…</p>}
-      {kind === 'unconfigured' && <p className="t-caption c-mist" role="status">No summariser is configured.</p>}
-      {kind === 'failed' && <p className="t-caption c-amber" role="status">The summariser did not answer. Try again later.</p>}
-      {kind === 'rejected' && <p className="t-caption c-amber" role="status">The summary could not be verified and is not shown.</p>}
+      {modelNote && kind === 'idle' && <p className={`t-caption ${modelNote.state === 'warming' ? 'c-mist' : 'c-amber'}`} role="status" data-testid="model-status" data-state={modelNote.state}>{modelNote.state === 'warming' ? 'Warming the local model… ' : ''}{modelNote.message}</p>}
+      {kind === 'loading' && <p className="t-caption c-mist" role="status">{model?.state === 'idle' || model?.state === 'warming' ? 'Summarising the headlines… the local model is loading, so this first one can take a minute or two.' : 'Summarising the headlines…'}</p>}
+      {kind === 'unconfigured' && <p className="t-caption c-mist" role="status">{(out?.message || 'No summariser is configured').replace(/\.?$/, '.')}</p>}
+      {kind === 'failed' && <p className="t-caption c-amber" role="status">{out?.message || 'The summariser did not answer. Try again later.'}</p>}
+      {kind === 'rejected' && <p className="t-caption c-amber" role="status">The summary could not be verified and is not shown. The model&apos;s answer did not pass our checks (the audit below says which).</p>}
       {kind === 'ok' && (
         <div className="engine-row" style={{ borderStyle: 'dashed' }}>
           <p className="t-label-sm c-ash">{SUMMARY_TITLE}</p>
