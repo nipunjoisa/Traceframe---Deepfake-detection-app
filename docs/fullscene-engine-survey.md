@@ -6,6 +6,8 @@ Everything below was checked from the official repository, the paper page or the
 
 **Ruling (2 Nov 2026, by the project driver, made AFTER seeing the 1 Nov sanity run; not pre-registered):** DeMamba is built but **disabled by default** (`DEMAMBA_ENABLED=1` turns it on). Reasons: it flagged 13 of 50 real clips (26%) and scored the real-face demo clip 0.9987, so a DETECTED from it carries almost no information; and its only available checkpoint is an unverified third-party fine-tune. While disabled it has no verdict row and the engine-status panel lists it as "Disabled by default" with that reason. No threshold was changed.
 
+**Owner decision (3 Nov 2026, reverses the 2 Nov ruling above):** DeMamba is now **ON by default** (`DEMAMBA_ENABLED=0` turns it off). The owner made this after seeing the numbers. The earlier reasons are unchanged and stay on its card: it flagged 13 of 50 real clips (26%) and scored the real-face demo clip 0.9987, and its only checkpoint is an unverified third-party fine-tune. Headline logic was not changed; with DeMamba on, the demo clips' headlines are listed in `docs/demo-day-checklist.md` (run: `docs/engines-demo-clips-demamba-on-2026-11-06.json`).
+
 ## Candidate table
 
 | # | Candidate | Official repo | Weights | Code licence | Weights licence | Go / no-go |

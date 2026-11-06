@@ -7,7 +7,7 @@ export const ENGINE_STATUS = {
   LIVE: 'Live',
   OFFLINE: 'Adapter ready, service offline',
   AWAITING: 'Awaiting model/SDK',
-  DISABLED: 'Disabled by default',
+  DISABLED: 'Turned off',
   NOT_CONFIGURED: 'Not configured',
   KEY_SET: 'Key set, not health-checked',
 };

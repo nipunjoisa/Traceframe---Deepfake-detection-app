@@ -14,6 +14,7 @@ import { buildReport } from './normalize.js';
 import { renderPdf } from './report.js';
 import { engineStatuses } from './health.js';
 import { summaryConfig, summarise } from './news-summary.js';
+import { ollamaStatus, warmUp } from './ollama-status.js';
 import { recoverInterruptedJobs } from './recovery.js';
 import { nvidiaConfigured, UPLOAD_CHECKBOX_LABEL, UPLOAD_NOTICE } from './nvidia-svd.js';
 import { analyse, analystConfig, NVIDIA_ANALYST_NOT_REQUESTED } from './analyst-summary.js';
@@ -72,6 +73,13 @@ app.post('/api/v1/news/summary', async (req, res) => {
   if (!config.enabled) return res.status(404).json({ detail: 'Not found' });
   const out = await summarise({ query: req.body?.query, articles: req.body?.articles }, { config });
   res.json(out);
+});
+// Live state of the local model for the panel: not running, model missing, warming, idle or ready. Absent unless the flag is on.
+app.get('/api/v1/news/summary/status', async (_req, res) => {
+  const config = summaryConfig();
+  if (!config.enabled) return res.status(404).json({ detail: 'Not found' });
+  if (config.provider !== 'ollama') return res.json({ provider: config.provider, model: config.model, state: 'ready', message: '' });
+  res.json(await ollamaStatus(config));
 });
 app.get('/api/v1/news/:id', (req, res) => {
   const job = newsService.getJob(req.params.id);
@@ -158,7 +166,7 @@ async function runAnalysis(item) {
     // so the PDF and JSON carry it too. It is a real provider answer or a plain failure message, nothing else.
     const pending = result.context?.status === 'PENDING' && newsService.getJob(result.context.job_id);
     if (pending) {
-      pending.done.then((final) => Analysis.updateOne({ _id: item._id }, { $set: { 'result.context': contextFromNews({ query: result.context.query, claim_checks: result.context.claim_checks, errors: result.context.errors }, final, pending) } })).catch(() => {});
+      pending.done.then((final) => Analysis.updateOne({ _id: item._id }, { $set: { 'result.context': contextFromNews({ query: result.context.query, claim_checks: result.context.claim_checks, fact_check: result.context.fact_check, errors: result.context.errors }, final, pending) } })).catch(() => {});
     }
   } catch (error) {
     await Analysis.updateOne({ _id: item._id }, { status: 'FAILED', error: String(error.message).slice(0, 500) });
@@ -251,6 +259,11 @@ export async function start({ port = Number(process.env.PORT || 8000), mongoUri 
   await mongoose.connect(mongoUri);
   const recovered = await recoverInterruptedJobs(Analysis);
   if (recovered) console.log(`Marked ${recovered} interrupted job(s) as FAILED`);
+  // Local model warm-up: load it now (and keep it for 30 minutes) so the first Summarise click is not a cold start.
+  const summary = summaryConfig();
+  if (summary.enabled && summary.provider === 'ollama') {
+    warmUp(summary).then((w) => console.log(`Local summariser warm-up: ${w.state}${w.reason ? ` (${w.reason})` : ''}`));
+  }
   return app.listen(port, () => console.log(`TraceFrame MERN API listening on http://localhost:${port}`));
 }
 

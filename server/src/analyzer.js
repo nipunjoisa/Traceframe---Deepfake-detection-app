@@ -11,6 +11,7 @@ import { engineEnabled, ENGINE_REGISTRY } from './registry.js';
 import { runContextTier } from './context-tier.js';
 import { analyseLayer1, layer1Configured } from './layer1.js';
 import { analyseNvidiaSvd } from './nvidia-svd.js';
+import { searchFactChecks } from './fact-check.js';
 const exec = promisify(execFile);
 
 const env = process.env;
@@ -71,7 +72,7 @@ export async function remoteAdapter(key, name, domain, technique, file, timeoutM
 // One shared news service: providers, queues, cooldowns and cache live for the life of the process.
 export const newsService = createNewsService();
 
-const NOT_REQUESTED = (query) => ({ status: 'NOT_REQUESTED', query: query || '', articles: [], claim_checks: [] });
+const NOT_REQUESTED = (query) => ({ status: 'NOT_REQUESTED', query: query || '', articles: [], claim_checks: [], fact_check: null });
 
 // Maps a news result (or null while still running) onto the report's `context` object.
 export function contextFromNews(base, result, job) {
@@ -96,13 +97,12 @@ export function contextFromNews(base, result, job) {
 
 async function contextualSearch(query, { waitMs = Number(env.NEWS_ANALYSIS_WAIT_MS || 4000) } = {}) {
   if (!query || query.trim().length < 4) return NOT_REQUESTED(query);
-  const checks = [], errors = [];
-  if (env.GOOGLE_FACTCHECK_API_KEY) try { const { data } = await axios.get('https://factchecktools.googleapis.com/v1alpha1/claims:search', { params: { query: query.slice(0, 150), key: env.GOOGLE_FACTCHECK_API_KEY, pageSize: 5 }, timeout: 12000 }); for (const c of (data.claims || []).slice(0, 5)) checks.push({ text: c.text, claimant: c.claimant, reviews: c.claimReview || [] }); } catch (e) { errors.push(`Fact Check API unavailable: ${e.message.slice(0, 120)}`); }
+  const fact = await searchFactChecks(query);
   // The search runs through the queue in the background. A cached or fast answer lands in the report; a slow one
   // leaves the report PENDING with a job id, the panel polls it, and the final result is written back (see index.js).
   const job = newsService.startSearch(query);
   const settled = await Promise.race([job.done, new Promise((resolve) => setTimeout(() => resolve(null), waitMs))]);
-  return contextFromNews({ query, claim_checks: checks, errors }, settled, job);
+  return contextFromNews({ query, claim_checks: fact.checks, fact_check: { status: fact.status, message: fact.message }, errors: [] }, settled, job);
 }
 
 // Layer 1: warm service first, one-shot subprocess if the service is unreachable. Any failure

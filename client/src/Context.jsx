@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { getLimits, getNews, startNews, summariseNews } from './api.js';
+import { getLimits, getNews, getSummaryStatus, startNews, summariseNews } from './api.js';
 import './design/news-window.css';
 
 // News context. Context is not a detection engine: it never produces a verdict and is not part of the engine
@@ -72,6 +72,16 @@ function SummaryBox({ query, articles, config }) {
     }
   }
   const { kind, out } = state;
+  // Local model only: show whether it is loading, missing or not running before the person clicks.
+  const [model, setModel] = useState(null);
+  useEffect(() => {
+    if (config.provider !== 'ollama') return undefined;
+    let alive = true, timer;
+    const poll = () => getSummaryStatus().then((s) => { if (!alive) return; setModel(s); if (s.state === 'warming') timer = setTimeout(poll, 2000); }).catch(() => {});
+    poll();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [config.provider]);
+  const modelNote = model && model.state !== 'ready' && model.state !== 'idle' ? model : null;
   return (
     <div data-testid="news-summary" data-state={kind} style={{ display: 'grid', gap: 12 }}>
       <div className="news-ai">
@@ -81,10 +91,11 @@ function SummaryBox({ query, articles, config }) {
         </button>
         <span className="t-caption c-ash">{summaryDisclosure(config.provider, sent.length)}</span>
       </div>
-      {kind === 'loading' && <p className="t-caption c-mist" role="status">Summarising the headlines…</p>}
-      {kind === 'unconfigured' && <p className="t-caption c-mist" role="status">No summariser is configured.</p>}
-      {kind === 'failed' && <p className="t-caption c-amber" role="status">The summariser did not answer. Try again later.</p>}
-      {kind === 'rejected' && <p className="t-caption c-amber" role="status">The summary could not be verified and is not shown.</p>}
+      {modelNote && kind === 'idle' && <p className={`t-caption ${modelNote.state === 'warming' ? 'c-mist' : 'c-amber'}`} role="status" data-testid="model-status" data-state={modelNote.state}>{modelNote.state === 'warming' ? 'Warming the local model… ' : ''}{modelNote.message}</p>}
+      {kind === 'loading' && <p className="t-caption c-mist" role="status">{model?.state === 'idle' || model?.state === 'warming' ? 'Summarising the headlines… the local model is loading, so this first one can take a minute or two.' : 'Summarising the headlines…'}</p>}
+      {kind === 'unconfigured' && <p className="t-caption c-mist" role="status">{(out?.message || 'No summariser is configured').replace(/\.?$/, '.')}</p>}
+      {kind === 'failed' && <p className="t-caption c-amber" role="status">{out?.message || 'The summariser did not answer. Try again later.'}</p>}
+      {kind === 'rejected' && <p className="t-caption c-amber" role="status">The summary could not be verified and is not shown. The model&apos;s answer did not pass our checks (the audit below says which).</p>}
       {kind === 'ok' && (
         <div className="engine-row" style={{ borderStyle: 'dashed' }}>
           <p className="t-label-sm c-ash">{SUMMARY_TITLE}</p>
@@ -289,10 +300,13 @@ export function ContextPanel({ context, recorded = false }) {
         </>
       )}
       <hr className="news-divider" />
-      {context?.claim_checks?.length > 0 && (
-        <div className="t-caption c-mist" style={{ display: 'grid', gap: 4 }}>
-          <p className="t-label-sm c-ash">Published fact checks</p>
-          {context.claim_checks.map((c, i) => <p key={i}>{c.text}{c.claimant ? ` (claimant: ${c.claimant})` : ''}</p>)}
+      {(context?.claim_checks?.length > 0 || context?.fact_check) && (
+        <div className="t-caption c-mist" style={{ display: 'grid', gap: 4 }} data-testid="fact-check">
+          <p className="t-label-sm c-ash">Published fact checks (Google)</p>
+          {context.claim_checks?.map((c, i) => <p key={i}>{c.text}{c.claimant ? ` (claimant: ${c.claimant})` : ''}</p>)}
+          {context.fact_check && !(context.fact_check.status === 'OK' && context.claim_checks?.length) && (
+            <p className={context.fact_check.status === 'NO_RESULTS' || context.fact_check.status === 'NOT_CONFIGURED' ? 'c-ash' : 'c-amber'} data-testid="fact-check-status" data-status={context.fact_check.status}>{context.fact_check.message}</p>
+          )}
         </div>
       )}
       {context?.adjudication && (

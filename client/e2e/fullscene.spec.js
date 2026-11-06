@@ -18,8 +18,8 @@ test('AIGVDet and DeMamba cards: family, third-party label, limitations, no fuse
   const aig = page.locator('ol.engines > li', { hasText: 'AIGVDet' });
   const dem = page.locator('ol.engines > li', { hasText: 'DeMamba' });
   await expect(aig).toHaveCount(1);
-  // DeMamba is disabled by default (ruling of 2 Nov 2026): no verdict row unless the stack runs with DEMAMBA_ENABLED=1
-  const demambaOn = Boolean(process.env.E2E_DEMAMBA);
+  // DeMamba is ON by default (owner decision, 3 Nov 2026): a verdict row unless the stack runs with DEMAMBA_ENABLED=0 (set E2E_DEMAMBA_OFF=1 then)
+  const demambaOn = !process.env.E2E_DEMAMBA_OFF;
   await expect(dem).toHaveCount(demambaOn ? 1 : 0);
   for (const row of demambaOn ? [aig, dem] : [aig]) {
     await expect(row.locator('.verdict')).toHaveText(/DETECTED|NOT DETECTED|INCONCLUSIVE/);

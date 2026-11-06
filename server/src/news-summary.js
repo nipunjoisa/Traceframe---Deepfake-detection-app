@@ -5,6 +5,7 @@
 // unless it passes validateSummary(). It is context only: it has no outcome, never touches engine verdicts, the
 // headline or coverage, and is not part of the reproducible forensic record.
 import axios from 'axios';
+import { FIRST_CALL_TIMEOUT_MS, KEEP_ALIVE, OLLAMA_MESSAGES, isWarm, markWarm } from './ollama-status.js';
 
 export const MAX_ARTICLES = 10;
 export const MAX_SUMMARY_WORDS = 120;
@@ -28,6 +29,8 @@ export function summaryConfig(env = process.env) {
     provider,
     model: env.NEWS_LLM_MODEL || DEFAULT_MODELS[provider] || null,
     timeoutMs: Number(env.NEWS_LLM_TIMEOUT_MS || 30000),
+    // The first Ollama call after a start loads the model into memory, so it gets longer; later calls use timeoutMs.
+    firstTimeoutMs: Number(env.NEWS_LLM_FIRST_TIMEOUT_MS || FIRST_CALL_TIMEOUT_MS),
     ollamaUrl: env.OLLAMA_URL || 'http://localhost:11434',
   };
 }
@@ -147,7 +150,7 @@ export function applyGuard(result, input) {
 }
 
 // ---- providers: complete({systemPrompt, userPrompt}) -> text; throw { kind: 'unconfigured' | 'retryable' | 'fatal' } ----
-const fail = (kind, message) => Object.assign(new Error(message), { kind });
+const fail = (kind, message, reason) => Object.assign(new Error(message), { kind, reason });
 
 export class StubSummaryProvider {
   id = 'stub';
@@ -182,19 +185,24 @@ export class AnthropicSummaryProvider {
 
 export class OllamaSummaryProvider {
   id = 'ollama';
-  constructor(config, http = axios) { this.model = config.model; this.timeoutMs = config.timeoutMs; this.url = config.ollamaUrl; this.http = http; }
+  constructor(config, http = axios) { this.model = config.model; this.timeoutMs = config.timeoutMs; this.firstTimeoutMs = config.firstTimeoutMs ?? Math.max(config.timeoutMs, FIRST_CALL_TIMEOUT_MS); this.url = config.ollamaUrl; this.http = http; }
   async complete({ systemPrompt, userPrompt }) {
+    const first = !isWarm(this.model);
+    const timeout = first ? this.firstTimeoutMs : this.timeoutMs;
     try {
       const r = await this.http.post(`${this.url}/api/chat`,
-        { model: this.model, stream: false, format: 'json', options: { temperature: 0 }, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }] },
-        { timeout: this.timeoutMs, validateStatus: () => true });
-      if (r.status === 404) throw fail('unconfigured', UNCONFIGURED_MESSAGE);
-      if (r.status !== 200) throw fail('retryable', `The summariser answered HTTP ${r.status}`);
+        { model: this.model, stream: false, format: 'json', keep_alive: KEEP_ALIVE, options: { temperature: 0 }, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }] },
+        { timeout, validateStatus: () => true });
+      if (r.status === 404) throw fail('unconfigured', OLLAMA_MESSAGES.model_missing(this.model), 'model_missing');
+      if (r.status !== 200) throw fail('retryable', `The summariser answered HTTP ${r.status}`, 'error');
+      markWarm(this.model);
       return String(r.data?.message?.content ?? '');
     } catch (e) {
       if (e.kind) throw e;
-      if (e.code === 'ECONNREFUSED' || e.code === 'ENOTFOUND') throw fail('unconfigured', UNCONFIGURED_MESSAGE);
-      throw fail('retryable', e.code === 'ECONNABORTED' || /timeout/i.test(e.message) ? 'The summariser timed out' : 'The summariser could not be reached');
+      if (e.code === 'ECONNREFUSED' || e.code === 'ENOTFOUND') throw fail('unconfigured', OLLAMA_MESSAGES.not_running, 'not_running');
+      // A timeout is not retried: a second wait of the same length would not help, and the model may still be loading.
+      if (e.code === 'ECONNABORTED' || /timeout/i.test(e.message)) throw fail('timeout', first ? OLLAMA_MESSAGES.loading : OLLAMA_MESSAGES.timeout(Math.round(timeout / 1000)), first ? 'loading' : 'timeout');
+      throw fail('retryable', 'The summariser could not be reached', 'error');
     }
   }
 }
@@ -243,10 +251,10 @@ export async function summarise(request, { config = summaryConfig(), provider = 
       raw = await provider.complete({ systemPrompt: SYSTEM_PROMPT, userPrompt });
       break;
     } catch (e) {
-      if (e.kind === 'unconfigured') return { status: 'unconfigured', message: UNCONFIGURED_MESSAGE, audit };
+      if (e.kind === 'unconfigured') return { status: 'unconfigured', reason: e.reason ?? 'unconfigured', message: e.reason ? e.message : UNCONFIGURED_MESSAGE, audit };
       if (e.kind !== 'retryable' || attempt === 1) {
         audit.validation = { ok: false, errors: [`provider error: ${e.message}`] };
-        return { status: 'failed', message: 'The summariser did not answer. Try again later.', audit };
+        return { status: 'failed', reason: e.reason ?? 'error', message: e.reason === 'loading' || e.reason === 'timeout' ? e.message : 'The summariser did not answer. Try again later.', audit };
       }
       await new Promise((r) => setTimeout(r, retryDelayMs));
     }
@@ -254,7 +262,7 @@ export async function summarise(request, { config = summaryConfig(), provider = 
   audit.rawResponse = String(raw ?? '');
   const checked = validateSummary(audit.rawResponse, input);
   audit.validation = { ok: checked.ok, errors: checked.errors };
-  if (!checked.ok) return { status: 'failed', rejected: true, message: NOT_VERIFIED_MESSAGE, audit };
+  if (!checked.ok) return { status: 'failed', rejected: true, reason: 'rejected', message: NOT_VERIFIED_MESSAGE, audit };
   const guarded = applyGuard(checked.result, input);
   if (guarded.guard) audit.guard = { applied: true, originalModelValue: 'none_found', sharedTerms: guarded.guard.terms };
   return { status: 'ok', result: guarded.result, articles: input.articles, audit };

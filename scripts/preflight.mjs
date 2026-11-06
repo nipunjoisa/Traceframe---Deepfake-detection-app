@@ -68,8 +68,8 @@ add(
 );
 add(
   '.env GOOGLE_FACTCHECK_API_KEY',
-  env.GOOGLE_FACTCHECK_API_KEY ? 'OK' : 'offline (expected)',
-  env.GOOGLE_FACTCHECK_API_KEY ? 'set' : 'not set; GDELT search still works',
+  String(env.GOOGLE_FACTCHECK_API_KEY ?? '').trim() ? 'OK' : 'offline (expected)',
+  String(env.GOOGLE_FACTCHECK_API_KEY ?? '').trim() ? 'key present (not called; the panel reports if Google rejects it)' : 'no key (empty or unset): fact-check search is off; GDELT search still works. See README, Google fact-check key',
 );
 
 // MongoDB
@@ -164,8 +164,12 @@ for (const r of rows) console.log(`${r.check.padEnd(w1)}  ${r.status.padEnd(w2)}
       if (ns.provider === 'stub') reachable = 'yes';
       else if (ns.provider === 'anthropic') reachable = env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY ? 'yes (key present in the environment; not called)' : 'no (ANTHROPIC_API_KEY not set)';
       else if (ns.provider === 'ollama') {
-        const tags = await (await fetch(`${env.OLLAMA_URL || 'http://localhost:11434'}/api/tags`, { signal: AbortSignal.timeout(2000) })).json().catch(() => null);
-        reachable = tags?.models?.some((m) => m.name === ns.model || m.model === ns.model) ? 'yes' : tags ? `no (model ${ns.model} not pulled)` : 'no (ollama not running)';
+        const url = env.OLLAMA_URL || 'http://localhost:11434';
+        const get = (path) => fetch(`${url}${path}`, { signal: AbortSignal.timeout(2000) }).then((r) => r.json()).catch(() => null);
+        const tags = await get('/api/tags');
+        const ps = tags ? await get('/api/ps') : null;
+        const has = (list) => list?.models?.some((m) => m.name === ns.model || m.model === ns.model);
+        reachable = !tags ? 'no (ollama not running: `ollama serve`)' : !has(tags) ? `Ollama is running but model ${ns.model} is not pulled (\`ollama pull ${ns.model}\`)` : has(ps) ? 'yes, model loaded in memory' : 'Ollama is running, model is NOT loaded yet (the first summary will be slow; the API warms it at start-up)';
       }
       line = `AI summary: ON, provider ${ns.provider}, model ${ns.model}, reachable ${reachable}`;
     }

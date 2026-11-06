@@ -106,6 +106,32 @@ for (const [name, out, text] of [
   });
 }
 
+// Local model (Ollama): what the panel says before and after the click, in plain words.
+for (const [name, status, text] of [
+  ['warming', { state: 'warming', message: 'Warming the local model. The first use after a start can take a minute or two.' }, 'Warming the local model'],
+  ['not running', { state: 'not_running', message: 'The local AI (Ollama) is not running. Start it with `ollama serve`, then try again.' }, 'Ollama) is not running'],
+  ['model missing', { state: 'model_missing', message: 'The local AI model qwen2.5:7b-instruct has not been downloaded. Run `ollama pull qwen2.5:7b-instruct`, then try again.' }, 'ollama pull qwen2.5:7b-instruct'],
+]) {
+  test(`local model ${name}: the panel says so before any click`, async ({ page }) => {
+    await page.route('**/api/v1/news/summary/status', (route) => route.fulfill({ json: { provider: 'ollama', model: 'm', ...status } }));
+    await open(page, { provider: 'ollama' });
+    await expect(page.getByTestId('model-status')).toContainText(text);
+  });
+}
+
+for (const [reason, message] of [
+  ['loading', 'The local AI model is still loading into memory (the first use after a start can take a minute or two). Try again shortly.'],
+  ['timeout', 'The local AI model took longer than 30 seconds to answer. Try again.'],
+]) {
+  test(`failure reason "${reason}" is shown in words, not as a generic error`, async ({ page }) => {
+    await open(page, { provider: 'ollama', summary: (route) => route.fulfill({ json: { status: 'failed', reason, message, audit: { ...audit, validation: { ok: false, errors: [`provider error: ${message}`] } } } }) });
+    await page.route('**/api/v1/news/summary/status', (route) => route.fulfill({ json: { provider: 'ollama', model: 'm', state: 'idle', message: '' } }));
+    await page.getByRole('button', { name: 'Summarise with AI' }).click();
+    await expect(page.getByTestId('news-summary')).toContainText(message);
+    await expect(page.getByTestId('news-summary')).not.toContainText('did not answer. Try again later');
+  });
+}
+
 test('guard override: chip says cannot tell, names the terms, keeps the validated summary and the automatic-check line', async ({ page }) => {
   const note = "Automatic check: these headlines share the terms fifa, yamal with your search, so 'no related headlines' is not shown.";
   const guarded = { ...okOut, result: { relevance: 'cannot_tell', matched: [], summary: 'None of the headlines mention a slap [1][2][3].', gaps: 'No slap is reported.', guard: { override: 'none_found -> cannot_tell', original: 'none_found', terms: ['fifa', 'yamal'], note } }, audit: { ...audit, guard: { applied: true, originalModelValue: 'none_found', sharedTerms: ['fifa', 'yamal'] } } };

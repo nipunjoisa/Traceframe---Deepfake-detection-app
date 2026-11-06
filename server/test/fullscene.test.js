@@ -104,22 +104,25 @@ test('registry: both engines are separate, with different families and a 90 s-or
   assert.ok(ENGINE_REGISTRY.aigvdet.timeout_ms >= 90000);
 });
 
-test('DeMamba is disabled by default: no verdict row, listed as disabled with the reason; DEMAMBA_ENABLED=1 turns it on', async () => {
-  assert.equal(engineEnabled(ENGINE_REGISTRY.demamba, {}), false);
-  assert.equal(engineEnabled(ENGINE_REGISTRY.demamba, { DEMAMBA_API_URL: 'http://127.0.0.1:9500/score/demamba' }), false);
+test('DeMamba is ON by default (owner decision, 3 Nov 2026): a verdict row and a pipeline stage; DEMAMBA_ENABLED=0 turns it off', async () => {
+  assert.equal(engineEnabled(ENGINE_REGISTRY.demamba, {}), true);
   assert.equal(engineEnabled(ENGINE_REGISTRY.demamba, { DEMAMBA_ENABLED: '1' }), true);
-  assert.equal(engineEnabled(ENGINE_REGISTRY.aigvdet, {}), true);
-  // the analysis pipeline (module-level, default env) does not include it
-  assert.equal(PIPELINE_STAGES.some((s) => s.key === 'demamba'), false);
+  for (const off of ['0', 'false', 'no', 'off', ' OFF ']) assert.equal(engineEnabled(ENGINE_REGISTRY.demamba, { DEMAMBA_ENABLED: off }), false, off);
+  assert.equal(engineEnabled(ENGINE_REGISTRY.demamba, { DEMAMBA_ENABLED: '' }), true);
+  assert.equal(engineEnabled(ENGINE_REGISTRY.aigvdet, { DEMAMBA_ENABLED: '0' }), true);
+  // the analysis pipeline (module-level, default env) includes it
+  assert.equal(PIPELINE_STAGES.some((s) => s.key === 'demamba'), true);
   assert.equal(PIPELINE_STAGES.some((s) => s.key === 'aigvdet'), true);
-  // the engine-status panel lists it, as disabled by default, with one plain sentence, even when its URL is configured
-  const off = (await engineStatuses({ DEMAMBA_API_URL: 'http://127.0.0.1:1/score/demamba' })).find((e) => e.id === 'fullscene.temporal.demamba');
+  // the engine-status panel shows it live (not disabled) by default, and as turned off with the switch, with the reason
+  const url = 'http://127.0.0.1:1/score/demamba';
+  const live = (await engineStatuses({ DEMAMBA_API_URL: url })).find((e) => e.id === 'fullscene.temporal.demamba');
+  assert.notEqual(live.status, ENGINE_STATUS.DISABLED);
+  const off = (await engineStatuses({ DEMAMBA_ENABLED: '0', DEMAMBA_API_URL: url })).find((e) => e.id === 'fullscene.temporal.demamba');
   assert.equal(off.status, ENGINE_STATUS.DISABLED);
-  assert.equal(off.status, 'Disabled by default');
+  assert.equal(off.status, 'Turned off');
+  assert.match(off.detail, /DEMAMBA_ENABLED=0/);
   assert.match(off.detail, /26% of real clips/);
   assert.match(off.detail, /third-party fine-tune/);
-  const on = (await engineStatuses({ DEMAMBA_ENABLED: '1', DEMAMBA_API_URL: 'http://127.0.0.1:1/score/demamba' })).find((e) => e.id === 'fullscene.temporal.demamba');
-  assert.notEqual(on.status, ENGINE_STATUS.DISABLED);
 });
 
 test('when enabled, the DeMamba card says: third-party, provenance unverified, 26% of real clips flagged, weak evidence', () => {

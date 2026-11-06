@@ -57,9 +57,19 @@ npm run preflight     # 2. in a second terminal: must print READY
 | `AUDIO_MAX_SECONDS` | `120` | audio engines analyse only the first N seconds of longer videos |
 | `<ENGINE>_TIMEOUT_MS`, `ENGINE_TIMEOUT_MS` | defaults | AASIST 60 s, DeepfakeBench 180 s, Layer 1 120 s |
 | `GDELT_CACHE_TTL_HOURS`, `GDELT_RETRY_DELAY_MS`, `GDELT_TIMEOUT_MS` | 24 / 5000 / 20000 | news search cache and retry |
-| `GOOGLE_FACTCHECK_API_KEY` | empty | optional |
+| `GOOGLE_FACTCHECK_API_KEY` | empty | optional; see [Google fact-check key](#google-fact-check-key) |
 
 Restart the API after editing `server/.env`.
+
+### Google fact-check key
+
+The News context panel can also list published fact checks from Google's Fact Check Tools API (`claims:search`). It is optional; without a key the panel says so in plain words.
+
+1. In the Google Cloud console, create or pick a project and **enable the Fact Check Tools API** for it.
+2. Create an API key (APIs & Services, Credentials) and **restrict it to the Fact Check Tools API**.
+3. In the terminal that starts the demo: `export GOOGLE_FACTCHECK_API_KEY=...`, then `npm run demo`. (A value in `server/.env` also works; a bare `GOOGLE_FACTCHECK_API_KEY=` line with nothing after it counts as not set, and `.env` in the repo root is not read by the server.)
+
+The panel tells these apart: not set up, key rejected, API not enabled, rate limited, could not be reached, and "worked, found no published fact checks" (common: most claims have not been fact-checked). Raw errors and the key are never shown or logged. `npm run preflight` reports whether a key is present; it does not call Google.
 
 ### Engine status
 
@@ -102,6 +112,8 @@ Layer 1 (the CLIP research model from dfd-v2, frozen at tag `layer1-v1.1`, check
 ### Troubleshooting
 
 - **Preflight says NOT READY.** Fix the rows marked FAIL. "offline (expected)" rows are fine.
+- **No "Summarise with AI" button.** The feature is off unless the stack was started with `npm run demo:ai:local` (or `:claude`); plain `npm run demo` leaves it off. `npm run preflight` prints the "AI summary" line.
+- **Summarise says the local AI is not running / the model is missing / still loading.** The panel now says which. Not running: `ollama serve`. Missing: `ollama pull qwen2.5:7b-instruct`. Loading: the first call after a start loads the model into memory; the API warms it at start-up (a tiny request that keeps it loaded for 30 minutes) and the panel shows "Warming the local model" meanwhile. The first call has a 120 s timeout (`NEWS_LLM_FIRST_TIMEOUT_MS`), later calls 30 s (`NEWS_LLM_TIMEOUT_MS`). "Could not be verified" means the model answered but its answer failed the validator; the audit panel lists why. Preflight says whether Ollama is reachable and whether the model is loaded.
 - **An engine shows *Adapter ready, service offline*.** Run its npm script (`npm run aasist|deepfakebench|layer1`) and refresh the panel. The analysis still completes; that engine is reported INCONCLUSIVE with the connection error.
 - **Port already in use.** `lsof -iTCP:8000 -sTCP:LISTEN` (or 5173/9000/9100/9200/9300) shows the process. `npm run demo` reuses services that are already healthy.
 - **MongoDB will not start.** `brew services restart mongodb-community`, then check `brew services list`.
@@ -148,7 +160,7 @@ Off by default (`NEWS_LLM_ENABLED=false`); with it off nothing changes and the e
 
 ## Full-scene generated-video engines (AIGVDet, DeMamba)
 
-Two more engines beside Layer 1 that look at the whole frame and its motion, served by `fullscene-service` (`sh fullscene-service/setup.sh` once, then `npm run demo` starts it on port 9500). They are separate engines, domain "full-scene visual", UNCALIBRATED, never combined; each records its training-data family and weights source, licence and SHA-256 on its card. AIGVDet's weights and code are academic-research-only; DeMamba's checkpoint is a **third-party fine-tune** (no official checkpoint exists) and is labelled so. Survey, go/no-go for D3, ReStraV and UNITE: `docs/fullscene-engine-survey.md`; sanity run: `docs/fullscene-sanity-2026-11-01.md`. **DeMamba is disabled by default** (it flagged 26% of real clips in the sanity run and its only checkpoint is an unverified third-party fine-tune); set `DEMAMBA_ENABLED=1` to run it.
+Two more engines beside Layer 1 that look at the whole frame and its motion, served by `fullscene-service` (`sh fullscene-service/setup.sh` once, then `npm run demo` starts it on port 9500). They are separate engines, domain "full-scene visual", UNCALIBRATED, never combined; each records its training-data family and weights source, licence and SHA-256 on its card. AIGVDet's weights and code are academic-research-only; DeMamba's checkpoint is a **third-party fine-tune** (no official checkpoint exists) and is labelled so. Survey, go/no-go for D3, ReStraV and UNITE: `docs/fullscene-engine-survey.md`; sanity run: `docs/fullscene-sanity-2026-11-01.md`. **DeMamba is on by default** (owner decision, 3 Nov 2026, reversing the earlier ruling that kept it off). It flagged 26% of real clips in the sanity run and its only checkpoint is an unverified third-party fine-tune, so its card says DETECTED is weak evidence, and with it on a real demo clip's headline reads "Signals detected in one domain (full-scene visual)" while every other engine disagrees. Set `DEMAMBA_ENABLED=0` to turn it off.
 
 
 ## NVIDIA Synthetic Video Detector (hosted)
