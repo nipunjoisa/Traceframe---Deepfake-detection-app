@@ -20,7 +20,7 @@ A running API ignores new flags, so a stale stack silently runs the wrong mode.
 | + local model | `npm run demo:ai:local` | To show real AI summaries, fully on this Mac (Ollama, `qwen2.5:7b-instruct`). Needs the model pulled and about 5 GB free memory. |
 | + NVIDIA chat | `npm run demo:ai:nvidia` | To use Nemotron for the analyst summary. Needs section 3b. It sends the transcript to NVIDIA, and only for uploads whose NVIDIA box was ticked. The headline summary stays off. Rehearse it first. |
 
-The AI modes turn on both the headline summary and the **AI analyst summary**. `demo:ai:claude` also exists and needs `ANTHROPIC_API_KEY`. DeMamba stays off in every mode (`DEMAMBA_ENABLED` unset).
+The AI modes turn on both the headline summary and the **AI analyst summary**. `demo:ai:claude` also exists and needs `ANTHROPIC_API_KEY`. DeMamba is on in every mode (default since 3 Nov 2026); `DEMAMBA_ENABLED=0` turns it off.
 
 ## 3b. NVIDIA key (optional; skip for the safest demo)
 Demonstration only, under NVIDIA's trial terms: no uploads of faces, no publishing of results, no real-world deployment. With no key there is no checkbox, the NVIDIA row says "needs NVIDIA_API_KEY", and nothing is uploaded.
@@ -44,13 +44,13 @@ Demonstration only, under NVIDIA's trial terms: no uploads of faces, no publishi
 - [ ] Do not rely on live news during the demo; the cache is what you show. On the results page the **News context** button opens the headlines in a window; **Summarise with AI** sits below the divider there (only in the AI modes).
 
 ## 5. Preflight
-- [ ] `npm run preflight` must end **READY** with 0 failing. Expected: DeMamba "disabled (expected)"; the "AI summary" and "AI analyst summary" lines match the mode you started (OFF, stub, or ollama with `reachable yes`); the NVIDIA engine shows "no key (expected)" and the "NVIDIA hosted detector" line says nothing is uploaded. If you did section 3b, it shows OK and says "opt-in per upload".
+- [ ] `npm run preflight` must end **READY** with 0 failing. Expected: DeMamba shows live (it is on by default; "disabled (expected)" appears only with `DEMAMBA_ENABLED=0`); the "AI summary" and "AI analyst summary" lines match the mode you started (OFF, stub, or ollama with `reachable yes`); the NVIDIA engine shows "no key (expected)" and the "NVIDIA hosted detector" line says nothing is uploaded. If you did section 3b, it shows OK and says "opt-in per upload".
 - [ ] NOT READY: read the first failing line, fix or restart that service once, re-run. If still failing, use the recording (section 7).
 
 ## 6. The three clips (Upload page, clips in `demo-clips/`; run `npm run demo:clips` if the folder is empty)
-Times are from the 2 Nov run on this Mac. Source: `docs/engines-demo-clips-final-2026-11-02.json`. "Whisper" is context only (no verdict). C2PA and container metadata appear in that source file but were removed from the platform afterwards. Each clip also has an NVIDIA row showing INCONCLUSIVE ("needs NVIDIA_API_KEY" with no key, "Not requested for this upload" with a key and the box unticked), which does not change the headline.
+Headlines below are from the 6 Nov run with DeMamba on (`docs/engines-demo-clips-demamba-on-2026-11-06.json`); times are from the 2 Nov run on this Mac. Source: `docs/engines-demo-clips-final-2026-11-02.json`. "Whisper" is context only (no verdict). C2PA and container metadata appear in that source file but were removed from the platform afterwards. Each clip also has an NVIDIA row showing INCONCLUSIVE ("needs NVIDIA_API_KEY" with no key, "Not requested for this upload" with a key and the box unticked), which does not change the headline.
 
-**1_real_face.mp4 (~14 s)**: headline "No signals detected by the engines that ran (uncalibrated)".
+**1_real_face.mp4 (~14 s)**: headline "Signals detected in one domain (full-scene visual); Layer 1, four DeepFakeBench models, AASIST synthetic-speech detector and SyncNet audio-visual synchrony did not detect". That one domain is DeMamba DETECTED on a real clip (0.9987), a known false alarm. (With DeMamba off: "No signals detected by the engines that ran (uncalibrated)".)
 | Engine | Verdict |
 |---|---|
 | Layer 1 | NOT_DETECTED |
@@ -59,7 +59,7 @@ Times are from the 2 Nov run on this Mac. Source: `docs/engines-demo-clips-final
 | AASIST | NOT_DETECTED |
 | SyncNet | NOT_DETECTED |
 
-**2_deepfake_face.webm (~22 s)**: headline "Signals detected in two domains (face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice".
+**2_deepfake_face.webm (~22 s)**: headline "Signals detected in three domains (full-scene visual, face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice". (DeMamba off: "two domains (face-visual, audio)".)
 | Engine | Verdict |
 |---|---|
 | Layer 1 | NOT_DETECTED |
@@ -69,7 +69,7 @@ Times are from the 2 Nov run on this Mac. Source: `docs/engines-demo-clips-final
 | AASIST | DETECTED |
 | SyncNet | INCONCLUSIVE |
 
-**3_tts_no_face.mp4 (~4 s)**: headline "Signals detected in one domain (audio); Layer 1 and AIGVDet did not detect".
+**3_tts_no_face.mp4 (~4 s)**: headline "Signals detected in two domains (full-scene visual, audio); Layer 1 and AIGVDet did not detect — see disagreement notice". (DeMamba off: "one domain (audio)".)
 | Engine | Verdict |
 |---|---|
 | Layer 1 | NOT_DETECTED |
@@ -97,4 +97,4 @@ If a headline or verdict differs from this table, say so plainly: the engines ar
 - NVIDIA's "85.64%" is NVIDIA's own figure on its internal benchmark. Do not quote it as this platform's accuracy.
 - The four DeepFakeBench models are one family (same training data): agreement among them is not independent corroboration.
 - News headlines and the headline AI summary are context only. That summary may summarise but never judges, can be wrong, and is not part of the forensic record or the report.
-- Layer 1 NOT_DETECTED is weak evidence on closed-source generators. DeMamba is built but off; do not say it is running.
+- Layer 1 NOT_DETECTED is weak evidence on closed-source generators. DeMamba is on and flags about a quarter of real clips, including our real demo clip; say so before it is asked (demo-script Q&A: "Why does a real video get a DeMamba DETECTED?").
