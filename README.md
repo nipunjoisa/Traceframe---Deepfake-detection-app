@@ -61,9 +61,19 @@ npm run preflight     # 2. in a second terminal: must print READY
 | `AUDIO_MAX_SECONDS` | `120` | audio engines analyse only the first N seconds of longer videos |
 | `<ENGINE>_TIMEOUT_MS`, `ENGINE_TIMEOUT_MS` | defaults | Whisper 180 s, AASIST 60 s, DeepfakeBench 180 s, Layer 1 120 s |
 | `GDELT_CACHE_TTL_HOURS`, `GDELT_RETRY_DELAY_MS`, `GDELT_TIMEOUT_MS` | 24 / 5000 / 20000 | news search cache and retry |
-| `GOOGLE_FACTCHECK_API_KEY` | empty | optional |
+| `GOOGLE_FACTCHECK_API_KEY` | empty | optional; see [Google fact-check key](#google-fact-check-key) |
 
 Restart the API after editing `server/.env`.
+
+### Google fact-check key
+
+The News context panel can also list published fact checks from Google's Fact Check Tools API (`claims:search`). It is optional; without a key the panel says so in plain words.
+
+1. In the Google Cloud console, create or pick a project and **enable the Fact Check Tools API** for it.
+2. Create an API key (APIs & Services, Credentials) and **restrict it to the Fact Check Tools API**.
+3. In the terminal that starts the demo: `export GOOGLE_FACTCHECK_API_KEY=...`, then `npm run demo`. (A value in `server/.env` also works; a bare `GOOGLE_FACTCHECK_API_KEY=` line with nothing after it counts as not set, and `.env` in the repo root is not read by the server.)
+
+The panel tells these apart: not set up, key rejected, API not enabled, rate limited, could not be reached, and "worked, found no published fact checks" (common: most claims have not been fact-checked). Raw errors and the key are never shown or logged. `npm run preflight` reports whether a key is present; it does not call Google.
 
 ### Engine status
 

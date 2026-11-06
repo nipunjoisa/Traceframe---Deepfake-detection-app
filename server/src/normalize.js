@@ -631,6 +631,7 @@ function normalizeContext(context = {}) {
     retry_after_s: context.retry_after_s ?? 0,
     rate_limited: Boolean(context.rate_limited),
     claim_checks: context.claim_checks ?? [],
+    fact_check: context.fact_check ?? null,
     errors: context.errors ?? [],
     adjudication: buildAdjudication(context),
   };

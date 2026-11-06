@@ -289,10 +289,13 @@ export function ContextPanel({ context, recorded = false }) {
         </>
       )}
       <hr className="news-divider" />
-      {context?.claim_checks?.length > 0 && (
-        <div className="t-caption c-mist" style={{ display: 'grid', gap: 4 }}>
-          <p className="t-label-sm c-ash">Published fact checks</p>
-          {context.claim_checks.map((c, i) => <p key={i}>{c.text}{c.claimant ? ` (claimant: ${c.claimant})` : ''}</p>)}
+      {(context?.claim_checks?.length > 0 || context?.fact_check) && (
+        <div className="t-caption c-mist" style={{ display: 'grid', gap: 4 }} data-testid="fact-check">
+          <p className="t-label-sm c-ash">Published fact checks (Google)</p>
+          {context.claim_checks?.map((c, i) => <p key={i}>{c.text}{c.claimant ? ` (claimant: ${c.claimant})` : ''}</p>)}
+          {context.fact_check && !(context.fact_check.status === 'OK' && context.claim_checks?.length) && (
+            <p className={context.fact_check.status === 'NO_RESULTS' || context.fact_check.status === 'NOT_CONFIGURED' ? 'c-ash' : 'c-amber'} data-testid="fact-check-status" data-status={context.fact_check.status}>{context.fact_check.message}</p>
+          )}
         </div>
       )}
       {context?.adjudication && (

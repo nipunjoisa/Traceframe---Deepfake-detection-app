@@ -68,8 +68,8 @@ add(
 );
 add(
   '.env GOOGLE_FACTCHECK_API_KEY',
-  env.GOOGLE_FACTCHECK_API_KEY ? 'OK' : 'offline (expected)',
-  env.GOOGLE_FACTCHECK_API_KEY ? 'set' : 'not set; GDELT search still works',
+  String(env.GOOGLE_FACTCHECK_API_KEY ?? '').trim() ? 'OK' : 'offline (expected)',
+  String(env.GOOGLE_FACTCHECK_API_KEY ?? '').trim() ? 'key present (not called; the panel reports if Google rejects it)' : 'no key (empty or unset): fact-check search is off; GDELT search still works. See README, Google fact-check key',
 );
 
 // MongoDB

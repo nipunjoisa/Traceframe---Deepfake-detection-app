@@ -158,7 +158,7 @@ async function runAnalysis(item) {
     // so the PDF and JSON carry it too. It is a real provider answer or a plain failure message, nothing else.
     const pending = result.context?.status === 'PENDING' && newsService.getJob(result.context.job_id);
     if (pending) {
-      pending.done.then((final) => Analysis.updateOne({ _id: item._id }, { $set: { 'result.context': contextFromNews({ query: result.context.query, claim_checks: result.context.claim_checks, errors: result.context.errors }, final, pending) } })).catch(() => {});
+      pending.done.then((final) => Analysis.updateOne({ _id: item._id }, { $set: { 'result.context': contextFromNews({ query: result.context.query, claim_checks: result.context.claim_checks, fact_check: result.context.fact_check, errors: result.context.errors }, final, pending) } })).catch(() => {});
     }
   } catch (error) {
     await Analysis.updateOne({ _id: item._id }, { status: 'FAILED', error: String(error.message).slice(0, 500) });
