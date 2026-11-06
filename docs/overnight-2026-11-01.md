@@ -1,3 +1,7 @@
+> DeMamba was later removed from the project by the owner on 6 Nov 2026.
+
+> Whisper was later removed from the project by the owner (completed 6 Nov 2026).
+
 # Session log, 1 Nov 2026 (branch layer2-overnight-2026-10-30, started at 5bb4a9b)
 
 ## Decisions taken

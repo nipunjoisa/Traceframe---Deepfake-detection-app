@@ -1,3 +1,5 @@
+> Whisper was later removed from the project by the owner (completed 6 Nov 2026).
+
 # Integrating HayreBuilds/sentinel, 3 Nov 2026 (branch integrate-sentinel)
 
 ## Later change: per-upload opt-in

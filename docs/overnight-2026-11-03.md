@@ -1,3 +1,5 @@
+> DeMamba was later removed from the project by the owner on 6 Nov 2026.
+
 # Overnight log, 3 Nov 2026 (branch layer2-overnight-2026-10-30, start head 23ff778)
 
 ## Decisions taken

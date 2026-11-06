@@ -1,9 +1,9 @@
 {
  "sample": {
   "label": "Recorded sample",
-  "analysis_id": "6ae9b100d46353a626c27827",
-  "clip": "2_deepfake_face.webm (RepresentUs ad, disclosed as not real), default engines (DeMamba off)",
-  "recorded_at": "2026-11-03T10:01:54.185Z",
+  "analysis_id": "6aedeb9353260082e4538ab2",
+  "clip": "known deepfake face clip (disclosed as not real)",
+  "recorded_at": "2026-11-06T15:00:53.722Z",
   "note": "Saved output of a real engine run, replayed without contacting the engines."
  },
  "progress": [
@@ -23,6 +23,12 @@
    "label": "AIGVDet (RGB + optical flow)",
    "engine_id": "fullscene.temporal.aigvdet",
    "state": "done"
+  },
+  {
+   "key": "nvidia_svd",
+   "label": "NVIDIA Synthetic Video Detector (hosted)",
+   "engine_id": "fullscene.frequency.nvidia_svd",
+   "state": "unavailable"
   },
   {
    "key": "deepfakebench",
@@ -68,8 +74,8 @@
  ],
  "report": {
   "schema_version": "3.0",
-  "analysis_id": "6ae9b100d46353a626c27827",
-  "analyzed_at": "2026-11-03T10:01:54.185Z",
+  "analysis_id": "6aedeb9353260082e4538ab2",
+  "analyzed_at": "2026-11-06T15:00:53.722Z",
   "summary": {
    "line": "Signals detected in two domains (face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice",
    "coverage_note": "2 of 8 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 6 of 6 reported outcome(s) come from uncalibrated engines.",
@@ -203,7 +209,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 2095
+     "duration_ms": 2067
     },
     "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
     "runtime": {
@@ -219,7 +225,7 @@
      "encoder_matches_reference": true,
      "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
      "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-     "inference_seconds": 2.0851
+     "inference_seconds": 2.0572
     }
    },
    {
@@ -294,7 +300,65 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 7045
+     "duration_ms": 6515
+    },
+    "raw_score_label": null,
+    "runtime": null
+   },
+   {
+    "engine_id": "fullscene.frequency.nvidia_svd",
+    "label": "NVIDIA Synthetic Video Detector (hosted)",
+    "domain": "FullScene",
+    "technique": "Frequency",
+    "outcome": "INCONCLUSIVE",
+    "confidence": null,
+    "raw_score": null,
+    "calibration": "UNCALIBRATED",
+    "caution": null,
+    "inconclusive_reason": "not_configured",
+    "requires": [],
+    "family": {
+     "key": "nvidia-svd",
+     "label": "NVIDIA Synthetic Video Detector",
+     "training_data": "NVIDIA internal hybrid dataset: Panda70M reals; Pyramid Flow, Open-Sora Plan, Allegro and cosmos-predict1 synthetics"
+    },
+    "weights": {
+     "source": "Hosted by NVIDIA; nothing is downloaded",
+     "licence": "NVIDIA Software and Model Evaluation License, DINOv3 License, NVIDIA API Trial Terms"
+    },
+    "intro": "A hosted NVIDIA model (DINOv2 + DINOv3 ensemble) that looks for low-level statistical and frequency-domain traces of AI generation. Unlike every other engine here it does not run on this computer: it is opt-in per upload, and only a ticked upload is sent to NVIDIA.",
+    "status": "INCONCLUSIVE",
+    "analysis_window": null,
+    "applicability": "APPLICABLE",
+    "evidence": {
+     "items": []
+    },
+    "attribution": null,
+    "ood_score": null,
+    "provenance": {
+     "engine_version": "not run",
+     "model_hash": null,
+     "source": "hosted API",
+     "validated_on": [
+      "NVIDIA internal hybrid dataset (NVIDIA's own report, not verified here)"
+     ],
+     "wrapper_version": "3.0.0"
+    },
+    "notes": "Not configured: needs NVIDIA_API_KEY. The engine did not run and nothing was uploaded to NVIDIA.",
+    "placeholder": false,
+    "limitations": [
+     "Hosted model: when this engine is ticked for an upload, the video (without audio) is uploaded to NVIDIA for analysis. NVIDIA's trial terms (s3.3) let it use uploads to improve its products, including AI models, and its API page asks users not to upload faces or voices of people. Many clips this platform checks contain identifiable people.",
+     "Licence: use is limited to internal test and evaluation, not production, and NVIDIA's Evaluation License restricts disclosing evaluation or test results without its prior written consent. Check this before publishing or presenting scores from this engine.",
+     "NVIDIA's default threshold of 0.3 is deliberately conservative: its documentation says authentic video, for example poorly lit or atypical footage, may be flagged. A DETECTED is not proof. NOT_DETECTED is not reassurance.",
+     "NVIDIA's model card says it works best on diffusion-based generators and that performance can drop by 20% at 50% video compression. Its documentation warns that heavy compression, aggressive re-encoding or codec differences may reduce accuracy.",
+     "NVIDIA reports accuracy of 85.64% on its own internal benchmark of 4000 videos. This project has not verified that figure, and it does not describe this platform.",
+     "Uncalibrated on this platform: its score is shown only as a raw output. Reads close to the threshold are reported INCONCLUSIVE by the same margin gate as the other uncalibrated engines. This threshold and gate were not tuned on any clip.",
+     "NVIDIA reports no model version, so a later result may come from a changed model. The hosted API's own interface description mentions a different architecture from the model card, so which model runs cannot be confirmed from the documents."
+    ],
+    "warnings": [],
+    "execution": {
+     "status": "UNAVAILABLE",
+     "duration_ms": 1
     },
     "raw_score_label": null,
     "runtime": null
@@ -471,7 +535,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 17661
+     "duration_ms": 15681
     },
     "raw_score_label": null,
     "runtime": null
@@ -648,7 +712,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 17200
+     "duration_ms": 17891
     },
     "raw_score_label": null,
     "runtime": null
@@ -825,7 +889,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 15957
+     "duration_ms": 16557
     },
     "raw_score_label": null,
     "runtime": null
@@ -1002,7 +1066,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 16425
+     "duration_ms": 17022
     },
     "raw_score_label": null,
     "runtime": null
@@ -1092,7 +1156,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 2574
+     "duration_ms": 2105
     },
     "raw_score_label": null,
     "runtime": null
@@ -1178,7 +1242,7 @@
     "warnings": [],
     "execution": {
      "status": "COMPLETED",
-     "duration_ms": 13156
+     "duration_ms": 13061
     },
     "raw_score_label": null,
     "runtime": null
@@ -1293,7 +1357,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 2095
+         "duration_ms": 2067
         },
         "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
         "runtime": {
@@ -1309,7 +1373,7 @@
          "encoder_matches_reference": true,
          "checkpoint_sha256": "5b561418cebbc4940febddc1bc2c7786564049b5a04b2be78a1d8bbe617d50c8",
          "sidecar_sha256": "6df01d144539e3e1c976c8e2ee733c654b233de9f37be272eae789ca7ca567c6",
-         "inference_seconds": 2.0851
+         "inference_seconds": 2.0572
         }
        },
        {
@@ -1484,7 +1548,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 17661
+         "duration_ms": 15681
         },
         "raw_score_label": null,
         "runtime": null
@@ -1661,7 +1725,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 17200
+         "duration_ms": 17891
         },
         "raw_score_label": null,
         "runtime": null
@@ -1838,7 +1902,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 15957
+         "duration_ms": 16557
         },
         "raw_score_label": null,
         "runtime": null
@@ -2020,7 +2084,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 16425
+         "duration_ms": 17022
         },
         "raw_score_label": null,
         "runtime": null
@@ -2109,7 +2173,70 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 7045
+         "duration_ms": 6515
+        },
+        "raw_score_label": null,
+        "runtime": null
+       }
+      ]
+     },
+     {
+      "technique": "Frequency",
+      "findings": [
+       {
+        "engine_id": "fullscene.frequency.nvidia_svd",
+        "label": "NVIDIA Synthetic Video Detector (hosted)",
+        "domain": "FullScene",
+        "technique": "Frequency",
+        "outcome": "INCONCLUSIVE",
+        "confidence": null,
+        "raw_score": null,
+        "calibration": "UNCALIBRATED",
+        "caution": null,
+        "inconclusive_reason": "not_configured",
+        "requires": [],
+        "family": {
+         "key": "nvidia-svd",
+         "label": "NVIDIA Synthetic Video Detector",
+         "training_data": "NVIDIA internal hybrid dataset: Panda70M reals; Pyramid Flow, Open-Sora Plan, Allegro and cosmos-predict1 synthetics"
+        },
+        "weights": {
+         "source": "Hosted by NVIDIA; nothing is downloaded",
+         "licence": "NVIDIA Software and Model Evaluation License, DINOv3 License, NVIDIA API Trial Terms"
+        },
+        "intro": "A hosted NVIDIA model (DINOv2 + DINOv3 ensemble) that looks for low-level statistical and frequency-domain traces of AI generation. Unlike every other engine here it does not run on this computer: it is opt-in per upload, and only a ticked upload is sent to NVIDIA.",
+        "status": "INCONCLUSIVE",
+        "analysis_window": null,
+        "applicability": "APPLICABLE",
+        "evidence": {
+         "items": []
+        },
+        "attribution": null,
+        "ood_score": null,
+        "provenance": {
+         "engine_version": "not run",
+         "model_hash": null,
+         "source": "hosted API",
+         "validated_on": [
+          "NVIDIA internal hybrid dataset (NVIDIA's own report, not verified here)"
+         ],
+         "wrapper_version": "3.0.0"
+        },
+        "notes": "Not configured: needs NVIDIA_API_KEY. The engine did not run and nothing was uploaded to NVIDIA.",
+        "placeholder": false,
+        "limitations": [
+         "Hosted model: when this engine is ticked for an upload, the video (without audio) is uploaded to NVIDIA for analysis. NVIDIA's trial terms (s3.3) let it use uploads to improve its products, including AI models, and its API page asks users not to upload faces or voices of people. Many clips this platform checks contain identifiable people.",
+         "Licence: use is limited to internal test and evaluation, not production, and NVIDIA's Evaluation License restricts disclosing evaluation or test results without its prior written consent. Check this before publishing or presenting scores from this engine.",
+         "NVIDIA's default threshold of 0.3 is deliberately conservative: its documentation says authentic video, for example poorly lit or atypical footage, may be flagged. A DETECTED is not proof. NOT_DETECTED is not reassurance.",
+         "NVIDIA's model card says it works best on diffusion-based generators and that performance can drop by 20% at 50% video compression. Its documentation warns that heavy compression, aggressive re-encoding or codec differences may reduce accuracy.",
+         "NVIDIA reports accuracy of 85.64% on its own internal benchmark of 4000 videos. This project has not verified that figure, and it does not describe this platform.",
+         "Uncalibrated on this platform: its score is shown only as a raw output. Reads close to the threshold are reported INCONCLUSIVE by the same margin gate as the other uncalibrated engines. This threshold and gate were not tuned on any clip.",
+         "NVIDIA reports no model version, so a later result may come from a changed model. The hosted API's own interface description mentions a different architecture from the model card, so which model runs cannot be confirmed from the documents."
+        ],
+        "warnings": [],
+        "execution": {
+         "status": "UNAVAILABLE",
+         "duration_ms": 1
         },
         "raw_score_label": null,
         "runtime": null
@@ -2211,7 +2338,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 2574
+         "duration_ms": 2105
         },
         "raw_score_label": null,
         "runtime": null
@@ -2309,7 +2436,7 @@
         "warnings": [],
         "execution": {
          "status": "COMPLETED",
-         "duration_ms": 13156
+         "duration_ms": 13061
         },
         "raw_score_label": null,
         "runtime": null
@@ -2382,6 +2509,7 @@
    "retry_after_s": 0,
    "rate_limited": false,
    "claim_checks": [],
+   "fact_check": null,
    "errors": [],
    "adjudication": {
     "claim": "",
@@ -2397,7 +2525,7 @@
   "audit": {
    "file_sha256": "1fe9e6034c4734f6fc18742fdcbcc0ccba5f3e0c384aa6e4027db7c2fb2d27b8",
    "hash_stage": "INGESTION",
-   "hashed_at": "2026-11-03T10:01:36.485Z",
+   "hashed_at": "2026-11-06T15:00:35.802Z",
    "metadata": {
     "duration_seconds": 33.4,
     "width": 1920,
@@ -2413,10 +2541,16 @@
     },
     "frame_count": 0
    },
-   "notes": "Audit information. Metadata is never used to classify a video."
+   "notes": "Audit information. Metadata is never used to classify a video.",
+   "nvidia": {
+    "requested": false,
+    "sent": false,
+    "sent_at": null,
+    "grpc_statuses": []
+   }
   },
   "standing_note": "A NOT_DETECTED outcome means this engine did not find its specific signal. It does not establish authenticity.",
-  "disclaimer": "No fused verdict. Findings are itemized per engine and are not combined into a score. Engines reported as INCONCLUSIVE did not reach a conclusion."
+  "disclaimer": "Findings are itemized per engine and are not combined into a score. Engines reported as INCONCLUSIVE did not reach a conclusion. Any AI analyst summary is separate from these findings, is labelled AI-generated and is not itself a detector."
  },
  "frames": {
   "source": "deepfakebench",

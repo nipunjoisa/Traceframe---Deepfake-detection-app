@@ -1,3 +1,5 @@
+> DeMamba was later removed from the project by the owner on 6 Nov 2026.
+
 # 2 Nov 2026 session
 
 ## 1. DeMamba off by default (done)

@@ -128,7 +128,7 @@ function shortNote(value) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, 300) : null;
 }
 
-const REMOVED_ENGINES = new Set(['c2pa', 'metadata_forensics', 'whisper']);
+const REMOVED_ENGINES = new Set(['c2pa', 'metadata_forensics', 'whisper', 'demamba']);
 
 function registryEntry(name) {
   return (

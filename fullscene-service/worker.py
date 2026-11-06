@@ -1,9 +1,8 @@
 """Torch worker for the full-scene detectors. Runs in its own process so the service can kill it on a stall.
 
-Two detectors, scored independently (nothing here combines them):
+One detector:
   aigvdet  AIGVDet (Bai et al., PRCV 2024): ResNet-50 on RGB frames and ResNet-50 on RAFT optical-flow images.
            The authors' own score is 0.5 * RGB-branch mean + 0.5 * flow-branch mean; both branch means are returned.
-  demamba  DeMamba (X-CLIP + Mamba head), THIRD-PARTY checkpoint trained on GenVideo-100K.
 Checkpoints are loaded with torch.load(weights_only=True) only, so a pickle payload cannot execute.
 """
 import hashlib
@@ -141,29 +140,6 @@ class AIGVDet:
                     rgb_pair_probs=[round(p, 4) for p in rgb_p], flow_pair_probs=[round(p, 4) for p in flow_p])
 
 
-# ------------------------------------------------------------------------------------------------ DeMamba
-
-class DeMamba:
-    def __init__(self, script_dir, checkpoint, device):
-        sys.path.insert(0, script_dir)
-        import eval_demamba_standalone as dm  # noqa: E402  (pinned by sha256 in app.py before it is imported)
-
-        self.dm, self.device = dm, device
-        self.model = dm.XCLIP_DeMamba()
-        self.epoch = dm.load_checkpoint(self.model, checkpoint)
-        self.model.to(device).eval()
-
-    def score(self, path, deadline):
-        frames = self.dm.sample_frames(path)
-        if len(frames) < self.dm.NUM_FRAMES:
-            return dict(prob=None, frames_sampled=len(frames))
-        clips = self.dm.make_clips(frames, 1)
-        x = torch.from_numpy(clips).float().to(self.device)
-        with torch.no_grad():
-            logit = self.model(x).float().view(-1)
-        return dict(prob=float(torch.sigmoid(logit).mean().item()), frames_sampled=len(frames), checkpoint_epoch=self.epoch)
-
-
 def serve(conn, cfg):
     cv2.setNumThreads(1)
     device = pick_device()
@@ -171,10 +147,7 @@ def serve(conn, cfg):
 
     def get(engine):
         if engine not in models:
-            if engine == "aigvdet":
-                models[engine] = AIGVDet(cfg["aigvdet_repo"], cfg["aigvdet_weights"], device)
-            else:
-                models[engine] = DeMamba(cfg["demamba_dir"], cfg["demamba_ckpt"], device)
+            models[engine] = AIGVDet(cfg["aigvdet_repo"], cfg["aigvdet_weights"], device)
         return models[engine]
 
     conn.send(("ready", device))
@@ -189,10 +162,7 @@ def serve(conn, cfg):
                 conn.send(("ok", probe_video(job["path"])))
                 continue
             model = get(job["engine"])
-            if job["engine"] == "aigvdet":
-                out = model.score(job["path"], job["pairs"], job["max_side"], t0 + job["budget_s"])
-            else:
-                out = model.score(job["path"], t0 + job["budget_s"])
+            out = model.score(job["path"], job["pairs"], job["max_side"], t0 + job["budget_s"])
             out["worker_seconds"] = round(time.monotonic() - t0, 2)
             conn.send(("ok", out))
         except Exception as error:  # noqa: BLE001

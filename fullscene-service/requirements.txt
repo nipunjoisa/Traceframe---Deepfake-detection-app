@@ -4,7 +4,6 @@ python-multipart==0.0.20
 numpy==2.2.1
 torch==2.5.1
 torchvision==0.20.1
-transformers==4.46.3
 opencv-python-headless==4.10.0.84
 pillow==11.0.0
 pandas==2.2.3

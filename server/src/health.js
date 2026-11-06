@@ -1,13 +1,12 @@
 // Real health checks for each registered engine, shared by the API's engine
 // status endpoint and scripts/preflight.mjs. Nothing here is hardcoded: an
 // engine is Live only if its configured service answers its /health route.
-import { engineEnabled, ENGINE_REGISTRY } from './registry.js';
+import { ENGINE_REGISTRY } from './registry.js';
 
 export const ENGINE_STATUS = {
   LIVE: 'Live',
   OFFLINE: 'Adapter ready, service offline',
   AWAITING: 'Awaiting model/SDK',
-  DISABLED: 'Turned off',
   NOT_CONFIGURED: 'Not configured',
   KEY_SET: 'Key set, not health-checked',
 };
@@ -46,9 +45,6 @@ export async function engineStatuses(env = process.env) {
         domain: entry.domain,
         environment_variable: entry.env ?? null,
       };
-      if (!engineEnabled(entry, env)) {
-        return { ...base, status: ENGINE_STATUS.DISABLED, detail: entry.disabled_reason };
-      }
       // A hosted engine has no free health route and a real call uploads a video, so only the key is checked.
       // The key's value is never returned.
       if (entry.needs_key) {

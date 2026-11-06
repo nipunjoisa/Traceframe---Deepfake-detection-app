@@ -56,7 +56,7 @@ const clip = (value, n) => String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g
 // Everything the model sees, taken from the normalised report. An optional engine that was not part of this run is left out.
 export function buildAnalystInput(report) {
   const engines = (report.findings ?? [])
-    .filter((f) => !f.informational && !tookNoPart(f))
+    .filter((f) => !tookNoPart(f))
     .map((f) => ({
       engine_id: f.engine_id,
       label: f.label,

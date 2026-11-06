@@ -7,7 +7,7 @@ import axios from 'axios';
 import os from 'node:os';
 import path from 'node:path';
 import { createNewsService, failureMessage, PROVIDER_LABELS } from './news.js';
-import { engineEnabled, ENGINE_REGISTRY } from './registry.js';
+import { ENGINE_REGISTRY } from './registry.js';
 import { runContextTier } from './context-tier.js';
 import { analyseLayer1, layer1Configured } from './layer1.js';
 import { analyseNvidiaSvd } from './nvidia-svd.js';
@@ -188,8 +188,8 @@ export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = 
 // Stages shown in the UI's live pipeline, in display order.
 export const PIPELINE_STAGES = [
   { key: 'probe', label: 'Media probe (FFprobe)' },
-  ...['layer1_clip', 'aigvdet', 'demamba', 'nvidia_svd', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'syncnet']
-    .filter((key) => !ENGINE_REGISTRY[key].under_development && engineEnabled(ENGINE_REGISTRY[key], env))
+  ...['layer1_clip', 'aigvdet', 'nvidia_svd', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'syncnet']
+    .filter((key) => !ENGINE_REGISTRY[key].under_development)
     .map((key) => ({
     key,
     label: ENGINE_REGISTRY[key].label,
@@ -242,12 +242,12 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
       timeoutMs: engineTimeoutMs('layer1_clip'),
       run: () => layer1Engine(file),
     },
-    // Full-scene generated-video detectors: whole frame and motion, separate engines, never combined.
-    ...['aigvdet', 'demamba'].map((name) => ({
-      name, domain: 'fullscene', technique: 'generated_video',
-      timeoutMs: engineTimeoutMs(name),
-      run: () => remoteAdapter(`${name.toUpperCase()}_API_URL`, name, 'fullscene', 'generated_video', file, engineTimeoutMs(name)),
-    })),
+    // Full-scene generated-video detector: whole frame and motion.
+    {
+      name: 'aigvdet', domain: 'fullscene', technique: 'generated_video',
+      timeoutMs: engineTimeoutMs('aigvdet'),
+      run: () => remoteAdapter('AIGVDET_API_URL', 'aigvdet', 'fullscene', 'generated_video', file, engineTimeoutMs('aigvdet')),
+    },
     // Hosted by NVIDIA: runs only with NVIDIA_API_KEY set AND the box ticked for this upload; otherwise nothing leaves this computer.
     {
       name: 'nvidia_svd', domain: 'fullscene', technique: 'generated_video',
@@ -277,7 +277,7 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
     })),
     audioEngine('AASIST_API_URL', 'aasist', 'audio', 'synthetic_speech'),
     audioEngine('SYNCNET_API_URL', 'syncnet', 'cross_modal', 'av_synchrony'),
-  ].filter((task) => !ENGINE_REGISTRY[task.name]?.under_development && engineEnabled(ENGINE_REGISTRY[task.name], env));
+  ].filter((task) => !ENGINE_REGISTRY[task.name]?.under_development);
 
   let engines, context;
   try {

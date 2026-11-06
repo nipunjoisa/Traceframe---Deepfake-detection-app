@@ -1,3 +1,5 @@
+> Whisper was later removed from the project by the owner (completed 6 Nov 2026).
+
 # Overnight handover — TraceFrame Layer 2, 2026-10-30
 
 Branch: `layer2-overnight-2026-10-30` (not merged, no PR). Session ran unattended from 22:05 to about 22:50 on the machine clock (the clock, not my estimate; the brief's 06:00 deadline was never close). Every step below was verified by running it; where something could not be verified, it says so.

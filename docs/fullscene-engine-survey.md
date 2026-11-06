@@ -1,3 +1,5 @@
+> DeMamba was later removed from the project by the owner on 6 Nov 2026.
+
 # Full-scene generated-video detectors: survey and shortlist (1 Nov 2026)
 
 Everything below was checked from the official repository, the paper page or the file itself on 1 Nov 2026, not from memory. "Verified" means I read it or downloaded it; "not verified" is said where a fact could not be checked.

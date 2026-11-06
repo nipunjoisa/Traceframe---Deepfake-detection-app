@@ -1,6 +1,6 @@
-"""Sanity run (NOT tuning, NOT an accuracy benchmark) of the full-scene engines on local labelled clips (CoCoVideo videos are not on this machine: see docs/fullscene-sanity-2026-11-01.md).
+"""Sanity run (NOT tuning, NOT an accuracy benchmark) of the full-scene engine on local labelled clips (CoCoVideo videos are not on this machine: see docs/fullscene-sanity-2026-11-01.md).
 
-Reads the clips in place (never copies, shares or commits them), posts each to the AIGVDet, DeMamba and Layer 1 services
+Reads the clips in place (never copies, shares or commits them), posts each to the AIGVDet and Layer 1 services
 and writes one JSON line per clip. Selection is fixed and label-blind: every second file by index, 50 real + 50 fake.
 usage: python3 scripts/fullscene-sanity.py OUT.jsonl [CLIP_DIR]
 """
@@ -39,7 +39,7 @@ with open(OUT, "a") as out:
             continue
         path = os.path.join(DIR, f)
         row = {"file": f, "label": "real" if f.endswith("_real.mp4") else "fake"}
-        for engine in ("aigvdet", "demamba"):
+        for engine in ("aigvdet",):
             try:
                 d, secs = post(f"http://127.0.0.1:9500/score/{engine}", path)
                 row[engine] = {"raw": d.get("outcome"), "platform": platform_outcome(d.get("outcome"), d.get("margin")), "score": d.get("score"), "margin": d.get("margin"), "reason": d.get("inconclusive_reason"), "seconds": secs}

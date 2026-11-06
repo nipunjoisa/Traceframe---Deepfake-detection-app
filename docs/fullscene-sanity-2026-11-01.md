@@ -1,3 +1,5 @@
+> DeMamba was later removed from the project by the owner on 6 Nov 2026.
+
 # Full-scene engines: sanity run, 1 Nov 2026
 
 **This is a sanity check, not an accuracy benchmark.** 50 real + 50 fake clips, one run each, no threshold was changed after seeing any of it, and the numbers must not be quoted as detector accuracy.

@@ -12,8 +12,8 @@ also a labelled, AI-written overall assessment, kept apart from the evidence.
 4. Warm the news cache the day of the demo (GDELT rate-limits and answers 429 under load; entries now last 7 days):
    `node scripts/warm-gdelt.mjs`. Check `server/cache/gdelt/` has entries. Do not rely on live GDELT in the room.
 4b. Optional AI headline summary: stop `npm run demo`, then start with `npm run demo:ai` (stub, canned text), `npm run demo:ai:local` (Ollama, `qwen2.5:7b-instruct`, nothing leaves the Mac) or `npm run demo:ai:claude` (needs `export ANTHROPIC_API_KEY=...` in your own shell). `npm run preflight` prints the active AI mode. The same commands also switch on the **AI analyst summary**. Plain `npm run demo` leaves both off and their buttons hidden.
-4c. Optional NVIDIA hosted detector: see section 3b of `docs/demo-day-checklist.md` first. It is opt-in per upload: no box ticked, nothing uploaded. Never tick it for clips 1 or 2 (faces).
-5. Open http://localhost:5173, theme dark, browser at 1080p. Run clip 3 once as a rehearsal (about 5 seconds) so
+4c. Optional NVIDIA hosted detector: see section 3b of `docs/demo-day-checklist.md` first. It is opt-in per upload: no box ticked, nothing uploaded. Never tick it for the real-face or deepfake-face clips, or 2 (faces).
+5. Open http://localhost:5173, theme dark, browser at 1080p. Run the synthetic-speech clip once as a rehearsal (about 5 seconds) so
    every model is warm. Then return to the upload screen.
 6. Fallback if anything misbehaves: **Recorded sample** (upload screen) replays a saved real run, labelled as such.
 
@@ -24,27 +24,27 @@ disagree we show you the disagreement, because that is information."
 
 Point at: the engine count on the upload screen ("N of M engines live", health-checked), and the line "No combined score".
 
-## 2. Clip 1: real talking head (`1_real_face.mp4`, a public-domain White House address)
+## 2. The real talking head (`1_real_face.mp4`, a public-domain White House address)
 Upload it, optionally typing a claim in the news box (use a cached query, e.g. *Nancy Reagan*).
 While the pipeline stages tick, say: engines run concurrently, each with its own timeout; a slow or dead engine
 becomes INCONCLUSIVE, never a silent pass.
 
 What the results show (verdict by engine):
 - Layer 1, Xception, EfficientNet-B4, UCF, SPSL: all NOT DETECTED. AASIST: NOT DETECTED.
-- Full-scene engines: **AIGVDet INCONCLUSIVE (marginal)** (a read near its own threshold is not called either way). **DeMamba DETECTED (0.9987) on this REAL clip.** That is a false alarm and the card says so; see the Q&A "Why does a real video get a DeMamba DETECTED?" and say it before anyone asks.
+- Full-scene engine: **AIGVDet INCONCLUSIVE (marginal)** (a read near its own threshold is not called either way).
 - SyncNet: **NOT DETECTED**: audio and lips agree within 0 frames, SyncNet confidence 8.19 (a speaking face, so the measurement is trusted). Say: this is the one engine that checks audio against mouth movement.
-Headline (DeMamba on): "Signals detected in one domain (full-scene visual); Layer 1, four DeepFakeBench models, AASIST synthetic-speech detector and SyncNet audio-visual synchrony did not detect". The one domain is DeMamba alone, and every other engine disagrees with it. With `DEMAMBA_ENABLED=0` the headline is the older "No signals detected by the engines that ran (uncalibrated)".
+Headline: "No signals detected by the engines that ran (uncalibrated)".
 
 Say: "Note the amber marker on each NOT DETECTED row: *weak evidence, see limitations*. A clear result from an
 uncalibrated research model is not a clearance." Expand one row to show limitations and raw output.
 
-## 3. Clip 2: the known deepfake (`2_deepfake_face.webm`, RepresentUs "Putin" ad, disclosed as not real)
+## 3. The known deepfake (`2_deepfake_face.webm`, RepresentUs "Putin" ad, disclosed as not real)
 This is the centrepiece. Results:
 - **DETECTED**: DeepFakeBench Xception, UCF and SPSL; AASIST (the audio is flagged as synthetic speech).
 - **NOT DETECTED**: DeepFakeBench EfficientNet-B4 and Layer 1.
-- Full-scene: **DeMamba DETECTED (0.9934)**; AIGVDet INCONCLUSIVE (marginal). DeMamba says DETECTED on real clips too (see the Q&A), so do not lean on it here.
+- Full-scene: AIGVDet INCONCLUSIVE (marginal).
 - SyncNet: **INCONCLUSIVE (marginal)**: offset -2 frames (80 ms) at confidence 6.06. That sits between the in-sync band (up to 1 frame) and the out-of-sync band (3 or more), so we do not call it. Say: the audio is not clearly out of sync, which fits a face swap onto an actor with the original recording; it is a limit of this check, not a finding either way.
-Headline (DeMamba on): "Signals detected in three domains (full-scene visual, face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice". The extra domain is DeMamba. Without it (`DEMAMBA_ENABLED=0`) the headline says "two domains (face-visual, audio)". AIGVDet is INCONCLUSIVE (marginal). Say what it counts: **domains, not engines**, with the four DeepFakeBench models treated as one family because they share a training set. The **engine disagreement notice** sits above the engines.
+Headline: "Signals detected in two domains (face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice". AIGVDet is INCONCLUSIVE (marginal). Say what it counts: **domains, not engines**, with the four DeepFakeBench models treated as one family because they share a training set. The **engine disagreement notice** sits above the engines.
 
 ### How to present it (say this)
 "Three face detectors say DETECTED and two say NOT DETECTED, on the same clip. Many tools would average that into 60%
@@ -68,10 +68,10 @@ Do not say: "three out of five", "majority", "consensus", "probably fake", or gi
 Scroll below the engine rows and click **Generate AI analyst summary**.
 Say: "The evidence is what you just saw. This is a separate, AI-written reading of it. It is labelled, it has no confidence number, and our server rejects it if it names an engine that isn't in the report, claims certainty, or contradicts the outcomes." With the stub it says STUB: say so, and do not call it an assessment.
 
-## 4. Clip 3: synthetic speech, no face (`3_tts_no_face.mp4`, macOS text-to-speech over a plain background)
+## 4. Synthetic speech, no face (`3_tts_no_face.mp4`, macOS text-to-speech over a plain background)
 - AASIST: **DETECTED** (synthetic speech). Layer 1: NOT DETECTED (weak evidence marker).
 - The four face detectors and SyncNet: INCONCLUSIVE, *not applicable: no face*.
-Headline (DeMamba on): "Signals detected in two domains (full-scene visual, audio); Layer 1 and AIGVDet did not detect — see disagreement notice". DeMamba DETECTED (0.9459) adds the full-scene domain; with `DEMAMBA_ENABLED=0` the headline says "one domain (audio)". AIGVDet NOT DETECTED (scores about 0): a full-scene detector trained on one generator, so its NOT DETECTED is weak evidence, as its card says.
+Headline: "Signals detected in one domain (audio); Layer 1 and AIGVDet did not detect". AIGVDet NOT DETECTED (scores about 0): a full-scene detector trained on one generator, so its NOT DETECTED is weak evidence, as its card says.
 
 Say: "There is no face, so the face engines correctly decline. Declining is not a gap: coverage is judged only on what
 is in the clip (it has audio, no face), so one real verdict from the audio engine is a covered clip. Before this fix
@@ -114,7 +114,7 @@ JSON; every reason names an engine in this report; disagreement and the DeepFake
 mentioned; no claims of certainty. "Likely authentic" is rejected while any engine reports DETECTED, and that check looks at
 the real outcomes rather than at what the model wrote. If a check fails, the viewer sees "could not be verified", never the text.
 
-**Why did Layer 1 miss clip 2?** It is a research model trained on benchmark data (GenVidBench, CoCoVideo and
+**Why did Layer 1 miss the deepfake face clip?** It is a research model trained on benchmark data (GenVidBench, CoCoVideo and
 FF++/DF40 faces). At its operating threshold it detects 36% of fakes on its own face test set and 50% on a held-out
 face-swap method; this clip is out of its benchmark domain, and the manipulation method of the ad is not recorded, so we
 cannot say whether it is a type Layer 1 saw. One clip supports no rate. See `docs/layer1-clip2-miss.md`.
@@ -139,9 +139,7 @@ confidence and reads INCONCLUSIVE, not DETECTED.
 
 **What stops the headline summary lying?** Its output is accepted only if it is strict JSON that passes our checks: every cited headline number exists, every sentence is cited, "none found" cannot list matches, and words like real/fake/authentic/hoax cannot appear unless a cited headline contains them. Headlines are treated as untrusted data between delimiters, so a headline saying "ignore previous instructions" is just text. If anything fails, the user sees "The summary could not be verified and is not shown". We say it describes headlines only: a short list is weak evidence of absence, and it says nothing about the video.
 
-**Why add more engines that can also be wrong?** Because each one looks at something different and fails differently, and the screen shows who said what. AIGVDet reads RGB frames plus optical flow and was trained on one generator (Moonvalley); DeMamba (on by default) is a third-party X-CLIP + Mamba fine-tune trained on GenVideo. Neither is calibrated, neither is a verdict, and our own sanity run (50 real + 50 fake GenVidBench clips) shows AIGVDet flagging no real clip but missing most fakes. DeMamba flagged about a quarter of real clips, which is why its card says DETECTED is weak evidence and why the other engines' disagreement is shown beside it. More engines is not more certainty: engines that share training data are one family and count once, the disagreement notice lists families, and we never average or vote. The reason to run them is to make disagreement visible, which one engine cannot do.
-
-**Why does a real video get a DeMamba DETECTED?** Because DeMamba is a third-party model that flags about a quarter of real videos in our own test: 13 of 50 real clips (26%), and it scored our real-face demo clip 0.9987. We cannot verify where its checkpoint came from either: the DeMamba authors released code and data but no model, and the only weights are a fine-tune uploaded by an individual. We first kept it off. On 3 Nov 2026 the owner reversed that and turned it on by default, after seeing these numbers. So the platform shows it openly rather than hiding it, with a card that says all of this, and the other engines disagree with it on that clip: Layer 1, four DeepFakeBench models, AASIST and SyncNet all say NOT DETECTED. A DETECTED from DeMamba alone is weak evidence, and the headline says it is one domain against everything else. `DEMAMBA_ENABLED=0` turns it off.
+**Why add more engines that can also be wrong?** Because each one looks at something different and fails differently, and the screen shows who said what. AIGVDet reads RGB frames plus optical flow and was trained on one generator (Moonvalley); Neither it nor any other engine is calibrated or a verdict, and our own sanity run (50 real + 50 fake GenVidBench clips) shows AIGVDet flagging no real clip but missing most fakes. More engines is not more certainty: engines that share training data are one family and count once, the disagreement notice lists families, and we never average or vote. The reason to run them is to make disagreement visible, which one engine cannot do.
 
 **Is this validated?** No. It is a research prototype. Layer 1 is a preliminary single-seed model, the DeepFakeBench
 engines are trained on one older benchmark, thresholds were chosen on controlled variants, and nothing is calibrated.

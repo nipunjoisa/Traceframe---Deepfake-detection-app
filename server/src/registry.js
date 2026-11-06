@@ -53,13 +53,6 @@ export const AIGVDET_LIMITATIONS = [
   'Deviations from the reference demo, for speed: 8 adjacent-frame pairs spread over the clip (not every frame), frames wider than 960 px shrunk before optical flow. Weights: licence is academic research only, commercial use prohibited.',
   ...FULLSCENE_COMMON,
 ];
-export const DEMAMBA_LIMITATIONS = [
-  'THIRD-PARTY fine-tune, provenance unverified. In the project\'s own sanity run (50 real, 50 fake GenVidBench clips) it flagged 13 of 50 real clips (26%) and scored the real-face demo clip 0.9987. A DETECTED from it is weak evidence: it flags about a quarter of real clips. It is on by default (owner decision, 3 Nov 2026) and shown openly; DEMAMBA_ENABLED=0 turns it off.',
-  'THIRD-PARTY fine-tune: the checkpoint was trained and uploaded by an individual Hugging Face user (Ahsanz) on GenVideo-100K using the DeMamba code. The DeMamba authors have released code and data but no checkpoint. It is not the authors\' model and its provenance is unverified beyond its SHA-256.',
-  'The uploader\'s own validation reports a real-video recall of 0.83 on GenVideo (about 17% of real clips flagged), and an AP of 0.21 on the Sora subset. Real clips of any kind may be flagged.',
-  'Trained on GenVideo-100K (2023-24 open-source generators, real videos from Kinetics-400 and Youku). Verdict is the sigmoid-0.5 rule of the uploader\'s evaluation script; nothing was tuned on any clip.',
-  ...FULLSCENE_COMMON,
-];
 
 // Taken from NVIDIA's model card, API page, documentation and trial terms (read 3 Nov 2026). The first three matter most.
 export const NVIDIA_SVD_LIMITATIONS = [
@@ -71,15 +64,6 @@ export const NVIDIA_SVD_LIMITATIONS = [
   'Uncalibrated on this platform: its score is shown only as a raw output. Reads close to the threshold are reported INCONCLUSIVE by the same margin gate as the other uncalibrated engines. This threshold and gate were not tuned on any clip.',
   'NVIDIA reports no model version, so a later result may come from a changed model. The hosted API\'s own interface description mentions a different architecture from the model card, so which model runs cannot be confirmed from the documents.',
 ];
-
-// An engine with an `enable_env` can be switched by the owner. `disabled_by_default` engines run only when it is 1/true/
-// yes/on; the others (DeMamba) run unless it is 0/false/no/off. A switched-off engine produces no verdict row and is not called.
-export function engineEnabled(entry, environment = process.env) {
-  if (!entry?.enable_env) return true;
-  const value = String(environment[entry.enable_env] ?? '').trim().toLowerCase();
-  if (entry.disabled_by_default) return ['1', 'true', 'yes', 'on'].includes(value);
-  return !['0', 'false', 'no', 'off'].includes(value);
-}
 
 export const ENGINE_REGISTRY = {
   layer1_clip: {
@@ -127,24 +111,6 @@ export const ENGINE_REGISTRY = {
     validated_on: ['Moonvalley text-to-video vs YouTube-VOS (AIGVDet paper)'],
     validation_note: 'Trained on one generator; closed-source commercial generators are outside the validated range.',
     limitations: AIGVDET_LIMITATIONS,
-  },
-  demamba: {
-    engine_id: 'fullscene.temporal.demamba',
-    domain: 'FullScene',
-    technique: 'Temporal',
-    label: 'DeMamba (X-CLIP + Mamba, third-party fine-tune)',
-    env: 'DEMAMBA_API_URL',
-    // Owner decision, 3 Nov 2026: ON BY DEFAULT, reversing the 2 Nov ruling that kept it off after the sanity run (13 of 50 real
-    // clips flagged, 26%; unverified third-party checkpoint). The reasons stand and are shown on its card; the owner chose to run
-    // it and show the numbers openly. DEMAMBA_ENABLED=0 turns it off.
-    enable_env: 'DEMAMBA_ENABLED',
-    disabled_reason: 'Turned off by DEMAMBA_ENABLED=0 (it is on by default). Reminder: a third-party fine-tune that flagged 26% of real clips in the project\'s sanity run.',
-    timeout_ms: 100000,
-    family: { key: 'genvideo-100k', label: 'DeMamba (third-party)', training_data: 'GenVideo-100K (2023-24 open-source generators; Kinetics-400 / Youku reals)' },
-    weights: { source: 'THIRD-PARTY: huggingface.co/Ahsanz/DeMamba-GenVideo100K best_acc.pth (not released by the DeMamba authors)', licence: 'Apache-2.0 per the uploader\'s model card (unverified); DeMamba code Apache-2.0' },
-    validated_on: ['GenVideo validation set (uploader\'s own report)'],
-    validation_note: 'Third-party checkpoint; the uploader reports 83% real recall on GenVideo.',
-    limitations: DEMAMBA_LIMITATIONS,
   },
   // Hosted by NVIDIA rather than a local service: it needs a key instead of a URL, and it cannot be health-checked for free.
   nvidia_svd: {

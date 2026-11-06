@@ -1,3 +1,5 @@
+> Whisper was later removed from the project by the owner (completed 6 Nov 2026).
+
 # UI port audit: what the first React client showed or did that the Flask-design port did not
 
 Method. The previous overnight sessions restored pieces from a supplied list, not from a diff, which is how the

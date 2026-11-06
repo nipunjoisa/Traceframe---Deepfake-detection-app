@@ -158,10 +158,9 @@ Off by default (`NEWS_LLM_ENABLED=false`); with it off nothing changes and the e
 - It is context, not evidence: not part of the forensic record, not in the PDF or JSON export, and it never changes any engine result.
 
 
-## Full-scene generated-video engines (AIGVDet, DeMamba)
+## Full-scene generated-video engine (AIGVDet)
 
-Two more engines beside Layer 1 that look at the whole frame and its motion, served by `fullscene-service` (`sh fullscene-service/setup.sh` once, then `npm run demo` starts it on port 9500). They are separate engines, domain "full-scene visual", UNCALIBRATED, never combined; each records its training-data family and weights source, licence and SHA-256 on its card. AIGVDet's weights and code are academic-research-only; DeMamba's checkpoint is a **third-party fine-tune** (no official checkpoint exists) and is labelled so. Survey, go/no-go for D3, ReStraV and UNITE: `docs/fullscene-engine-survey.md`; sanity run: `docs/fullscene-sanity-2026-11-01.md`. **DeMamba is on by default** (owner decision, 3 Nov 2026, reversing the earlier ruling that kept it off). It flagged 26% of real clips in the sanity run and its only checkpoint is an unverified third-party fine-tune, so its card says DETECTED is weak evidence, and with it on a real demo clip's headline reads "Signals detected in one domain (full-scene visual)" while every other engine disagrees. Set `DEMAMBA_ENABLED=0` to turn it off.
-
+One more engine beside Layer 1 that looks at the whole frame and its motion, served by `fullscene-service` (`sh fullscene-service/setup.sh` once, then `npm run demo` starts it on port 9500). Domain "full-scene visual", UNCALIBRATED; it records its training-data family and weights source, licence and SHA-256 on its card. AIGVDet's weights and code are academic-research-only. Survey, go/no-go for D3, ReStraV and UNITE: `docs/fullscene-engine-survey.md`; sanity run: `docs/fullscene-sanity-2026-11-01.md`. DeMamba, a second detector once served here, was removed from the project by the owner on 6 Nov 2026 (as were Whisper, C2PA and container metadata earlier).
 
 ## NVIDIA Synthetic Video Detector (hosted)
 
