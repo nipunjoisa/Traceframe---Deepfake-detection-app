@@ -50,7 +50,7 @@ Demonstration only, under NVIDIA's trial terms: no uploads of faces, no publishi
 ## 6. The three clips (Upload page, clips in `demo-clips/`; run `npm run demo:clips` if the folder is empty)
 Headlines and verdicts below are from the 6 Nov run on this Mac after Whisper and DeMamba were removed (`docs/engines-demo-clips-final-2026-11-06.json`); times are from the 2 Nov run. Whisper, DeMamba, C2PA and container metadata appear in that source file but were removed from the platform afterwards. Each clip also has an NVIDIA row showing INCONCLUSIVE ("needs NVIDIA_API_KEY" with no key, "Not requested for this upload" with a key and the box unticked), which does not change the headline.
 
-**1_real_face.mp4 (~14 s)**: headline "No signals detected by the engines that ran (uncalibrated)".
+**1_real_face.mp4 (~14 s)**: headline "No signals detected by the engines that ran".
 | Engine | Verdict |
 |---|---|
 | Layer 1 | NOT_DETECTED |
@@ -78,7 +78,7 @@ Headlines and verdicts below are from the 6 Nov run on this Mac after Whisper an
 | AASIST | DETECTED |
 | SyncNet | INCONCLUSIVE |
 
-If a headline or verdict differs from this table, say so plainly: the engines are uncalibrated and the table is one earlier run, not a promise.
+If a headline or verdict differs from this table, say so plainly: the engines are research models and the table is one earlier run, not a promise.
 
 ## 7. Fallback: the recorded sample
 - Home page, upload slide, button **"Recorded sample (saved real engine output)"**. It loads `client/src/samples/recorded-sample.json` (a saved real run of the deepfake face clip) and is labelled "Recorded sample, not a live analysis".
@@ -90,7 +90,7 @@ If a headline or verdict differs from this table, say so plainly: the engines ar
 - Still loading at 60 s: switch to the recorded sample (section 7), and do not restart services in front of the audience.
 
 ## 9. What NOT to claim
-- No accuracy, detection-rate or reliability figure for the platform. Nothing here is calibrated or benchmarked end to end.
+- No accuracy, detection-rate or reliability figure for the platform. Nothing here is benchmarked end to end.
 - No "real" or "fake" statement about any clip in your own voice. The platform reports what each engine found; NOT_DETECTED is not evidence of authenticity.
 - The AI analyst summary is an AI model's written reading of the results: not a detector, no measured accuracy, can differ between runs. Attribute it ("the AI summary reads this as..."). Do not say its "likely authentic" clears a clip.
 - Do not publish or quote a score from the NVIDIA engine.

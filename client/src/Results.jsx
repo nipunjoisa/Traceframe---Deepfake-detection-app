@@ -2,10 +2,11 @@ import React, { useRef } from 'react';
 import { useBrain } from './useBrain.js';
 import { downloadPdf } from './reportPdf.js';
 import { FrameStrip, Waveform } from './Media.jsx';
-import { AuditPanel, DownloadLinks, RunStatus, StandingNote } from './Panels.jsx';
+import { AuditPanel, DownloadLinks, RunStatus } from './Panels.jsx';
 import { ContextPanel } from './Context.jsx';
 import { AnalystSummary } from './AnalystSummary.jsx';
-import { DiagnosticsList, RecordedBanner } from './Extras.jsx';
+import { RecordedBanner } from './Extras.jsx';
+import { SemanticPanel } from './Semantic.jsx';
 
 // Shape + colour, so colour is never the only cue. Labels are verbatim.
 const VERDICTS = {
@@ -16,7 +17,7 @@ const VERDICTS = {
   'UNVERIFIABLE': { cls: 'v-unverifiable', icon: <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeDasharray="2 3" /> },
 };
 
-const DEFAULT_RAW_LABEL = 'the engine’s own certainty in the outcome shown above, uncalibrated. It is not a probability that the clip is fake.';
+const DEFAULT_RAW_LABEL = 'the engine’s own certainty in the outcome shown above. It is not a probability that the clip is fake.';
 
 // Text that two or more engines in a group carry identically (same limitations, same caution) is
 // shown once, naming the engines that carry it, instead of repeating on every card. Nothing is dropped.
@@ -29,7 +30,25 @@ function sharedTexts(rows) {
   return new Map([...carriers].filter(([, engines]) => engines.length >= 2));
 }
 
-function Group({ title, domain, rows, offset, showConfidence }) {
+// Engines that were called and gave an answer are shown up front. The rest (not configured, not ticked, not applicable to
+// this clip, out of range, failed or timed out) sit behind the "other engines" button. Older reports without an
+// execution record fall back to the reason alone.
+const NO_RESULT = new Set(['not_configured', 'not_requested', 'unavailable', 'failed', 'not_applicable', 'out_of_range']);
+export const hasResult = (en) => (en.executed ? en.executed === 'COMPLETED' : true) && !NO_RESULT.has(en.reason);
+
+// Display groups. SyncNet (audio-visual sync) is shown under Audio forensics; the server's own domains, and so the
+// headline and the disagreement notice, are unchanged.
+const DISPLAY_DOMAIN = { AV: 'Audio' };
+const displayDomain = (en) => DISPLAY_DOMAIN[en.domain] ?? en.domain;
+const TITLE_FALLBACK = { Face: 'Face forensics', FullScene: 'Full-scene AI video', Audio: 'Audio forensics' };
+
+function tally(rows) {
+  const n = (v) => rows.filter((r) => r.verdict === v).length;
+  return [['DETECTED', 'detected'], ['NOT DETECTED', 'not detected'], ['INCONCLUSIVE', 'inconclusive']]
+    .map(([v, word]) => (n(v) ? `${n(v)} ${word}` : null)).filter(Boolean).join(' · ');
+}
+
+function Group({ title, domain, rows, offset, showConfidence, idPrefix = 'group' }) {
   const shared = rows.length > 1 ? sharedTexts(rows) : new Map();
   const hide = new Set(shared.keys());
   // One block per distinct set of carrying engines.
@@ -41,10 +60,12 @@ function Group({ title, domain, rows, offset, showConfidence }) {
   const isCaution = (t) => rows.some((r) => r.caution === t);
   const isRaw = (t) => t === DEFAULT_RAW_LABEL || rows.some((r) => r.rawLabel === t);
   return (
-    <section className="engine-group" id={`group-${domain}`} aria-label={title} style={{ marginBottom: 'var(--spacing-18)', scrollMarginTop: 80 }}>
-      <h2 className="t-label c-amber" style={{ marginBottom: 6 }}>
-        {title} · {rows.length} {rows.length === 1 ? 'engine' : 'engines'}{rows.length > 1 ? ', each reports on its own' : ''}
-      </h2>
+    <section className="engine-group" id={`${idPrefix}-${domain}`} aria-label={idPrefix === 'group' ? title : `${title} (no result)`} style={{ marginBottom: 'var(--spacing-18)', scrollMarginTop: 80 }}>
+      <details open className="engine-group-dropdown" data-testid={`${idPrefix}-${domain}`}>
+      <summary className="t-label c-amber" style={{ cursor: 'pointer', marginBottom: 6, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 10px' }}>
+        <span>{title} · {rows.length} {rows.length === 1 ? 'engine' : 'engines'}</span>
+        <span className="t-label-sm c-ash" style={{ textTransform: 'none', letterSpacing: 0 }}>{tally(rows)}</span>
+      </summary>
       <ol className="engines" style={{ gap: 0 }}>
         {rows.map((en, i) => <Row key={en.engine + i} en={en} i={offset + i} shared={hide} showConfidence={showConfidence} />)}
       </ol>
@@ -63,24 +84,38 @@ function Group({ title, domain, rows, offset, showConfidence }) {
           ))}
         </details>
       )}
+      </details>
     </section>
   );
 }
 
 // Engines grouped by modality in the server's group order; every engine keeps its own card.
-function Groups({ rows, report }) {
-  // Confidence only exists for a CALIBRATED engine. While none is calibrated the field is not shown at all.
+function Groups({ rows, report, idPrefix = 'group' }) {
   const showConfidence = rows.some((r) => typeof r.confidence === 'number');
-  const titles = new Map((report.groups ?? []).map((g) => [g.domain, g.title]));
-  const order = [...titles.keys(), ...new Set(rows.map((r) => r.domain))].filter((d, i, a) => a.indexOf(d) === i);
+  const titles = new Map([...Object.entries(TITLE_FALLBACK), ...(report.groups ?? []).map((g) => [g.domain, g.title])]);
+  const order = [...(report.groups ?? []).map((g) => g.domain), ...rows.map(displayDomain)].map((d) => DISPLAY_DOMAIN[d] ?? d).filter((d, i, a) => a.indexOf(d) === i);
   let offset = 0;
   return order.map((domain) => {
-    const group = rows.filter((r) => r.domain === domain);
+    const group = rows.filter((r) => displayDomain(r) === domain);
     if (!group.length) return null;
-    const node = <Group key={domain} domain={domain} title={titles.get(domain) ?? domain} rows={group} offset={offset} showConfidence={showConfidence} />;
+    const node = <Group key={domain} domain={domain} title={titles.get(domain) ?? domain} rows={group} offset={offset} showConfidence={showConfidence} idPrefix={idPrefix} />;
     offset += group.length;
     return node;
   });
+}
+
+// Engines with no result for this clip, behind one button. Each keeps its row and its (i) details.
+function OtherEngines({ rows, report }) {
+  const [shown, setShown] = React.useState(false);
+  if (!rows.length) return null;
+  return (
+    <section aria-label="Engines with no result" data-testid="other-engines" style={{ marginBottom: 'var(--spacing-18)' }}>
+      <button type="button" className="btn-outline" aria-expanded={shown} onClick={() => setShown((s) => !s)} style={{ padding: '8px 16px', fontSize: 12 }}>
+        {shown ? 'Hide' : 'View'} {rows.length} other {rows.length === 1 ? 'engine' : 'engines'} (not run, not configured or no result for this clip)
+      </button>
+      {shown && <div style={{ marginTop: 'var(--spacing-18)' }}><Groups rows={rows} report={report} idPrefix="other" /></div>}
+    </section>
+  );
 }
 
 // An engine with many own limitations shows the points that matter most (closed-source generators,
@@ -111,7 +146,7 @@ function Limitations({ items }) {
 
 const REASONS = {
   not_applicable: 'not applicable to this clip', not_configured: 'not configured', not_requested: 'not requested for this upload', unavailable: 'engine not configured or unavailable', failed: 'engine failed or timed out',
-  marginal: 'marginal read (uncalibrated)', out_of_range: 'input outside the validated range',
+  marginal: 'marginal read (too close to the engine’s own threshold)', out_of_range: 'input outside the validated range',
   inconclusive: 'inconclusive',
 };
 
@@ -119,6 +154,7 @@ const REASONS = {
 // limitations) is behind the row's expander, so every verdict stays visible while collapsed.
 function Row({ en, i, shared, showConfidence = true }) {
   const [open, setOpen] = React.useState(false);
+  const [more, setMore] = React.useState(false);
   const hide = (text) => shared.has(text);
   const v = VERDICTS[en.verdict] || VERDICTS['N/A'];
   const icon = <svg viewBox="0 0 20 20" aria-hidden="true">{v.icon}</svg>;
@@ -126,11 +162,13 @@ function Row({ en, i, shared, showConfidence = true }) {
   return (
     <li className="engine-row fade-up" style={{ '--i': i, gap: 0, borderTop: '1px solid var(--color-line, rgba(255,255,255,.12))' }}>
       <details className="engine-details" onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '8px 0', cursor: 'pointer', listStyle: 'none' }} aria-label={`${en.engine}: ${en.verdict}. ${open ? 'Collapse' : 'Expand'} details`}>
+        <summary style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '8px 0', cursor: 'pointer', listStyle: 'none' }} aria-label={`${en.engine}: ${en.verdict}. ${open ? 'Hide' : 'Show'} information`}>
           <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 12px', minWidth: 0 }}>
-            <span className="c-ash" aria-hidden="true" style={{ width: 14 }}>{open ? '▾' : '▸'}</span>
+            <span className={open ? 'c-amber' : 'c-ash'} aria-hidden="true" data-testid="engine-info" style={{ display: 'inline-flex', alignSelf: 'center', flex: 'none' }}>
+              <svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="8.2" fill={open ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" /><path d="M10 8.6v5.4" stroke={open ? 'var(--color-void)' : 'currentColor'} strokeWidth="1.8" strokeLinecap="round" /><circle cx="10" cy="5.9" r="1.15" fill={open ? 'var(--color-void)' : 'currentColor'} /></svg>
+            </span>
             <span className="t-h2xs">{en.engine || '—'}</span>
-            <span className="t-label-sm c-ash">{[en.domain, en.technique].filter(Boolean).join(' · ')}{en.uncalibrated ? ' · uncalibrated' : ''}{en.limitations.length && !(en.weakWhenClear && en.verdict === 'NOT DETECTED') ? ' · limitations inside' : ''}</span>
+            <span className="t-label-sm c-ash">{[en.domain, en.technique].filter(Boolean).join(' · ')}{en.limitations.length && !(en.weakWhenClear && en.verdict === 'NOT DETECTED') ? ' · limitations inside' : ''}</span>
             {en.weakWhenClear && en.verdict === 'NOT DETECTED' && (
               <span className="t-label-sm c-amber">{en.model ? 'weak evidence, see limitations' : 'not a clearance, see limitations'}</span>
             )}
@@ -141,7 +179,14 @@ function Row({ en, i, shared, showConfidence = true }) {
           </span>
         </summary>
         <div className="engine-row" style={{ gap: 8, padding: '4px 0 18px', overflowWrap: 'anywhere', minWidth: 0 }}>
-          {en.intro && <p className="t-caption c-ash" style={{ maxWidth: 'none' }}>{en.intro}</p>}
+          {/* (i) opens what the detector is; "+" opens the full details of this result. */}
+          <p className="t-caption c-mist" data-testid="engine-description" style={{ maxWidth: 'none' }}>{en.intro || 'No description is recorded for this engine.'}</p>
+          <details className="engine-more" data-testid="engine-more" onToggle={(e) => setMore(e.currentTarget.open)}>
+          <summary className="t-caption c-ash" style={{ cursor: 'pointer', listStyle: 'none', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 0' }} aria-label={`${more ? 'Hide' : 'Show'} the details of this result`}>
+            <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 20, height: 20, borderRadius: 999, border: '1.5px solid currentColor', fontSize: 15, lineHeight: 1, fontWeight: 700 }}>{more ? '−' : '+'}</span>
+            <span>{more ? 'Less' : 'Details of this result'}</span>
+          </summary>
+          <div style={{ display: 'grid', gap: 8, paddingTop: 8 }}>
           {en.note && <p className="t-caption c-mist" style={{ maxWidth: 'none' }}>{en.note}</p>}
           {en.reason && en.verdict === 'INCONCLUSIVE' && <p className="t-caption c-ash">Reason: {REASONS[en.reason] ?? en.reason}.</p>}
           {en.anomalies?.length > 0 && (
@@ -159,7 +204,6 @@ function Row({ en, i, shared, showConfidence = true }) {
               {hide(en.rawLabel || DEFAULT_RAW_LABEL) ? ' (see the shared note for this group).' : `: ${en.rawLabel || DEFAULT_RAW_LABEL}`}
             </p>
           )}
-          {en.caution && (hide(en.caution) ? <p className="t-label-sm c-amber">UNCALIBRATED</p> : <p className="t-caption c-amber">⚠ {en.caution}</p>)}
           {en.warnings.map((w) => <p key={w} className="t-caption c-amber">⚠ {w}</p>)}
           {own.length > 0 && <Limitations items={own} />}
           {en.evidenceItems?.length > 0 && (
@@ -176,8 +220,10 @@ function Row({ en, i, shared, showConfidence = true }) {
               {en.weights ? ` Weights: ${en.weights.source}. Licence: ${en.weights.licence}.` : ''}{en.modelHash ? ` Weights SHA-256: ${en.modelHash}.` : ''}
             </p>
           )}
-          {(en.version || en.calibration) && <p className="t-caption c-ash">Version: {en.version ?? 'unreported'} · Calibration: {en.calibration ?? 'unknown'}</p>}
+          {en.version && <p className="t-caption c-ash">Version: {en.version}</p>}
           {typeof en.durationMs === 'number' && <p className="t-caption c-ash">Ran in {(en.durationMs / 1000).toFixed(1)} s.</p>}
+          </div>
+          </details>
         </div>
       </details>
     </li>
@@ -224,26 +270,7 @@ function Disagreements({ report }) {
   );
 }
 
-// Raw unseen-content score from Layer 1: reported for transparency, never interpreted, never a verdict.
-function OpenSetCard({ openSet }) {
-  if (!openSet) return null;
-  return (
-    <section className="engine-row" aria-label="Unseen-content score" style={{ marginTop: 'var(--spacing-60)' }}>
-      <p className="t-label-sm c-ash">Face · Spatial · not a detection</p>
-      <p className="t-h2xs">{openSet.label}</p>
-      <div className="engine-head">
-        <span className="verdict v-na"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg><span>{openSet.status}</span></span>
-        <div className="conf">
-          <small className="t-label-sm c-ash">Raw score</small>
-          <span>{typeof openSet.raw_score === 'number' ? openSet.raw_score.toFixed(1) : '—'}</span>
-        </div>
-      </div>
-      <p className="t-body c-mist">{openSet.notes}</p>
-    </section>
-  );
-}
-
-export function Results({ report, frames, frameSrc, wave, rows, openSet, summary, filename, durationS, videoUrl, recorded, sample, onRestart }) {
+export function Results({ report, frames, frameSrc, wave, rows, summary, filename, durationS, videoUrl, recorded, sample, onRestart }) {
   const canvas = useRef(null);
   const video = useRef(null);
   const [analyst, setAnalyst] = React.useState(null);
@@ -270,9 +297,6 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
             {summary && <p className="t-body" style={{ marginTop: 'var(--spacing-30)', maxWidth: 380 }}>{summary}</p>}
             {report.summary?.coverage_note && <p className="t-caption c-ash" style={{ marginTop: 'var(--spacing-12)', maxWidth: 380 }}>{report.summary.coverage_note}</p>}
             {recorded && <RecordedBanner sample={sample} />}
-            <p className="t-body c-mist" style={{ marginTop: 'var(--spacing-12)', maxWidth: 380 }}>
-              Each engine reports on its own. There is deliberately no combined score.
-            </p>
             <div className="report-actions">
               <button type="button" className="btn-primary"
                 onClick={() => downloadPdf({ rows, filename, durationS, video: video.current, summary, disagreements: disagreementTexts(report), analyst })}>
@@ -283,7 +307,7 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
             </div>
             <DownloadLinks report={report} recorded={recorded} />
             <nav aria-label="Jump to engine group" style={{ marginTop: 'var(--spacing-24)', display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }}>
-              {(report.groups ?? []).filter((g) => rows.some((r) => r.domain === g.domain)).map((g) => (
+              {(report.groups ?? []).filter((g) => !DISPLAY_DOMAIN[g.domain] && rows.some((r) => hasResult(r) && displayDomain(r) === g.domain)).map((g) => (
                 <a key={g.domain} href={`#group-${g.domain}`} className="t-caption c-mist"
                   onClick={(e) => { e.preventDefault(); document.getElementById(`group-${g.domain}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
                   {g.title}
@@ -293,11 +317,11 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
           </aside>
           <section aria-live="polite" style={{ minWidth: 0 }}>
             <Disagreements report={report} />
-            <Groups rows={rows} report={report} />
+            <Groups rows={rows.filter(hasResult)} report={report} />
+            <OtherEngines rows={rows.filter((r) => !hasResult(r))} report={report} />
             <AnalystSummary report={report} recorded={recorded} onResult={setAnalyst} />
             <ContextPanel context={report.context} recorded={recorded} />
-            <DiagnosticsList diagnostics={report.diagnostics} />
-            <OpenSetCard openSet={openSet} />
+            <SemanticPanel semantic={report.semantic} recorded={recorded} />
             {frames?.frames?.length > 0 && (
               <details className="media-collapse" style={{ marginTop: 'var(--spacing-30)' }}>
                 <summary className="t-label c-amber" style={{ cursor: 'pointer' }}>Sampled frames ({frames.frames.length})</summary>
@@ -312,7 +336,6 @@ export function Results({ report, frames, frameSrc, wave, rows, openSet, summary
             )}
             <RunStatus report={report} />
             <AuditPanel report={report} />
-            <StandingNote report={report} />
           </section>
         </main>
       </div>

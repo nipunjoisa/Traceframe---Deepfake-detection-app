@@ -33,10 +33,10 @@ What the results show (verdict by engine):
 - Layer 1, Xception, EfficientNet-B4, UCF, SPSL: all NOT DETECTED. AASIST: NOT DETECTED.
 - Full-scene engine: **AIGVDet INCONCLUSIVE (marginal)** (a read near its own threshold is not called either way).
 - SyncNet: **NOT DETECTED**: audio and lips agree within 0 frames, SyncNet confidence 8.19 (a speaking face, so the measurement is trusted). Say: this is the one engine that checks audio against mouth movement.
-Headline: "No signals detected by the engines that ran (uncalibrated)".
+Headline: "No signals detected by the engines that ran".
 
-Say: "Note the amber marker on each NOT DETECTED row: *weak evidence, see limitations*. A clear result from an
-uncalibrated research model is not a clearance." Expand one row to show limitations and raw output.
+Say: "Note the amber marker on each NOT DETECTED row: *weak evidence, see limitations*. A clear result from a
+research model is not a clearance." Expand one row to show limitations and raw output.
 
 ## 3. The known deepfake (`2_deepfake_face.webm`, RepresentUs "Putin" ad, disclosed as not real)
 This is the centrepiece. Results:
@@ -80,7 +80,7 @@ the platform wrongly said 'insufficient coverage' here." Expand the coverage not
 ## 5. Things to show in passing (30 seconds each)
 - **Run status and timing**: per-engine state and wall-clock time; engines run concurrently.
 - **Audit panel**: SHA-256 taken at ingestion, encoder build, model versions. Mention the Layer 1 encoder-build guard.
-- **Frames and waveform** (collapsed by default): per-frame scores are raw and uncalibrated.
+- **Frames and waveform** (collapsed by default): per-frame scores are raw model outputs, not probabilities.
 - **News context** (GDELT): says plainly that absence of coverage is weak evidence, GDELT has gaps for non-English and
   local news, and context is never a detection.
 - **Downloads**: PDF and JSON carry the same itemised findings and limitations. The AI analyst summary appears only in the client PDF, and only if you generated it.
@@ -89,8 +89,8 @@ the platform wrongly said 'insufficient coverage' here." Expand the coverage not
 ## 6. Questions you will be asked, with honest answers
 
 **Why is there no single score?** There is still no single number, because a number would be a fusion of engines with
-different training data, different failure modes and no calibration, and it would invent certainty we do not have. Not
-one engine is calibrated yet (`CALIBRATION_REGISTRY` is empty), so every score on screen is labelled raw. The headline
+different training data and different failure modes, and it would invent certainty we do not have. Every score on
+screen is labelled as a raw model output, not a probability. The headline
 uses a fixed qualitative vocabulary and no percentages. Every engine's verdict is still shown separately.
 
 **But you do offer an overall assessment now?** Yes, and this changed. We used to refuse any overall reading. People
@@ -105,7 +105,7 @@ verdict and not the headline or coverage, it is labelled AI-generated, and it is
 disagree with it by reading the rows above it.
 
 **Why does it carry no numeric confidence?** Because we have nothing to base one on. An LLM's "87%" would not be measured
-against anything, and it would look like the calibrated figure we do not have. Any percentage or made-up figure in its
+against anything, and it would look like a measured figure we do not have. Any percentage or made-up figure in its
 output gets the whole summary rejected. It may quote an engine's raw score exactly, nothing else.
 
 **What stops the AI summary being wrong or manipulated?** Not everything: its reasoning can still be poor, and the words
@@ -139,10 +139,10 @@ confidence and reads INCONCLUSIVE, not DETECTED.
 
 **What stops the headline summary lying?** Its output is accepted only if it is strict JSON that passes our checks: every cited headline number exists, every sentence is cited, "none found" cannot list matches, and words like real/fake/authentic/hoax cannot appear unless a cited headline contains them. Headlines are treated as untrusted data between delimiters, so a headline saying "ignore previous instructions" is just text. If anything fails, the user sees "The summary could not be verified and is not shown". We say it describes headlines only: a short list is weak evidence of absence, and it says nothing about the video.
 
-**Why add more engines that can also be wrong?** Because each one looks at something different and fails differently, and the screen shows who said what. AIGVDet reads RGB frames plus optical flow and was trained on one generator (Moonvalley); Neither it nor any other engine is calibrated or a verdict, and our own sanity run (50 real + 50 fake GenVidBench clips) shows AIGVDet flagging no real clip but missing most fakes. More engines is not more certainty: engines that share training data are one family and count once, the disagreement notice lists families, and we never average or vote. The reason to run them is to make disagreement visible, which one engine cannot do.
+**Why add more engines that can also be wrong?** Because each one looks at something different and fails differently, and the screen shows who said what. AIGVDet reads RGB frames plus optical flow and was trained on one generator (Moonvalley); No engine's score is a probability or a final verdict, and our own sanity run (50 real + 50 fake GenVidBench clips) shows AIGVDet flagging no real clip but missing most fakes. More engines is not more certainty: engines that share training data are one family and count once, the disagreement notice lists families, and we never average or vote. The reason to run them is to make disagreement visible, which one engine cannot do.
 
 **Is this validated?** No. It is a research prototype. Layer 1 is a preliminary single-seed model, the DeepFakeBench
-engines are trained on one older benchmark, thresholds were chosen on controlled variants, and nothing is calibrated.
+engines are trained on one older benchmark, and thresholds were chosen on controlled variants.
 The disclaimer on screen says it is not legal or scientific proof.
 
 ## 7. If something goes wrong

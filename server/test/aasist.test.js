@@ -12,7 +12,7 @@ test('AASIST spoof read is DETECTED, UNCALIBRATED, with the validation note', ()
   assert.equal(finding.engine_id, 'audio.frequency.aasist');
   assert.equal(finding.domain, 'Audio');
   assert.equal(finding.outcome, 'DETECTED');
-  assert.equal(finding.calibration, 'UNCALIBRATED');
+  assert.equal(finding.calibration, undefined); // calibration is no longer reported
   assert.equal(finding.confidence, null);
   assert.equal(finding.raw_score, 1.0);
   assert.match(finding.notes, VALIDATION_NOTE);

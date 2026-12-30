@@ -11,8 +11,8 @@ test('in sync is NOT_DETECTED, UNCALIBRATED, on the AV domain, with its limitati
   assert.equal(f.engine_id, 'av.temporal.syncnet');
   assert.equal(f.domain, 'AV');
   assert.equal(f.outcome, 'NOT_DETECTED');
-  assert.equal(f.calibration, 'UNCALIBRATED');
-  assert.ok(f.caution);
+  assert.equal(f.calibration, undefined); // calibration is no longer reported
+  assert.equal(f.caution, null);
   assert.equal(f.confidence, null);
   assert.match(f.limitations[0], /Wav2Lip.*SyncNet expert discriminator.*NOT_DETECTED is not reassurance/);
   assert.ok(f.limitations.some((l) => /research-use only/.test(l)), 'licence is on the card');

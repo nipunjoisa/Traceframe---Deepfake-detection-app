@@ -17,7 +17,7 @@ test('the full-scene engine is FullScene, UNCALIBRATED, carry family, weights an
   assert.equal(f.engine_id, 'fullscene.temporal.aigvdet');
   assert.equal(f.domain, 'FullScene');
   assert.equal(f.outcome, 'DETECTED');
-  assert.equal(f.calibration, 'UNCALIBRATED');
+  assert.equal(f.calibration, undefined); // calibration is no longer reported
   assert.equal(f.family.key, 'aigvdet-moonvalley');
   assert.match(f.weights.licence, /academic research only/);
   assert.match(f.limitations.join(' '), /Closed-source commercial generators/);

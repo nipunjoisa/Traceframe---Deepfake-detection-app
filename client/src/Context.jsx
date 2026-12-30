@@ -153,8 +153,8 @@ function Tried({ tried }) {
   return <p className="t-caption c-ash">Tried: {tried.map((t) => `${label(t)}${t.status === 'failed' ? ` (${REASON[t.reason] ?? 'no answer'})` : t.status === 'empty' ? ' (no matches)' : ' (answered)'}`).join(', ')}.</p>;
 }
 
-export function ContextPanel({ context, recorded = false }) {
-  const [job, setJob] = useState(null);
+export function ContextPanel({ context, recorded = false, title = 'News context', initialJob = null }) {
+  const [job, setJob] = useState(initialJob);
   const [elapsed, setElapsed] = useState(0);
   const [left, setLeft] = useState(0);
   const [error, setError] = useState(null);
@@ -241,19 +241,19 @@ export function ContextPanel({ context, recorded = false }) {
   return (
     <>
     <div className="news-launch" data-testid="news-launch">
-      <button type="button" className="btn-outline" aria-haspopup="dialog" onClick={() => { windowRef.current?.showModal(); setWindowOpen(true); }}>News context</button>
+      <button type="button" className="btn-outline" aria-haspopup="dialog" onClick={() => { windowRef.current?.showModal(); setWindowOpen(true); }}>{title}</button>
       <span className="t-caption c-mist" role="status">{launchStatus}</span>
       <span className="t-caption c-ash">Context, not a detection engine</span>
     </div>
-    <dialog ref={windowRef} className="news-window" aria-label="News context window" onClose={() => setWindowOpen(false)}
+    <dialog ref={windowRef} className="news-window" aria-label={`${title} window`} onClose={() => setWindowOpen(false)}
       onClick={(e) => { if (e.target === windowRef.current) windowRef.current.close(); }}>
-    <section className="news-window-panel" aria-label="News context" data-state={stale ? 'stale' : view.kind}>
+    <section className="news-window-panel" aria-label={title} data-state={stale ? 'stale' : view.kind}>
       <header className="news-window-head">
         <div style={{ display: 'grid', gap: 6 }}>
           <p className="t-label-sm c-ash">Context · not a detection engine</p>
-          <h2 className="t-h2xs">News context</h2>
+          <h2 className="t-h2xs">{title}</h2>
         </div>
-        <button type="button" className="news-window-close" aria-label="Close news context" onClick={() => windowRef.current?.close()}>
+        <button type="button" className="news-window-close" aria-label={`Close ${title.toLowerCase()}`} onClick={() => windowRef.current?.close()}>
           <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
         </button>
       </header>

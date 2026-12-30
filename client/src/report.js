@@ -1,5 +1,5 @@
 // Maps the real TraceFrame report (schema 3.0) onto the design's per-engine rows.
-// Nothing is invented: confidence only appears when an engine is CALIBRATED; otherwise the raw
+// Nothing is invented: a confidence appears only if the server reports one; otherwise the raw
 // model score is carried separately and labelled as such. There is no fused verdict.
 const VERDICT = { DETECTED: 'DETECTED', NOT_DETECTED: 'NOT DETECTED', INCONCLUSIVE: 'INCONCLUSIVE', UNVERIFIABLE: 'UNVERIFIABLE' };
 
@@ -11,11 +11,10 @@ export function engineRows(report) {
     verdict: VERDICT[f.status] || 'N/A',
     confidence: typeof f.confidence === 'number' ? f.confidence : null,
     raw: typeof f.raw_score === 'number' ? f.raw_score : null,
-    uncalibrated: f.calibration !== 'CALIBRATED' && f.caution !== null,
-    // Not CALIBRATED and not context: its NOT_DETECTED always carries an inline caveat on the collapsed row.
-    weakWhenClear: f.calibration !== 'CALIBRATED',
-    model: f.caution !== null,
-    caution: f.caution || null,
+    // Every NOT_DETECTED carries an inline "weak evidence" caveat on the collapsed row.
+    weakWhenClear: true,
+    model: typeof f.raw_score === 'number' || typeof f.confidence === 'number',
+    caution: null,
     note: f.notes,
     rawLabel: f.raw_score_label || null,
     limitations: f.limitations || [],
@@ -26,8 +25,8 @@ export function engineRows(report) {
     // Everything the engine reported that the card does not already show (frames scored, logits, thresholds ...).
     evidenceItems: (f.evidence?.items || []).filter((e) => !/^(anomaly|observed) /.test(String(e.metric))),
     version: f.provenance?.engine_version ?? null,
-    calibration: f.calibration ?? null,
     reason: f.inconclusive_reason || null,
+    executed: f.execution?.status ?? null,
     // An engine that was never called has no run time to show.
     durationMs: typeof f.execution?.duration_ms === 'number' && !['UNAVAILABLE', 'NOT_REQUESTED'].includes(f.execution.status) ? f.execution.duration_ms : null,
     warnings: f.warnings || [],

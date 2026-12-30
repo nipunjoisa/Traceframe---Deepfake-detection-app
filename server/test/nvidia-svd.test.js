@@ -77,7 +77,7 @@ test('success: the documented metadata and stream are sent, and DETECTED comes f
   const f = asFinding(out);
   assert.equal(f.engine_id, ENGINE_ID);
   assert.equal(f.outcome, 'DETECTED');
-  assert.equal(f.calibration, 'UNCALIBRATED');
+  assert.equal(f.calibration, undefined); // calibration is no longer reported
   assert.equal(f.confidence, null);
   assert.ok(Math.abs(f.raw_score - 0.9) < 1e-6);
   assert.ok(f.limitations.some((l) => /uploaded to NVIDIA/.test(l)));

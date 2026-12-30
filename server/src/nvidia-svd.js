@@ -40,7 +40,7 @@ export const NOT_CONFIGURED_MESSAGE = 'Not configured: needs NVIDIA_API_KEY. The
 export const NOT_REQUESTED_MESSAGE = 'Not requested for this upload';
 export const UPLOAD_CHECKBOX_LABEL = "Also analyse with NVIDIA's hosted detector";
 export const UPLOAD_NOTICE = 'Uploads the video to NVIDIA. Demo use only. Do not use on videos that show faces, instead report as INCONCLUSIVE and let the other engines work on videos that use faces.  Results must not be published.';
-export const RAW_SCORE_LABEL = `the probability NVIDIA's detector reported, compared with its documented default threshold of ${THRESHOLD}. It is uncalibrated on this platform and is not a probability that the clip is fake.`;
+export const RAW_SCORE_LABEL = `the probability NVIDIA's detector reported, compared with its documented default threshold of ${THRESHOLD}. It is not a probability that the clip is fake.`;
 
 export const nvidiaKey = (env = process.env) => String(env[KEY_ENV] ?? '').trim();
 export const nvidiaConfigured = (env = process.env) => Boolean(nvidiaKey(env));

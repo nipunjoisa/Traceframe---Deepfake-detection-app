@@ -17,6 +17,8 @@ import { summaryConfig, summarise } from './news-summary.js';
 import { ollamaStatus, warmUp } from './ollama-status.js';
 import { recoverInterruptedJobs } from './recovery.js';
 import { nvidiaConfigured, UPLOAD_CHECKBOX_LABEL, UPLOAD_NOTICE } from './nvidia-svd.js';
+import { geminiConfigured, UPLOAD_CHECKBOX_LABEL as GEMINI_CHECKBOX_LABEL, UPLOAD_NOTICE as GEMINI_NOTICE } from './gemini.js';
+import { searchFactChecks } from './fact-check.js';
 import { analyse, analystConfig, NVIDIA_ANALYST_NOT_REQUESTED } from './analyst-summary.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -56,6 +58,8 @@ app.get('/api/v1/limits', (_, res) =>
     ...(analystConfig().enabled ? { analyst_summary: { enabled: true, auto: analystConfig().auto, provider: analystConfig().provider, model: analystConfig().model } } : {}),
     // Only present when an NVIDIA key is set: the upload screen then offers the per-upload choice.
     ...(nvidiaConfigured() ? { nvidia_upload: { label: UPLOAD_CHECKBOX_LABEL, notice: UPLOAD_NOTICE } } : {}),
+    // Only present when a Gemini key is set: the upload screen then offers the per-upload choice.
+    ...(geminiConfigured() ? { gemini_upload: { label: GEMINI_CHECKBOX_LABEL, notice: GEMINI_NOTICE } } : {}),
   }),
 );
 
@@ -80,6 +84,14 @@ app.get('/api/v1/news/summary/status', async (_req, res) => {
   if (!config.enabled) return res.status(404).json({ detail: 'Not found' });
   if (config.provider !== 'ollama') return res.json({ provider: config.provider, model: config.model, state: 'ready', message: '' });
   res.json(await ollamaStatus(config));
+});
+// Published fact checks for one claim (for example one the video description listed). Only the claim text is sent to Google.
+app.post('/api/v1/factcheck', async (req, res) => {
+  const query = String(req.body?.query ?? '').trim();
+  if (query.length < 4) return res.status(400).json({ detail: 'Enter at least 4 characters.' });
+  if (query.length > 250) return res.status(400).json({ detail: 'Claim too long' });
+  const out = await searchFactChecks(query);
+  res.json({ query, status: out.status, message: out.message, claim_checks: out.checks });
 });
 app.get('/api/v1/news/:id', (req, res) => {
   const job = newsService.getJob(req.params.id);
@@ -136,6 +148,7 @@ app.post('/api/v1/analyses', upload.single('file'), async (req, res) => {
       hashedAt: new Date(),
       // Only the exact value the ticked box sends. Anything else, or nothing, means no.
       nvidiaRequested: req.body.nvidia === 'true',
+      geminiRequested: req.body.gemini === 'true',
       progress: Object.fromEntries(PIPELINE_STAGES.map((stage) => [stage.key, 'queued'])),
     });
     void runAnalysis(item);
@@ -158,7 +171,7 @@ async function runAnalysis(item) {
       item.sourcePath,
       item.query,
       { sha256: item.fileSha256, hashedAt: item.hashedAt?.toISOString() },
-      { onProgress, nvidiaRequested: item.nvidiaRequested === true },
+      { onProgress, nvidiaRequested: item.nvidiaRequested === true, geminiRequested: item.geminiRequested === true },
     );
     await writes;
     await Analysis.updateOne({ _id: item._id }, { status: 'COMPLETED', result });

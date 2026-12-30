@@ -1,21 +1,20 @@
 // Renders a normalized report (see normalize.js) as a PDF.
 import PDFDocument from 'pdfkit';
 
-// A raw score is never shown as a calibrated confidence or percentage.
+// A raw score is never shown as a percentage.
 function scoreText(finding) {
-  if (finding.confidence !== null) return `calibrated confidence: ${finding.confidence.toFixed(2)}`;
+  if (finding.confidence !== null) return `confidence: ${finding.confidence.toFixed(2)}`;
   if (finding.raw_score !== null && finding.raw_score !== undefined) {
-    return `raw model score (uncalibrated${finding.raw_score_label ? `; ${finding.raw_score_label}` : ''}): ${finding.raw_score.toFixed(2)}`;
+    return `raw model score${finding.raw_score_label ? ` (${finding.raw_score_label})` : ''}: ${finding.raw_score.toFixed(2)}`;
   }
-  return 'confidence: none';
+  return 'score: none';
 }
 
 function findingLine(finding) {
   return (
     `${finding.engine_id} (version: ${finding.provenance.engine_version}) — ${finding.outcome}` +
-    `${finding.caution ? ' [UNCALIBRATED]' : ''}` +
     `${finding.analysis_window ? ` [FIRST ${finding.analysis_window.first_seconds} S ONLY]` : ''}` +
-    ` · ${scoreText(finding)} · calibration: ${finding.calibration}`
+    ` · ${scoreText(finding)}`
   );
 }
 
@@ -29,13 +28,6 @@ export function renderPdf(report, stream) {
   pdf.fontSize(9).text('SUMMARY (qualitative, no fused score)');
   pdf.fontSize(13).text(report.summary.line);
   pdf.fontSize(9).text(report.summary.coverage_note).moveDown();
-
-  const openSet = report.open_set;
-  pdf.fontSize(13).text('Open-set status');
-  pdf.fontSize(10).text(`${openSet.status} (open-set state, not a detection outcome) · calibration: ${openSet.calibration}`);
-  pdf.fontSize(9).text(openSet.notes);
-  if (openSet.caution) pdf.text(`CAUTION: ${openSet.caution}`);
-  pdf.moveDown();
 
   for (const group of report.groups) {
     pdf.moveDown().fontSize(13).text(group.title.toUpperCase());
@@ -82,15 +74,24 @@ export function renderPdf(report, stream) {
   pdf.text(`Adjudication: ${context.adjudication.verdict} — method ${context.adjudication.method}`);
   pdf.text(context.adjudication.notes);
 
-  pdf.moveDown().fontSize(13).text('Media diagnostics (informational, not evidence)');
-  pdf.fontSize(9);
-  for (const item of report.diagnostics) pdf.text(`${item.title} [${item.status}] — ${item.notes}`);
+  if (report.semantic?.status === 'ok') {
+    const r = report.semantic.result;
+    pdf.moveDown().fontSize(13).text('What the video shows and says (Gemini; AI-generated context, not a detection engine)');
+    pdf.fontSize(9).text(r.summary);
+    pdf.text(`Place: ${r.setting.place || 'not evident'} (${r.setting.place_basis}). Time: ${r.setting.time || 'not evident'} (${r.setting.time_basis}).`);
+    for (const c of r.claims) pdf.text(`Claim at ${c.timestamp} (${c.speaker}): "${c.text}"`);
+    for (const c of r.contradictions) pdf.text(`Inconsistency (${c.timestamps}): ${c.description}`);
+    pdf.text(`${report.semantic.audit.model}, ${report.semantic.audit.timestamp}. ${report.semantic.audit.note}`);
+  } else if (report.semantic && report.semantic.status !== 'not_configured' && report.semantic.status !== 'not_requested') {
+    pdf.moveDown().fontSize(9).text(`Video description (Gemini): ${report.semantic.message}`);
+  }
 
   pdf.moveDown().fontSize(13).text('Audit (not a forensic signal)');
   pdf.fontSize(9).text(`SHA-256: ${report.audit.file_sha256} (computed at ${report.audit.hash_stage})`);
   for (const [key, value] of Object.entries(report.audit.metadata)) {
     if (key !== 'metadata_tags') pdf.text(`${key}: ${value}`);
   }
+  if (report.audit.gemini?.requested) pdf.text(`Sent to Google (Gemini, ${report.audit.gemini.model}): ${report.audit.gemini.sent ? `yes, at ${report.audit.gemini.sent_at}; deleted afterwards: ${report.audit.gemini.deleted === true ? 'yes' : 'not confirmed'}` : 'no'}`);
   if (report.audit.nvidia) pdf.text(`Sent to NVIDIA: ${report.audit.nvidia.sent ? `yes, at ${report.audit.nvidia.sent_at}` : 'no'}`);
   if (report.audit.nvidia?.grpc_statuses?.length) pdf.text(`NVIDIA gRPC status: ${report.audit.nvidia.grpc_statuses.join(', then ')}`);
   pdf.text(report.audit.notes);

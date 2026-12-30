@@ -21,7 +21,8 @@ test('AIGVDet card: family, limitations, no fused score, coverage note', async (
     await expect(row.locator('.verdict')).toHaveText(/DETECTED|NOT DETECTED|INCONCLUSIVE/);
     await row.locator('summary').first().click();
     await expect(row.getByTestId('engine-family')).toContainText('Training-data family');
-    await expect(row).toContainText(/uncalibrated/i);
+    await expect(row).toContainText(/not a probability/i);
+    await expect(row).not.toContainText(/calibrat/i);
   }
   await expect(aig.getByTestId('engine-family')).toContainText('Moonvalley');
   // limitations both engines share are shown once in the group's shared note; engine-specific ones sit on the row

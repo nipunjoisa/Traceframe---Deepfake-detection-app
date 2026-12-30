@@ -43,18 +43,3 @@ export function RecordedBanner({ sample }) {
     </p>
   );
 }
-
-export function DiagnosticsList({ diagnostics }) {
-  if (!diagnostics?.length) return null;
-  return (
-    <section aria-label="Media diagnostics" style={{ marginTop: 'var(--spacing-30)', display: 'grid', gap: 8 }}>
-      <p className="t-label c-amber">Media diagnostics</p>
-      <p className="t-caption c-ash">Informational, not evidence.</p>
-      <ul className="t-caption c-mist" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
-        {diagnostics.map((d) => (
-          <li key={d.id}><b>{d.title}</b> · {d.status}{d.placeholder ? ' · placeholder' : ''}: {d.notes}</li>
-        ))}
-      </ul>
-    </section>
-  );
-}

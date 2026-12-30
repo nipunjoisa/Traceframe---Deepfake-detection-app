@@ -4,7 +4,7 @@ const seconds = (s) => (typeof s === 'number' ? `${s.toFixed(1)} s` : '—');
 const section = { marginTop: 'var(--spacing-60)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--spacing-18)' };
 
 // Frames at DeepFakeBench's sampled times with its real per-frame score; evenly spaced
-// unscored frames when the face engine did not run. Per-frame scores are raw and uncalibrated.
+// unscored frames when the face engine did not run. Per-frame scores are raw model outputs.
 export function FrameStrip({ frames, srcFor }) {
   if (!frames?.frames?.length) return null;
   const scored = frames.source === 'deepfakebench';
@@ -33,7 +33,7 @@ export function FrameStrip({ frames, srcFor }) {
       </div>
       <p className="t-caption c-ash">
         {scored
-          ? 'Per-frame values are raw, uncalibrated fake probabilities from one engine, shown for inspection. They are not combined into any score.'
+          ? 'Per-frame values are raw model outputs from one engine, shown for inspection, not probabilities. They are not combined into any score.'
           : 'No per-frame scores: the face engine did not score this video.'}
       </p>
     </section>

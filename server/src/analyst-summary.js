@@ -36,11 +36,11 @@ export function analystConfig(env = process.env) {
 
 export const SYSTEM_PROMPT = [
   'You write a cautious overall assessment of a video from the results of separate detection engines. You are not a detector and you see no video.',
-  'Base the assessment only on the engine results. Each engine reports DETECTED, NOT_DETECTED or INCONCLUSIVE. Every engine is uncalibrated.',
+  'Base the assessment only on the engine results. Each engine reports DETECTED, NOT_DETECTED or INCONCLUSIVE.',
   'Rules:',
   '- Never claim certainty. Do not write definitely, certainly, proven, conclusive proof, without doubt, or "is fake", "is real", "is authentic", "is genuine".',
   '- Give no numeric confidence, percentage or rating of your own. You may quote an engine\'s raw_score exactly as given.',
-  '- raw_score is that engine\'s own uncalibrated output and its meaning varies by engine. It is often the engine\'s certainty in the outcome it reported, not a probability of manipulation: a NOT_DETECTED with raw_score 0.96 is not a high score for manipulation. Do not compare raw scores between engines. Read the outcome first.',
+  '- raw_score is that engine\'s own raw output, not a probability, and its meaning varies by engine. It is often the engine\'s certainty in the outcome it reported, not a probability of manipulation: a NOT_DETECTED with raw_score 0.96 is not a high score for manipulation. Do not compare raw scores between engines. Read the outcome first.',
   '- NOT_DETECTED is not evidence of authenticity: it means that engine did not find its specific signal.',
   '- Engines with the same family share training data, so their agreement is not independent confirmation. Do not count engines as votes.',
   '- "likely_manipulated" needs at least one engine reporting DETECTED. "likely_authentic" needs no engine reporting DETECTED and at least one reporting NOT_DETECTED. Otherwise use "mixed_or_unclear".',
@@ -64,7 +64,6 @@ export function buildAnalystInput(report) {
       outcome: f.outcome,
       inconclusive_reason: f.inconclusive_reason ?? null,
       raw_score: typeof f.raw_score === 'number' ? f.raw_score : null,
-      calibration: f.calibration,
       family: f.family?.label ?? null,
       training_data: f.family?.training_data ?? null,
       limitations: (f.limitations ?? []).slice(0, 4).map((l) => clip(l, 240)),

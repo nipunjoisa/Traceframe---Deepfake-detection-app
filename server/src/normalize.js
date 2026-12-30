@@ -3,6 +3,7 @@
 // consume what this module returns; adapters' raw output never passes through.
 import { ENGINE_REGISTRY, DIAGNOSTICS, CALIBRATION_REGISTRY } from './registry.js';
 import { normalizeContextTier } from './context-tier.js';
+import { normalizeSemantic } from './gemini.js';
 
 export const WRAPPER_VERSION = '3.0.0';
 export const OUTCOMES = ['DETECTED', 'NOT_DETECTED', 'INCONCLUSIVE'];
@@ -71,9 +72,10 @@ export function marginOf(response, decisionConfidence) {
   return decisionConfidence === null ? null : Math.max(0, 2 * decisionConfidence - 1);
 }
 
-export const UNCALIBRATED_CAUTION =
-  'Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw ' +
-  'model output and not a probability. Weigh this outcome accordingly.';
+
+// Calibration is internal only (not reported since 24 Nov 2026): the registry decides, or an explicit flag on a
+// hand-built input (tests).
+const isCalibrated = (f, id = f?.engine_id) => (f?.calibration ? f.calibration === 'CALIBRATED' : calibrationFor(id) === 'CALIBRATED');
 
 export function calibrationFor(engineId) {
   return CALIBRATION_REGISTRY[engineId] ? 'CALIBRATED' : 'UNCALIBRATED';
@@ -96,6 +98,8 @@ export function summarizeEvidence(items) {
     const kept = {};
     for (const key of EVIDENCE_KEYS) {
       if (isScalar(item[key])) kept[key] = typeof item[key] === 'string' ? item[key].slice(0, 200) : item[key];
+      // Service metric names carry an `_uncalibrated` suffix; calibration is not reported (owner decision, 24 Nov 2026).
+      if (key === 'metric' && typeof kept.metric === 'string') kept.metric = kept.metric.replace(/_uncalibrated\b/g, '');
     }
     if (Object.keys(kept).length) summarized.push(kept);
   }
@@ -233,7 +237,7 @@ export function normalizeFinding(raw) {
       evidence.reported_outcome = reported;
       evidence.margin = Number(margin.toFixed(3));
       reason = 'marginal';
-      notes = `Low-confidence read (marginal read, uncalibrated): engine reported ${reported} but its normalised margin from its own decision boundary is ${margin.toFixed(2)}, below ${minMargin()}.`;
+      notes = `Low-confidence read (marginal read): engine reported ${reported} but its normalised margin from its own decision boundary is ${margin.toFixed(2)}, below ${minMargin()}.`;
     } else {
       outcome = reported;
       if (outcome === 'INCONCLUSIVE') reason = shortString(response.inconclusive_reason) ?? 'inconclusive';
@@ -264,8 +268,7 @@ export function normalizeFinding(raw) {
     outcome,
     confidence,
     raw_score: rawScore,
-    calibration,
-    caution: ran && calibration !== 'CALIBRATED' ? UNCALIBRATED_CAUTION : null,
+    caution: null,
     inconclusive_reason: outcome === 'INCONCLUSIVE' ? reason ?? 'inconclusive' : null,
     requires: entry.requires ?? [],
     family: entry.family ?? null,
@@ -319,7 +322,6 @@ export const OPEN_SET_UNAVAILABLE_NOTE =
   'Open-set status is not reported.';
 
 export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOLD) {
-  const calibration = calibrationFor(OPEN_SET_ENGINE_ID);
   const score = layer1Finding?.ood_score ?? null;
   const p95 = (layer1Finding?.evidence?.items ?? []).find((item) => item.metric === 'unseen_content_in_sample_p95')?.value ?? null;
   const thresholdIgnored = threshold !== undefined && threshold !== '' && asConfidence(threshold) !== null;
@@ -347,7 +349,6 @@ export function buildOpenSet(layer1Finding, threshold = process.env.OOD_THRESHOL
     status,
     confidence: null,
     raw_score: score,
-    calibration,
     caution: null, // the not-evidence statement is part of `notes`
     applicability: 'APPLICABLE',
     evidence: { items: [], ood_score: score, ood_in_sample_p95: p95, threshold: null },
@@ -435,7 +436,7 @@ export function groupFindings(findings) {
 // applicable engines actually ran and returned NOT_DETECTED.
 export const SUMMARY_LINES = {
   NONE: 'No signals detected within validated ranges',
-  NONE_UNCALIBRATED: 'No signals detected by the engines that ran (uncalibrated)',
+  NONE_UNCALIBRATED: 'No signals detected by the engines that ran',
   UNFAMILIAR: 'Content flagged as unfamiliar to validated engines',
   INSUFFICIENT: 'Insufficient engine coverage to assess',
 };
@@ -501,12 +502,12 @@ export function buildSummary(everyFinding, openSet, clip = { has_face: null, has
   };
   const insufficient = counts.total === 0 || counts.inconclusive * 2 > counts.total;
   const calibratedNotDetected = findings.filter(
-    (f) => f.outcome === 'NOT_DETECTED' && f.calibration === 'CALIBRATED',
+    (f) => f.outcome === 'NOT_DETECTED' && isCalibrated(f),
   ).length;
   // Open-set status is not a detection; only a calibrated UNFAMILIAR may set the line. buildOpenSet never
   // produces UNFAMILIAR today (the unseen-content score is not interpreted), so this is inert until a
   // validated, calibrated open-set method exists.
-  const flaggedUnfamiliar = openSet?.status === 'UNFAMILIAR' && openSet.calibration === 'CALIBRATED';
+  const flaggedUnfamiliar = openSet?.status === 'UNFAMILIAR' && isCalibrated(openSet, OPEN_SET_ENGINE_ID);
 
   let line;
   if (insufficient) line = SUMMARY_LINES.INSUFFICIENT;
@@ -534,12 +535,7 @@ export function buildSummary(everyFinding, openSet, clip = { has_face: null, has
   } else {
     notes.push(coverage);
   }
-  const reported = findings.filter((f) => f.outcome !== 'INCONCLUSIVE');
-  const uncalibrated = reported.filter((f) => f.calibration !== 'CALIBRATED').length;
-  if (uncalibrated) {
-    notes.push(`${uncalibrated} of ${reported.length} reported outcome(s) come from uncalibrated engines.`);
-  }
-  if (openSet?.status === 'UNFAMILIAR' && openSet.calibration !== 'CALIBRATED') {
+  if (openSet?.status === 'UNFAMILIAR' && !isCalibrated(openSet, OPEN_SET_ENGINE_ID)) {
     notes.push('Open-set status is UNFAMILIAR, based on an unvalidated threshold (not counted as a detection).');
   }
 
@@ -662,6 +658,8 @@ export function buildReport(stored, { analysisId = null } = {}) {
     context: normalizeContext(stored.context),
     // Present only when the optional context tier was on for this analysis. Never a finding, never counted.
     ...(stored.context_tier ? { context_tier: normalizeContextTier(stored.context_tier) } : {}),
+    // What the video shows and says (Gemini). Context, not a finding: never counted, never in the headline or coverage.
+    ...(normalizeSemantic(stored.semantic) ? { semantic: normalizeSemantic(stored.semantic) } : {}),
     audit: {
       file_sha256: stored.file_sha256,
       hash_stage: stored.hash_stage ?? 'LEGACY_AFTER_PROBE',
@@ -669,6 +667,8 @@ export function buildReport(stored, { analysisId = null } = {}) {
       metadata: stored.metadata ?? {},
       notes: 'Audit information. Metadata is never used to classify a video.',
       // What actually left this computer for NVIDIA. Absent on jobs from before the per-upload choice existed.
+      // What was sent to Google for Gemini. Absent on jobs from before Gemini existed.
+      ...(stored.gemini_upload ? { gemini: { requested: stored.gemini_upload.requested === true, sent: stored.gemini_upload.sent === true, sent_at: stored.gemini_upload.sent_at ?? null, deleted: stored.gemini_upload.deleted ?? null, model: typeof stored.gemini_upload.model === 'string' ? stored.gemini_upload.model.slice(0, 120) : null } } : {}),
       ...(stored.nvidia_upload ? { nvidia: { requested: stored.nvidia_upload.requested === true, sent: stored.nvidia_upload.sent === true, sent_at: stored.nvidia_upload.sent_at ?? null, grpc_statuses: Array.isArray(stored.nvidia_upload.grpc_statuses) ? stored.nvidia_upload.grpc_statuses : [] } } : {}),
     },
     standing_note: STANDING_NOTE,

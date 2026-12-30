@@ -63,7 +63,7 @@ export function downloadPdf({ rows, filename, durationS, video, summary, disagre
   doc.text('ENGINE FINDINGS', M, y, { charSpace: 1.2 }); y += 10; doc.setDrawColor(...LINE); doc.line(M, y, W - M, y); y += 22;
 
   rows.forEach((en) => {
-    const rawText = en.raw !== null ? `Raw engine output ${en.raw.toFixed(2)}: ${en.rawLabel || "the engine's own certainty in the outcome shown, uncalibrated; not a probability that the clip is fake."}` : '';
+    const rawText = en.raw !== null ? `Raw engine output ${en.raw.toFixed(2)}: ${en.rawLabel || "the engine's own certainty in the outcome shown; not a probability that the clip is fake."}` : '';
     const text = [en.note, ...(en.anomalies?.length ? ['Anomalies reported (observations about the file, not a verdict): ' + en.anomalies.join(' ')] : []), ...(en.observed?.length ? ['Observed: ' + en.observed.join('; ')] : []), rawText, en.caution || '', ...en.warnings.map((w) => `Warning: ${w}`), ...(en.family ? [`Training-data family: ${en.family.label} (${en.family.training_data}).` + (en.weights ? ` Weights: ${en.weights.source}. Licence: ${en.weights.licence}.` : '') + (en.modelHash ? ` Weights SHA-256: ${en.modelHash}.` : '')] : []), ...(en.limitations.length ? ['Limitations: ' + en.limitations.join(' ')] : [])].filter(Boolean).join(' ');
     const noteLines = text ? doc.splitTextToSize(text, W - 2 * M) : [];
     const need = 14 + 16 + 22 + noteLines.length * 13 + 26;

@@ -77,7 +77,7 @@ export function toAdapterResponse(doc, via = 'service') {
   if (!doc || typeof doc !== 'object') bad('not a JSON object');
   if (doc.schema_version !== LAYER1_FROZEN.schema_version) bad(`schema_version ${JSON.stringify(doc.schema_version)} is not ${LAYER1_FROZEN.schema_version}`);
   if (doc.checkpoint_sha256 !== LAYER1_FROZEN.checkpoint_sha256) bad('checkpoint is not the frozen layer1_v1');
-  if (doc.calibrated !== true) bad('output is not calibrated');
+  if (doc.calibrated !== true) bad('output is missing its temperature-scaling sidecar');
   const r = Array.isArray(doc.results) && doc.results.length === 1 ? doc.results[0] : bad('expected exactly one result');
   if (r.status === 'error') bad(`inference error: ${text(r.error, 200) ?? 'no detail'}`);
   if (r.status !== 'ok') bad('result status is not ok');
@@ -107,7 +107,7 @@ export function toAdapterResponse(doc, via = 'service') {
     margin: Math.min(1, Math.abs(logit - threshold) / MARGIN_SATURATION_LOGITS),
     finding,
     raw_score: pFake,
-    raw_score_label: `Layer 1 p(fake) after temperature scaling (T ${temperature.toFixed(3)}); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown`,
+    raw_score_label: `Layer 1 p(fake) after temperature scaling (T ${temperature.toFixed(3)}); it is not a probability on this platform and not a confidence in the outcome shown`,
     ood_score: finite(r.ood_score),
     model_version: `${text(r.model_version, 80) ?? 'unreported'} (${LAYER1_FROZEN.tag}, CLIP ViT-B/16)`,
     model_hash: doc.checkpoint_sha256,

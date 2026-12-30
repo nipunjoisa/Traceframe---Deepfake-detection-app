@@ -11,6 +11,11 @@ const clip = (name) => path.resolve(here, '../../demo-clips', name);
 const ENGINE = 'NVIDIA Synthetic Video Detector (hosted)';
 const FOOTER = 'AI-generated from the engine results above; not itself a detector.';
 
+// Engines with no result for this clip (not configured, not ticked, not applicable, failed) sit behind one button.
+async function showOtherEngines(page) {
+  const button = page.getByTestId('other-engines').locator('button');
+  if (await button.count() && (await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+}
 async function analyse(page, name) {
   await page.goto('/#analyze');
   await expect(page.getByRole('heading', { name: 'Check a clip.' })).toBeVisible();
@@ -18,6 +23,7 @@ async function analyse(page, name) {
   await expect(page.locator('video.drop-preview')).toBeVisible();
   await page.getByRole('button', { name: /Analyze clip/ }).click();
   await expect(page.locator('ol.engines > li').first()).toBeVisible({ timeout: 300000 });
+  await showOtherEngines(page);
 }
 const limits = async (request) => (await request.get(`${process.env.E2E_API_URL || 'http://localhost:8000'}/api/v1/limits`)).json();
 

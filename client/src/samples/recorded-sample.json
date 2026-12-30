@@ -78,7 +78,7 @@
   "analyzed_at": "2026-11-06T15:00:53.722Z",
   "summary": {
    "line": "Signals detected in two domains (face-visual, audio); Layer 1 and one DeepFakeBench model did not detect — see disagreement notice",
-   "coverage_note": "2 of 8 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence). 6 of 6 reported outcome(s) come from uncalibrated engines.",
+   "coverage_note": "2 of 8 applicable engines were inconclusive (not configured, unavailable, failed, timed out, out of range or low-confidence).",
    "mostly_inconclusive": false,
    "counts": {
     "detected": 4,
@@ -105,7 +105,6 @@
    "status": "RAW SCORE ONLY, NOT INTERPRETED",
    "confidence": null,
    "raw_score": 1398.5597504987718,
-   "calibration": "UNCALIBRATED",
    "caution": null,
    "applicability": "APPLICABLE",
    "evidence": {
@@ -139,8 +138,7 @@
     "outcome": "NOT_DETECTED",
     "confidence": null,
     "raw_score": 0.12653765606376238,
-    "calibration": "UNCALIBRATED",
-    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "caution": null,
     "inconclusive_reason": null,
     "requires": [],
     "family": {
@@ -149,7 +147,7 @@
      "training_data": "GenVidBench, CoCoVideo, FF++/DF40 faces"
     },
     "weights": null,
-    "intro": null,
+    "intro": "Layer 1, this project's own research model: a CLIP ViT-B/16 image model fine-tuned to tell real video from AI-generated and face-swapped video, frame by frame, across the whole picture. Trained on the GenVidBench and CoCoVideo benchmarks and FF++/DF40 faces; frozen as layer1_v1.",
     "status": "NOT_DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -211,7 +209,7 @@
      "status": "COMPLETED",
      "duration_ms": 2067
     },
-    "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
+    "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform and not a confidence in the outcome shown",
     "runtime": {
      "called_via": "service",
      "device": "mps",
@@ -236,8 +234,7 @@
     "outcome": "INCONCLUSIVE",
     "confidence": null,
     "raw_score": 0.5513,
-    "calibration": "UNCALIBRATED",
-    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "caution": null,
     "inconclusive_reason": "marginal",
     "requires": [],
     "family": {
@@ -249,18 +246,18 @@
      "source": "Official AIGVDet release (Google Drive; optical.pth and RAFT hash-identical to it; original.pth from the Hugging Face mirror OrkaZeta/AIGVDet)",
      "licence": "academic research only, commercial use prohibited (README); RAFT BSD-3-Clause"
     },
-    "intro": null,
+    "intro": "AIGVDet looks at the whole frame and at the motion between frames (optical flow), because AI-generated video tends to move in ways real cameras and scenes do not. Trained on clips from one text-to-video generator (Moonvalley) against real YouTube videos.",
     "status": "INCONCLUSIVE",
     "analysis_window": null,
     "applicability": "APPLICABLE",
     "evidence": {
      "items": [
       {
-       "metric": "rgb_branch_mean_fake_probability_uncalibrated",
+       "metric": "rgb_branch_mean_fake_probability",
        "value": 0.8572
       },
       {
-       "metric": "optical_flow_branch_mean_fake_probability_uncalibrated",
+       "metric": "optical_flow_branch_mean_fake_probability",
        "value": 0.2454
       },
       {
@@ -286,7 +283,7 @@
      ],
      "wrapper_version": "3.0.0"
     },
-    "notes": "Low-confidence read (marginal read, uncalibrated): engine reported DETECTED but its normalised margin from its own decision boundary is 0.10, below 0.2. Trained on one generator; closed-source commercial generators are outside the validated range.",
+    "notes": "Low-confidence read (marginal read): engine reported DETECTED but its normalised margin from its own decision boundary is 0.10, below 0.2. Trained on one generator; closed-source commercial generators are outside the validated range.",
     "placeholder": false,
     "limitations": [
      "Trained on only 550 text-to-video clips from one generator (Moonvalley) against 550 real YouTube-VOS clips (AIGVDet paper). Anything unlike that data is out of its validated range.",
@@ -294,7 +291,7 @@
      "Deviations from the reference demo, for speed: 8 adjacent-frame pairs spread over the clip (not every frame), frames wider than 960 px shrunk before optical flow. Weights: licence is academic research only, commercial use prohibited.",
      "Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector's training data; expect it to miss them. Layer 1 is at chance on them too.",
      "Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.",
-     "Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
+     "Research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
      "Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable)."
     ],
     "warnings": [],
@@ -313,7 +310,6 @@
     "outcome": "INCONCLUSIVE",
     "confidence": null,
     "raw_score": null,
-    "calibration": "UNCALIBRATED",
     "caution": null,
     "inconclusive_reason": "not_configured",
     "requires": [],
@@ -352,7 +348,7 @@
      "NVIDIA's default threshold of 0.3 is deliberately conservative: its documentation says authentic video, for example poorly lit or atypical footage, may be flagged. A DETECTED is not proof. NOT_DETECTED is not reassurance.",
      "NVIDIA's model card says it works best on diffusion-based generators and that performance can drop by 20% at 50% video compression. Its documentation warns that heavy compression, aggressive re-encoding or codec differences may reduce accuracy.",
      "NVIDIA reports accuracy of 85.64% on its own internal benchmark of 4000 videos. This project has not verified that figure, and it does not describe this platform.",
-     "Uncalibrated on this platform: its score is shown only as a raw output. Reads close to the threshold are reported INCONCLUSIVE by the same margin gate as the other uncalibrated engines. This threshold and gate were not tuned on any clip.",
+     "Its score is shown only as a raw output, not a probability. Reads close to the threshold are reported INCONCLUSIVE by the same margin gate as the other engines. This threshold and gate were not tuned on any clip.",
      "NVIDIA reports no model version, so a later result may come from a changed model. The hosted API's own interface description mentions a different architecture from the model card, so which model runs cannot be confirmed from the documents."
     ],
     "warnings": [],
@@ -371,8 +367,7 @@
     "outcome": "DETECTED",
     "confidence": null,
     "raw_score": 0.7215,
-    "calibration": "UNCALIBRATED",
-    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "caution": null,
     "inconclusive_reason": null,
     "requires": [
      "face"
@@ -383,7 +378,7 @@
      "training_data": "FaceForensics++ (c23)"
     },
     "weights": null,
-    "intro": null,
+    "intro": "An Xception network from the DeepfakeBench benchmark. It finds and aligns the face in sampled frames and looks for the texture and blending traces that face swaps and face reenactment leave behind. Trained on FaceForensics++.",
     "status": "DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -398,7 +393,7 @@
        "value": 24
       },
       {
-       "metric": "mean_fake_probability_uncalibrated",
+       "metric": "mean_fake_probability",
        "value": 0.7215
       },
       {
@@ -529,7 +524,7 @@
     "limitations": [
      "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
      "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
-     "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+     "Research detector: its score is a raw model output, not a probability. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
      "NOT_DETECTED is weak evidence and never a clearance."
     ],
     "warnings": [],
@@ -548,8 +543,7 @@
     "outcome": "NOT_DETECTED",
     "confidence": null,
     "raw_score": 0.7762,
-    "calibration": "UNCALIBRATED",
-    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "caution": null,
     "inconclusive_reason": null,
     "requires": [
      "face"
@@ -560,7 +554,7 @@
      "training_data": "FaceForensics++ (c23)"
     },
     "weights": null,
-    "intro": null,
+    "intro": "An EfficientNet-B4 network from the DeepfakeBench benchmark. It looks at the same aligned face crops for face-swap and reenactment traces, with a different architecture from the other face models. Trained on FaceForensics++.",
     "status": "NOT_DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -575,7 +569,7 @@
        "value": 24
       },
       {
-       "metric": "mean_fake_probability_uncalibrated",
+       "metric": "mean_fake_probability",
        "value": 0.2238
       },
       {
@@ -706,7 +700,7 @@
     "limitations": [
      "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
      "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
-     "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+     "Research detector: its score is a raw model output, not a probability. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
      "NOT_DETECTED is weak evidence and never a clearance."
     ],
     "warnings": [],
@@ -725,8 +719,7 @@
     "outcome": "DETECTED",
     "confidence": null,
     "raw_score": 0.83,
-    "calibration": "UNCALIBRATED",
-    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "caution": null,
     "inconclusive_reason": null,
     "requires": [
      "face"
@@ -737,7 +730,7 @@
      "training_data": "FaceForensics++ (c23)"
     },
     "weights": null,
-    "intro": null,
+    "intro": "UCF (\"uncovering common features\") from the DeepfakeBench benchmark. A face-forgery detector built to learn traces shared by many forgery methods rather than the fingerprint of one, so it generalises a little better to unseen methods. Trained on FaceForensics++.",
     "status": "DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -752,7 +745,7 @@
        "value": 24
       },
       {
-       "metric": "mean_fake_probability_uncalibrated",
+       "metric": "mean_fake_probability",
        "value": 0.83
       },
       {
@@ -883,7 +876,7 @@
     "limitations": [
      "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
      "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
-     "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+     "Research detector: its score is a raw model output, not a probability. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
      "NOT_DETECTED is weak evidence and never a clearance."
     ],
     "warnings": [],
@@ -902,8 +895,7 @@
     "outcome": "DETECTED",
     "confidence": null,
     "raw_score": 0.6975,
-    "calibration": "UNCALIBRATED",
-    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "caution": null,
     "inconclusive_reason": null,
     "requires": [
      "face"
@@ -914,7 +906,7 @@
      "training_data": "FaceForensics++ (c23)"
     },
     "weights": null,
-    "intro": null,
+    "intro": "SPSL (\"spatial-phase shallow learning\") from the DeepfakeBench benchmark. It looks at the phase of the face crop's frequency spectrum, where the up-sampling step of face-swap pipelines leaves artefacts. Trained on FaceForensics++.",
     "status": "DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -929,7 +921,7 @@
        "value": 24
       },
       {
-       "metric": "mean_fake_probability_uncalibrated",
+       "metric": "mean_fake_probability",
        "value": 0.6975
       },
       {
@@ -1060,7 +1052,7 @@
     "limitations": [
      "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
      "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
-     "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+     "Research detector: its score is a raw model output, not a probability. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
      "NOT_DETECTED is weak evidence and never a clearance."
     ],
     "warnings": [],
@@ -1079,15 +1071,14 @@
     "outcome": "DETECTED",
     "confidence": null,
     "raw_score": 0.996,
-    "calibration": "UNCALIBRATED",
-    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "caution": null,
     "inconclusive_reason": null,
     "requires": [
      "audio"
     ],
     "family": null,
     "weights": null,
-    "intro": null,
+    "intro": "AASIST listens to the audio track for traces of synthetic or converted speech, such as text-to-speech or voice cloning. Trained on the ASVspoof 2019 anti-spoofing challenge data.",
     "status": "DETECTED",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -1102,7 +1093,7 @@
        "value": 2.6737
       },
       {
-       "metric": "spoof_probability_softmax_uncalibrated",
+       "metric": "spoof_probability_softmax",
        "value": 0.996
       },
       {
@@ -1114,25 +1105,25 @@
        "value": 0.04898
       },
       {
-       "metric": "window_spoof_probability_uncalibrated",
+       "metric": "window_spoof_probability",
        "value": 0.996,
        "start_s": 0,
        "end_s": 4.04
       },
       {
-       "metric": "window_spoof_probability_uncalibrated",
+       "metric": "window_spoof_probability",
        "value": 0.9983,
        "start_s": 4.04,
        "end_s": 8.07
       },
       {
-       "metric": "window_spoof_probability_uncalibrated",
+       "metric": "window_spoof_probability",
        "value": 0.9944,
        "start_s": 8.07,
        "end_s": 12.11
       },
       {
-       "metric": "window_spoof_probability_uncalibrated",
+       "metric": "window_spoof_probability",
        "value": 0.9957,
        "start_s": 12.11,
        "end_s": 16.15
@@ -1169,8 +1160,7 @@
     "outcome": "INCONCLUSIVE",
     "confidence": null,
     "raw_score": null,
-    "calibration": "UNCALIBRATED",
-    "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+    "caution": null,
     "inconclusive_reason": "marginal",
     "requires": [
      "face",
@@ -1178,7 +1168,7 @@
     ],
     "family": null,
     "weights": null,
-    "intro": null,
+    "intro": "SyncNet checks whether the speaker's lip movements line up in time with the audio. Dubbed or lip-synced deepfakes often drift out of step; it only measures timing, not whether the face or voice is real.",
     "status": "INCONCLUSIVE",
     "analysis_window": null,
     "applicability": "APPLICABLE",
@@ -1237,7 +1227,7 @@
      "Dubbing, translation, re-encoding, editing and broadcast delay all cause benign desync, so DETECTED means the audio and lips are offset, not that the clip is fake.",
      "A face that is not speaking, or audio that is not speech, gives low confidence; that is reported as not applicable, never as desynchronisation. Container start-time offsets are normalised away, so only offsets in the content are measured.",
      "Licence: the SyncNet weights (Oxford VGG) are research-use only; the S3FD face detector has no separate terms stated. This engine is for research and evaluation, not for production or commercial use.",
-     "Uncalibrated: thresholds (in sync up to 1 frame, out of sync from 3 frames, confidence floor 3.0) were chosen on controlled variants of one clip, not on a validation set."
+     "Thresholds (in sync up to 1 frame, out of sync from 3 frames, confidence floor 3.0) were chosen on controlled variants of one clip, not on a validation set."
     ],
     "warnings": [],
     "execution": {
@@ -1287,8 +1277,7 @@
         "outcome": "NOT_DETECTED",
         "confidence": null,
         "raw_score": 0.12653765606376238,
-        "calibration": "UNCALIBRATED",
-        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "caution": null,
         "inconclusive_reason": null,
         "requires": [],
         "family": {
@@ -1359,7 +1348,7 @@
          "status": "COMPLETED",
          "duration_ms": 2067
         },
-        "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform, which has no registered calibration for Layer 1, and it is not a confidence in the outcome shown",
+        "raw_score_label": "Layer 1 p(fake) after temperature scaling (T 1.354); it is not a probability on this platform and not a confidence in the outcome shown",
         "runtime": {
          "called_via": "service",
          "device": "mps",
@@ -1384,8 +1373,7 @@
         "outcome": "DETECTED",
         "confidence": null,
         "raw_score": 0.7215,
-        "calibration": "UNCALIBRATED",
-        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "caution": null,
         "inconclusive_reason": null,
         "requires": [
          "face"
@@ -1411,7 +1399,7 @@
            "value": 24
           },
           {
-           "metric": "mean_fake_probability_uncalibrated",
+           "metric": "mean_fake_probability",
            "value": 0.7215
           },
           {
@@ -1542,7 +1530,7 @@
         "limitations": [
          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
-         "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+         "Research detector: its score is a raw model output, not a probability. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
          "NOT_DETECTED is weak evidence and never a clearance."
         ],
         "warnings": [],
@@ -1561,8 +1549,7 @@
         "outcome": "NOT_DETECTED",
         "confidence": null,
         "raw_score": 0.7762,
-        "calibration": "UNCALIBRATED",
-        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "caution": null,
         "inconclusive_reason": null,
         "requires": [
          "face"
@@ -1588,7 +1575,7 @@
            "value": 24
           },
           {
-           "metric": "mean_fake_probability_uncalibrated",
+           "metric": "mean_fake_probability",
            "value": 0.2238
           },
           {
@@ -1719,7 +1706,7 @@
         "limitations": [
          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
-         "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+         "Research detector: its score is a raw model output, not a probability. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
          "NOT_DETECTED is weak evidence and never a clearance."
         ],
         "warnings": [],
@@ -1738,8 +1725,7 @@
         "outcome": "DETECTED",
         "confidence": null,
         "raw_score": 0.83,
-        "calibration": "UNCALIBRATED",
-        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "caution": null,
         "inconclusive_reason": null,
         "requires": [
          "face"
@@ -1765,7 +1751,7 @@
            "value": 24
           },
           {
-           "metric": "mean_fake_probability_uncalibrated",
+           "metric": "mean_fake_probability",
            "value": 0.83
           },
           {
@@ -1896,7 +1882,7 @@
         "limitations": [
          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
-         "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+         "Research detector: its score is a raw model output, not a probability. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
          "NOT_DETECTED is weak evidence and never a clearance."
         ],
         "warnings": [],
@@ -1920,8 +1906,7 @@
         "outcome": "DETECTED",
         "confidence": null,
         "raw_score": 0.6975,
-        "calibration": "UNCALIBRATED",
-        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "caution": null,
         "inconclusive_reason": null,
         "requires": [
          "face"
@@ -1947,7 +1932,7 @@
            "value": 24
           },
           {
-           "metric": "mean_fake_probability_uncalibrated",
+           "metric": "mean_fake_probability",
            "value": 0.6975
           },
           {
@@ -2078,7 +2063,7 @@
         "limitations": [
          "Trained on FaceForensics++ (c23), an older benchmark; real-world video is outside the validated range.",
          "Expect failure on commercial and recent generators and on manipulation methods absent from its training data; cross-method generalisation is the known weak point of this detector family.",
-         "Uncalibrated research detector. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
+         "Research detector: its score is a raw model output, not a probability. The DeepFakeBench detectors share one training set, so several of them agreeing is not independent confirmation and does not raise certainty.",
          "NOT_DETECTED is weak evidence and never a clearance."
         ],
         "warnings": [],
@@ -2109,8 +2094,7 @@
         "outcome": "INCONCLUSIVE",
         "confidence": null,
         "raw_score": 0.5513,
-        "calibration": "UNCALIBRATED",
-        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "caution": null,
         "inconclusive_reason": "marginal",
         "requires": [],
         "family": {
@@ -2129,11 +2113,11 @@
         "evidence": {
          "items": [
           {
-           "metric": "rgb_branch_mean_fake_probability_uncalibrated",
+           "metric": "rgb_branch_mean_fake_probability",
            "value": 0.8572
           },
           {
-           "metric": "optical_flow_branch_mean_fake_probability_uncalibrated",
+           "metric": "optical_flow_branch_mean_fake_probability",
            "value": 0.2454
           },
           {
@@ -2159,7 +2143,7 @@
          ],
          "wrapper_version": "3.0.0"
         },
-        "notes": "Low-confidence read (marginal read, uncalibrated): engine reported DETECTED but its normalised margin from its own decision boundary is 0.10, below 0.2. Trained on one generator; closed-source commercial generators are outside the validated range.",
+        "notes": "Low-confidence read (marginal read): engine reported DETECTED but its normalised margin from its own decision boundary is 0.10, below 0.2. Trained on one generator; closed-source commercial generators are outside the validated range.",
         "placeholder": false,
         "limitations": [
          "Trained on only 550 text-to-video clips from one generator (Moonvalley) against 550 real YouTube-VOS clips (AIGVDet paper). Anything unlike that data is out of its validated range.",
@@ -2167,7 +2151,7 @@
          "Deviations from the reference demo, for speed: 8 adjacent-frame pairs spread over the clip (not every frame), frames wider than 960 px shrunk before optical flow. Weights: licence is academic research only, commercial use prohibited.",
          "Closed-source commercial generators (Veo, Kling, Sora 2, Grok Imagine, Runway and similar) post-date this detector's training data; expect it to miss them. Layer 1 is at chance on them too.",
          "Heavy compression and re-encoding (social-media uploads), screen recordings and very short clips change the signal this kind of detector relies on, in either direction.",
-         "Uncalibrated research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
+         "Research detector: its score is a raw model output, not a probability that the clip is generated. NOT_DETECTED is not reassurance and DETECTED is not proof.",
          "Needs at least 10 frames and a video whose shorter side is at least 224 px; otherwise it reports INCONCLUSIVE (not applicable)."
         ],
         "warnings": [],
@@ -2191,7 +2175,6 @@
         "outcome": "INCONCLUSIVE",
         "confidence": null,
         "raw_score": null,
-        "calibration": "UNCALIBRATED",
         "caution": null,
         "inconclusive_reason": "not_configured",
         "requires": [],
@@ -2230,7 +2213,7 @@
          "NVIDIA's default threshold of 0.3 is deliberately conservative: its documentation says authentic video, for example poorly lit or atypical footage, may be flagged. A DETECTED is not proof. NOT_DETECTED is not reassurance.",
          "NVIDIA's model card says it works best on diffusion-based generators and that performance can drop by 20% at 50% video compression. Its documentation warns that heavy compression, aggressive re-encoding or codec differences may reduce accuracy.",
          "NVIDIA reports accuracy of 85.64% on its own internal benchmark of 4000 videos. This project has not verified that figure, and it does not describe this platform.",
-         "Uncalibrated on this platform: its score is shown only as a raw output. Reads close to the threshold are reported INCONCLUSIVE by the same margin gate as the other uncalibrated engines. This threshold and gate were not tuned on any clip.",
+         "Its score is shown only as a raw output, not a probability. Reads close to the threshold are reported INCONCLUSIVE by the same margin gate as the other engines. This threshold and gate were not tuned on any clip.",
          "NVIDIA reports no model version, so a later result may come from a changed model. The hosted API's own interface description mentions a different architecture from the model card, so which model runs cannot be confirmed from the documents."
         ],
         "warnings": [],
@@ -2261,8 +2244,7 @@
         "outcome": "DETECTED",
         "confidence": null,
         "raw_score": 0.996,
-        "calibration": "UNCALIBRATED",
-        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "caution": null,
         "inconclusive_reason": null,
         "requires": [
          "audio"
@@ -2284,7 +2266,7 @@
            "value": 2.6737
           },
           {
-           "metric": "spoof_probability_softmax_uncalibrated",
+           "metric": "spoof_probability_softmax",
            "value": 0.996
           },
           {
@@ -2296,25 +2278,25 @@
            "value": 0.04898
           },
           {
-           "metric": "window_spoof_probability_uncalibrated",
+           "metric": "window_spoof_probability",
            "value": 0.996,
            "start_s": 0,
            "end_s": 4.04
           },
           {
-           "metric": "window_spoof_probability_uncalibrated",
+           "metric": "window_spoof_probability",
            "value": 0.9983,
            "start_s": 4.04,
            "end_s": 8.07
           },
           {
-           "metric": "window_spoof_probability_uncalibrated",
+           "metric": "window_spoof_probability",
            "value": 0.9944,
            "start_s": 8.07,
            "end_s": 12.11
           },
           {
-           "metric": "window_spoof_probability_uncalibrated",
+           "metric": "window_spoof_probability",
            "value": 0.9957,
            "start_s": 12.11,
            "end_s": 16.15
@@ -2363,8 +2345,7 @@
         "outcome": "INCONCLUSIVE",
         "confidence": null,
         "raw_score": null,
-        "calibration": "UNCALIBRATED",
-        "caution": "Uncalibrated: no calibration mapping is registered for this engine, so its score is a raw model output and not a probability. Weigh this outcome accordingly.",
+        "caution": null,
         "inconclusive_reason": "marginal",
         "requires": [
          "face",
@@ -2431,7 +2412,7 @@
          "Dubbing, translation, re-encoding, editing and broadcast delay all cause benign desync, so DETECTED means the audio and lips are offset, not that the clip is fake.",
          "A face that is not speaking, or audio that is not speech, gives low confidence; that is reported as not applicable, never as desynchronisation. Container start-time offsets are normalised away, so only offsets in the content are measured.",
          "Licence: the SyncNet weights (Oxford VGG) are research-use only; the S3FD face detector has no separate terms stated. This engine is for research and evaluation, not for production or commercial use.",
-         "Uncalibrated: thresholds (in sync up to 1 frame, out of sync from 3 frames, confidence floor 3.0) were chosen on controlled variants of one clip, not on a validation set."
+         "Thresholds (in sync up to 1 frame, out of sync from 3 frames, confidence floor 3.0) were chosen on controlled variants of one clip, not on a validation set."
         ],
         "warnings": [],
         "execution": {

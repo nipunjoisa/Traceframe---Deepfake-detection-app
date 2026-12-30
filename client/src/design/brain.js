@@ -68,12 +68,13 @@ const VERT = /* glsl */`
   attribute vec3 aTarget; attribute vec3 aStart; attribute vec3 aColor; attribute vec3 aNormal; attribute vec3 aBurst;
   attribute vec4 aMisc;        // size, seed, delay, kind(0 shell,1 inner,2 ambient)
   attribute float aWord;       // index into WORDS
-  uniform vec4 uWA;            // atlas cell aspect (w/h) per word
+  uniform float uWA[16];       // atlas cell aspect (w/h) per word (NW in brain.js)
+  uniform float uCU[16];       // atlas cell width (0..1 of atlas) per word
   uniform float uLight;
   uniform float uTime, uAssemble, uRes, uPx, uDim, uScan, uScanOn, uBeat, uExplode, uAspect;
   uniform vec3 uTrail[14];
   uniform vec2 uView;
-  varying vec3 vColor; varying vec2 vUv; varying float vAlpha; varying float vWord;
+  varying vec3 vColor; varying vec2 vUv; varying float vAlpha; varying float vWord; varying float vCU;
 
   mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
 
@@ -126,7 +127,8 @@ const VERT = /* glsl */`
     float spinA = seed * 6.2831 + uTime * (0.3 + fract(seed * 7.0) * 0.8) * (kind > 1.5 ? 1.0 : 0.5);
     float tilt = (fract(seed * 17.0) - 0.5) * 0.55 + sin(uTime * 0.4 + seed * 20.0) * 0.08;   // nearly upright
     float a = mix(spinA, tilt, roam);
-    float wa = aWord < 0.5 ? uWA.x : (aWord < 1.5 ? uWA.y : (aWord < 2.5 ? uWA.z : uWA.w));
+    float wa = 1.0; float cuw = 0.1;
+    for (int k = 0; k < 16; k++) { if (abs(float(k) - aWord) < 0.5) { wa = uWA[k]; cuw = uCU[k]; } }
     vec2 q = rot(a) * (position.xy * vec2(wa, 1.0) * 0.72);   // word-shaped quad, same spin as the old triangles
     clip.xy += q * px * 2.0 / uView * clip.w;
 
@@ -151,43 +153,45 @@ const VERT = /* glsl */`
     col = mix(col, lightCol, uLight);
     vAlpha *= mix(1.0, 1.6, uLight);
     vColor = mix(col, mix(vec3(1.0), vec3(0.5, 0.32, 1.0), uLight), clamp(scan * 0.85, 0.0, 1.0));
-    vUv = position.xy; vWord = aWord;
+    vUv = position.xy; vWord = aWord; vCU = cuw;
     gl_Position = clip;
   }`;
 
 const FRAG = /* glsl */`
   precision highp float;
-  uniform sampler2D uAtlas; uniform vec4 uCU;     // atlas cell width (0..1 of atlas) per word
-  varying vec3 vColor; varying vec2 vUv; varying float vAlpha; varying float vWord;
+  uniform sampler2D uAtlas;
+  varying vec3 vColor; varying vec2 vUv; varying float vAlpha; varying float vWord; varying float vCU;
   void main(){
-    float cu = vWord < 0.5 ? uCU.x : (vWord < 1.5 ? uCU.y : (vWord < 2.5 ? uCU.z : uCU.w));
+    float cu = vCU;
     float row = floor(vWord + 0.5);
-    vec2 uv = vec2((vUv.x * 0.5 + 0.5) * cu, (row + (1.0 - (vUv.y * 0.5 + 0.5))) / 4.0);
+    vec2 uv = vec2((vUv.x * 0.5 + 0.5) * cu, (row + (1.0 - (vUv.y * 0.5 + 0.5))) / 16.0);
     float al = texture2D(uAtlas, uv).a;
     if (al < 0.03) discard;
     gl_FragColor = vec4(vColor, al * vAlpha);
   }`;
 
 /* ---------- word atlas: one row per word, white text on transparent ---------- */
-// Decorative only. Verdict-like words (REAL, FAKE, AUTHENTIC, SYNTHETIC) are deliberately not used: the product never shows a REAL/FAKE verdict.
-const WORDS = ['FRAMES', 'AUDIO', 'MOTION', 'METADATA'];
+// Decorative only (owner's choice, 24 Nov 2026): the words a viewer associates with deepfake checking. The shader handles
+// up to NW words; add or remove freely within that.
+const WORDS = ['FAKE', 'REAL', 'SYNTHETIC', 'AUTHENTIC', 'AI GENERATED', 'DEEPFAKE', 'GENUINE', 'MANIPULATED', 'FORGED', 'ORIGINAL', 'ALTERED', 'UNEDITED'];
+const NW = 16; // atlas rows / shader array size
 const ATLAS_W = 1024, ROW_H = 64;
 const atlasCanvas = document.createElement('canvas');
-atlasCanvas.width = ATLAS_W; atlasCanvas.height = ROW_H * 4;
+atlasCanvas.width = ATLAS_W; atlasCanvas.height = ROW_H * NW;
 const atlasTex = new THREE.CanvasTexture(atlasCanvas);
 atlasTex.flipY = false; atlasTex.generateMipmaps = true;
 atlasTex.minFilter = THREE.LinearMipmapLinearFilter; atlasTex.magFilter = THREE.LinearFilter;
 atlasTex.anisotropy = 4;
-const WA = new THREE.Vector4(), CU = new THREE.Vector4();
+const WA = new Array(NW).fill(1), CU = new Array(NW).fill(0.1);
 function drawAtlas() {
   const c = atlasCanvas.getContext('2d');
-  c.clearRect(0, 0, ATLAS_W, ROW_H * 4);
+  c.clearRect(0, 0, ATLAS_W, ROW_H * NW);
   c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'left';
   c.font = '800 44px Figtree, "Helvetica Neue", Arial, sans-serif';
   WORDS.forEach((w, i) => {
     const txt = w.split('').join('\u200A'), cell = Math.ceil(c.measureText(txt).width + 12);
     c.fillText(txt, 6, i * ROW_H + ROW_H / 2 + 2);
-    WA.setComponent(i, cell / ROW_H); CU.setComponent(i, cell / ATLAS_W);
+    WA[i] = cell / ROW_H; CU[i] = Math.min(1, cell / ATLAS_W);
   });
   atlasTex.needsUpdate = true;
 }
@@ -204,7 +208,7 @@ function buildLayer(count, makeInstance, extra) {
     const inst = makeInstance(i);
     target.set(inst.t, i * 3); start.set(inst.s, i * 3); normal.set(inst.n || [0, 0, 1], i * 3); burstA.set(inst.b || inst.t, i * 3);
     color[i * 3] = inst.c.r; color[i * 3 + 1] = inst.c.g; color[i * 3 + 2] = inst.c.b;
-    misc.set([inst.size, Math.random(), inst.delay, inst.kind], i * 4); word[i] = (Math.random() * 4) | 0;
+    misc.set([inst.size, Math.random(), inst.delay, inst.kind], i * 4); word[i] = (Math.random() * WORDS.length) | 0;
   }
   g.setAttribute('aTarget', new THREE.InstancedBufferAttribute(target, 3));
   g.setAttribute('aBurst', new THREE.InstancedBufferAttribute(burstA, 3));

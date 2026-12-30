@@ -12,6 +12,7 @@ import { runContextTier } from './context-tier.js';
 import { analyseLayer1, layer1Configured } from './layer1.js';
 import { analyseNvidiaSvd } from './nvidia-svd.js';
 import { searchFactChecks } from './fact-check.js';
+import { createGeminiSession, geminiEngine, geminiSemantic } from './gemini.js';
 const exec = promisify(execFile);
 
 const env = process.env;
@@ -188,7 +189,7 @@ export async function runEngines(tasks, defaultTimeoutMs = 120000, onProgress = 
 // Stages shown in the UI's live pipeline, in display order.
 export const PIPELINE_STAGES = [
   { key: 'probe', label: 'Media probe (FFprobe)' },
-  ...['layer1_clip', 'aigvdet', 'nvidia_svd', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'syncnet']
+  ...['layer1_clip', 'aigvdet', 'nvidia_svd', 'gemini_face', 'gemini_scene', 'deepfakebench', 'deepfakebench_effnb4', 'deepfakebench_ucf', 'deepfakebench_spsl', 'aasist', 'syncnet']
     .filter((key) => !ENGINE_REGISTRY[key].under_development)
     .map((key) => ({
     key,
@@ -196,11 +197,12 @@ export const PIPELINE_STAGES = [
     engine_id: ENGINE_REGISTRY[key].engine_id,
   })),
   { key: 'context', label: 'News search (GDELT)' },
+  { key: 'semantic', label: 'Video description (Gemini)' },
 ];
 
 // `ingestion` carries the hash computed at upload time, before any processing.
-// `nvidiaRequested` is the per-upload opt-in; anything but true sends nothing to NVIDIA.
-export async function analyze(file, query = '', ingestion = {}, { onProgress = () => {}, nvidiaRequested = false } = {}) {
+// `nvidiaRequested` / `geminiRequested` are the per-upload opt-ins; anything but true sends nothing to NVIDIA / Google.
+export async function analyze(file, query = '', ingestion = {}, { onProgress = () => {}, nvidiaRequested = false, geminiRequested = false, gemini: makeGemini = createGeminiSession } = {}) {
   // Filled in the moment an upload starts, so the record holds even if the engine task later fails or times out.
   const nvidiaUpload = { requested: nvidiaRequested === true, sent: false, sent_at: null, grpc_statuses: [] };
   const hash = ingestion.sha256 ?? await sha256File(file);
@@ -222,6 +224,9 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
       truncationError = `Could not truncate media to ${audioMaxSeconds} s: ${String(error.message).slice(0, 120)}`;
     }
   }
+
+  // One Gemini upload per analysis, shared by its two engine rows and the video description. Nothing is sent unless ticked.
+  const gemini = makeGemini(file, { metadata, requested: geminiRequested === true, timeoutMs: engineTimeoutMs('gemini_face') - 5000 });
 
   const audioEngine = (key, name, domain, technique) => ({
     name, domain, technique,
@@ -260,6 +265,9 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
         onStatus: (status) => { nvidiaUpload.grpc_statuses.push(status); },
       })),
     },
+    // Google Gemini, hosted: one visual call answers both rows; it is never told another engine's result.
+    { name: 'gemini_face', domain: 'face', technique: 'semantic', timeoutMs: engineTimeoutMs('gemini_face'), run: async () => result('gemini_face', 'face', 'semantic', await geminiEngine(gemini, 'face')) },
+    { name: 'gemini_scene', domain: 'fullscene', technique: 'semantic', timeoutMs: engineTimeoutMs('gemini_scene'), run: async () => result('gemini_scene', 'fullscene', 'semantic', await geminiEngine(gemini, 'scene')) },
     {
       name: 'deepfakebench', domain: 'face', technique: 'face_manipulation',
       timeoutMs: engineTimeoutMs('deepfakebench'),
@@ -279,7 +287,15 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
     audioEngine('SYNCNET_API_URL', 'syncnet', 'cross_modal', 'av_synchrony'),
   ].filter((task) => !ENGINE_REGISTRY[task.name]?.under_development);
 
-  let engines, context;
+  let engines, context, semantic;
+  // Context, not engines: neither feeds any verdict, and neither sees the other's output.
+  const describe = async () => {
+    const wanted = gemini.blocker() === null;
+    onProgress('semantic', wanted ? 'running' : 'skipped');
+    const out = await geminiSemantic(gemini);
+    if (wanted) onProgress('semantic', out.status === 'ok' ? 'done' : 'failed');
+    return out;
+  };
   try {
     const news = async () => {
       const wanted = query && query.trim().length >= 4;
@@ -288,9 +304,10 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
       if (wanted) onProgress('context', 'done');
       return found;
     };
-    [engines, context] = await Promise.all([runEngines(tasks, engineTimeoutMs('default'), onProgress), news()]);
+    [engines, context, semantic] = await Promise.all([runEngines(tasks, engineTimeoutMs('default'), onProgress), news(), describe()]);
   } finally {
     if (audioFile !== file) await fs.rm(audioFile, { force: true });
+    await gemini.cleanup().catch(() => {});
   }
   // Optional context tier (default off): context only, never an engine finding.
   const context_tier = await runContextTier();
@@ -304,6 +321,8 @@ export async function analyze(file, query = '', ingestion = {}, { onProgress = (
     engines,
     context,
     nvidia_upload: nvidiaUpload,
+    gemini_upload: { ...gemini.record },
+    semantic,
     ...(context_tier ? { context_tier } : {}),
   };
 }

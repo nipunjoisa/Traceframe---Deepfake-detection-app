@@ -1,11 +1,7 @@
 import React, { useEffect, useState } from 'react';
 
-const Brand = () => (
-  <svg viewBox="0 0 28 28" aria-hidden="true">
-    <path d="M14 2a12 12 0 0 0-12 12h12z" fill="#8052ff" /><path d="M16 2a12 12 0 0 1 10 10H16z" fill="#fff" />
-    <path d="M26 16a12 12 0 0 1-10 10V16z" fill="#15846e" /><path d="M2 16h12v10A12 12 0 0 1 2 16z" fill="#b79bff" />
-  </svg>
-);
+// The owner's logo (24 Nov 2026), cropped to the shield; served from client/public.
+const Brand = () => <img className="brand-logo" src="/logo.png" alt="" width="32" height="32" />;
 
 export function Header({ home, onGo, onHome }) {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme || 'dark');

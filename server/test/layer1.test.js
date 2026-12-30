@@ -29,7 +29,7 @@ test('Layer 1 contract fields are mapped without inventing scores', () => {
   assert.equal(finding.ood_score, 1.7);
   // Uncalibrated: the decision is reported, the score is shown only as a raw score.
   assert.equal(finding.outcome, 'DETECTED');
-  assert.equal(finding.calibration, 'UNCALIBRATED');
+  assert.equal(finding.calibration, undefined); // calibration is no longer reported
   assert.equal(finding.raw_score, 0.91);
   assert.equal(finding.confidence, null);
 });
@@ -54,7 +54,7 @@ test('open-set card reports the raw unseen-content score and never interprets it
     assert.equal(openSet.outcome, null);
     assert.equal(openSet.raw_score, 1344.02);
     assert.equal(openSet.confidence, null);
-    assert.equal(openSet.calibration, 'UNCALIBRATED');
+    assert.equal(openSet.calibration, undefined); // calibration is no longer reported
     assert.ok(openSet.notes.includes(OPEN_SET_NOT_EVIDENCE));
     assert.match(openSet.notes, /dataset identity rather than generator novelty/);
     assert.match(openSet.notes, /must not be read as evidence of an unseen generator/);

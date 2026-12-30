@@ -140,6 +140,9 @@ for (const engine of await engineStatuses(env)) {
   add(`Engine ${engine.id}`, status, `${engine.status}: ${engine.detail}`);
 }
 
+// Google Gemini (hosted, opt-in per upload). The key is never printed and Google is not called here.
+add('Gemini (hosted)', String(env.GEMINI_API_KEY ?? '').trim() ? 'OK' : 'offline (expected)', String(env.GEMINI_API_KEY ?? '').trim() ? `key present, model ${env.GEMINI_MODEL || 'gemini-3.1-pro-preview'}; not called; opt-in per upload` : 'no key: no Gemini checkbox, nothing is sent to Google');
+
 // The app itself (informational: preflight can run before `npm run demo`)
 const port = env.PORT || 8000;
 add('API', (await httpOk(`http://localhost:${port}/health`)) ? 'OK' : 'WARN', `http://localhost:${port} (npm run demo)`);

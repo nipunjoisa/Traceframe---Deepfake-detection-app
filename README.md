@@ -10,7 +10,7 @@ TraceFrame is a forensic orchestration platform: **Upload → Analyse → Report
   - `aasist-service/`: AASIST synthetic-speech detection
   - `deepfakebench-service/`: DeepfakeBench Xception face-forgery detection
 
-Every engine result passes through `server/src/normalize.js`, which emits the design doc's section 7 EngineFinding shape. Calibration is decided by the wrapper, not the model: an engine is CALIBRATED only if it is listed in `CALIBRATION_REGISTRY` (`server/src/registry.js`, empty for now). Uncalibrated engines report their own DETECTED/NOT_DETECTED labelled UNCALIBRATED with a caution, and scores are shown only as raw model scores. Failures, timeouts, unavailable engines, out-of-range input and low-confidence reads (below `ENGINE_MIN_CONFIDENCE`, default 0.6) are INCONCLUSIVE.
+Every engine result passes through `server/src/normalize.js`, which emits the design doc's section 7 EngineFinding shape. Engines report their own DETECTED/NOT_DETECTED, and scores are shown only as labelled raw model scores, never as probabilities or percentages. Calibration is not reported anywhere (owner decision, 24 Nov 2026); internally `CALIBRATION_REGISTRY` (`server/src/registry.js`) is empty, so every engine uses the margin gate below. Failures, timeouts, unavailable engines, out-of-range input and low-confidence reads (below `ENGINE_MIN_CONFIDENCE`, default 0.6) are INCONCLUSIVE.
 
 ## Demo day
 
@@ -82,6 +82,7 @@ The in-app **Engine status** panel and `GET /api/v1/engines` report each engine 
 | AASIST synthetic speech (ASVspoof2019 LA) | `audio.frequency.aasist` | Live |
 | SyncNet audio-visual sync | `av.temporal.syncnet` | Awaiting model/SDK |
 | NVIDIA Synthetic Video Detector (hosted) | `fullscene.frequency.nvidia_svd` | Opt-in per upload; needs `NVIDIA_API_KEY`; see [below](#nvidia-synthetic-video-detector-hosted) |
+| Gemini face-forgery read / full-scene read (hosted) | `face.semantic.gemini`, `fullscene.semantic.gemini` | Opt-in per upload; needs `GEMINI_API_KEY`; see [below](#google-gemini-hosted-opt-in-per-upload) |
 
 *Adapter ready, service offline* means the URL is set but the service is not answering. Start it, or unset the URL.
 
@@ -89,7 +90,7 @@ The in-app **Engine status** panel and `GET /api/v1/engines` report each engine 
 
 Layer 1 (the CLIP research model from dfd-v2, frozen at tag `layer1-v1.1`, checkpoint SHA-256 `5b561418…d50c8`) is a real engine. `npm run layer1` serves it from `services/layer1/` on port **9300** (it runs in `~/.venvs/dfd-v2`; nothing is installed into this repo, and dfd-v2 and `~/dfd-data` are never written to). `npm run demo` starts it with everything else and `npm run preflight` checks its checkpoint hash and health. Details and the rules for surfacing its limitations are in [services/layer1/README.md](services/layer1/README.md) and CLAUDE.md.
 
-- Results: fake → DETECTED, real → NOT_DETECTED, error / timeout / schema reject → INCONCLUSIVE. It stays UNCALIBRATED here; its score is shown as a labelled raw number.
+- Results: fake → DETECTED, real → NOT_DETECTED, error / timeout / schema reject → INCONCLUSIVE. Its score is shown as a labelled raw number.
 - Every Layer 1 result carries its measured limitations (at chance on Grok Imagine, Kling 3.0, Veo 3.1, Wan 2.6; false-positive rate 0.01 to 0.28 by source; single seed). **NOT_DETECTED from Layer 1 is weak evidence, not a clearance.**
 - Encoder-build guard: if the ffmpeg / libx264 build in use differs from the reference (ffmpeg 9.0.2, libx264 core 165), the result carries a warning that scores may shift by ~0.39 logit.
 - The unseen-content score is shown raw on the open-set card and is not interpreted: it tracks dataset identity, not generator novelty.
@@ -127,7 +128,7 @@ The demo flow is in [docs/demo-script.md](docs/demo-script.md).
 ## Known limitations
 
 - **Layer 1 is a preliminary research model.** At chance on commercial closed-source generators and it missed the disclosed deepfake demo clip; false positives on real video vary by source. Its unseen-content score tracks dataset identity, not generator novelty, so it is displayed raw and not interpreted.
-- **No calibration.** Every engine is UNCALIBRATED, so scores are raw model outputs and "No signals detected within validated ranges" cannot appear. The engines are also out of domain on real-world media: AASIST is validated only on ASVspoof2019 LA and flags some real speech, and DeepfakeBench is trained only on FaceForensics++ and missed one of two known deepfakes in testing.
+- **Raw scores only.** Every score is a raw model output, not a probability. The engines are also out of domain on real-world media: AASIST is validated only on ASVspoof2019 LA and flags some real speech, and DeepfakeBench is trained only on FaceForensics++ and missed one of two known deepfakes in testing.
 - **Claim adjudication is a placeholder.** It is always UNVERIFIABLE.
 - **No authentication, no rate limiting, single user.** Uploads are kept under `server/uploads/` with no retention policy. Not for deployment.
 - Audio engines analyse at most `AUDIO_MAX_SECONDS` of long videos.
@@ -160,7 +161,7 @@ Off by default (`NEWS_LLM_ENABLED=false`); with it off nothing changes and the e
 
 ## Full-scene generated-video engine (AIGVDet)
 
-One more engine beside Layer 1 that looks at the whole frame and its motion, served by `fullscene-service` (`sh fullscene-service/setup.sh` once, then `npm run demo` starts it on port 9500). Domain "full-scene visual", UNCALIBRATED; it records its training-data family and weights source, licence and SHA-256 on its card. AIGVDet's weights and code are academic-research-only. Survey, go/no-go for D3, ReStraV and UNITE: `docs/fullscene-engine-survey.md`; sanity run: `docs/fullscene-sanity-2026-11-01.md`. DeMamba, a second detector once served here, was removed from the project by the owner on 6 Nov 2026 (as were Whisper, C2PA and container metadata earlier).
+One more engine beside Layer 1 that looks at the whole frame and its motion, served by `fullscene-service` (`sh fullscene-service/setup.sh` once, then `npm run demo` starts it on port 9500). Domain "full-scene visual"; it records its training-data family and weights source, licence and SHA-256 on its card. AIGVDet's weights and code are academic-research-only. Survey, go/no-go for D3, ReStraV and UNITE: `docs/fullscene-engine-survey.md`; sanity run: `docs/fullscene-sanity-2026-11-01.md`. DeMamba, a second detector once served here, was removed from the project by the owner on 6 Nov 2026 (as were Whisper, C2PA and container metadata earlier).
 
 ## NVIDIA Synthetic Video Detector (hosted)
 
@@ -203,12 +204,23 @@ Good choices are clips with no people, such as `3_tts_no_face.mp4` or a generate
 **How it works**
 
 - **API:** bidirectional gRPC, not REST. Video is H.264 MP4 only; anything else is re-encoded first, and the card warns that this may reduce accuracy.
-- **Verdict:** NVIDIA's documented default threshold of 0.3, plus the margin gate used by the other uncalibrated engines. Probabilities from about 0.24 to 0.44 report INCONCLUSIVE.
+- **Verdict:** NVIDIA's documented default threshold of 0.3, plus the margin gate used by the other engines. Probabilities from about 0.24 to 0.44 report INCONCLUSIVE.
 - **Limits:** `NVIDIA_SVD_MAX_MB` (100) and `NVIDIA_SVD_MAX_SECONDS` (300) are TraceFrame's own; NVIDIA documents none.
 - **Not yet run live:** it has been tested against a local server speaking NVIDIA's published interface, but not against NVIDIA's hosted service.
 
 Findings, sources and terms: `docs/integrate-sentinel-2026-11-03.md`.
 
+
+## Google Gemini (hosted, opt-in per upload)
+
+With `GEMINI_API_KEY` set, the upload screen shows an unticked box, **Also analyse with Google Gemini (hosted AI)**, with a notice that the video, **with its audio**, is uploaded to Google. Nothing is sent unless it is ticked for that upload (the route accepts only `gemini=true`; `server/test/gemini-opt-in.test.js` proves zero calls unticked). The file is uploaded once (Files API), used for two calls, and deleted from Google when the analysis ends; the audit panel says whether it was sent and deleted. Use a paid key: on the unpaid tier Google may use what is sent to improve its products. Model: `GEMINI_MODEL` (default `gemini-3.1-pro-preview`, Google's current Pro model when this was written; set a newer one if Google retires it). Limits are TraceFrame's own: 300 s (`GEMINI_MAX_SECONDS`), 100 MB (`GEMINI_MAX_MB`), 240 s per call (`GEMINI_TIMEOUT_MS`).
+
+It does three things:
+
+1. **Face-forgery read** (`face.semantic.gemini`, Face domain) and 2. **full-scene read** (`fullscene.semantic.gemini`, FullScene domain). One visual call answers both. They are ordinary engine rows: DETECTED / NOT DETECTED / INCONCLUSIVE, with Gemini's own 0 to 1 rating as a labelled raw score and the platform's margin gate (reads near 0.5 are INCONCLUSIVE). Each observation carries a timestamp. **Gemini is never told any other engine's result** (a model told a score tends to agree with it), and it is told to judge pixels and physics only, not the topic, captions or plausibility. Both rows are one family ("Google Gemini"). A general-purpose model is not a trained forensic detector; the card says so. Like any engine, a DETECTED from them counts its domain in the headline.
+3. **What the video shows and says** (`report.semantic`, its own panel; context, not a detection engine, no outcome, never in the headline, coverage or the AI analyst summary). A separate call returns a summary, the setting (with what in the video suggests it), the people (described; **never named from a face**: a name is shown only if it appears on screen or is spoken, and the panel says which), the gist of the speech, the claims made (with timestamps), on-screen text, the type of video, inconsistencies inside the video, and up to three news-search queries. Each checkable claim has a **Published fact checks** button (`POST /api/v1/factcheck`, only the claim text is sent to Google Fact Check), and each query a **Search the news** button that opens its own news window. It is told not to judge authenticity, and `validateSemantic()` rejects an answer that does (or names someone without a source, or breaks the schema); a rejected answer is never shown. It is not part of the reproducible record and says so. The JSON report and the server PDF carry it, labelled.
+
+Every answer is checked in code (`validateForensic`, `validateSemantic` in `server/src/gemini.js`) before anything is shown; the API's JSON schema is a request, not a guarantee. Failures are plain messages (key rejected, API not enabled, model not offered, rate limited, timed out, blocked, unreadable answer). Tests use a local mock of the API (`scripts/test-helpers/mock-gemini.mjs`); **this integration has not yet been run against Google's live API.**
 
 ## AI analyst summary
 

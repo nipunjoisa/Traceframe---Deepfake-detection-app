@@ -24,7 +24,7 @@ test('DeepfakeBench result is face.spatial.deepfakebench, UNCALIBRATED, with the
   );
   assert.equal(finding.engine_id, 'face.spatial.deepfakebench');
   assert.equal(finding.outcome, 'DETECTED');
-  assert.equal(finding.calibration, 'UNCALIBRATED');
+  assert.equal(finding.calibration, undefined); // calibration is no longer reported
   assert.match(finding.notes, NOTE);
   assert.deepEqual(finding.provenance.validated_on, ['FaceForensics++ (c23)']);
   const metrics = Object.fromEntries(finding.evidence.items.map((i) => [i.metric, i.value]));

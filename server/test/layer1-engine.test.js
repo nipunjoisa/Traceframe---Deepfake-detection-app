@@ -78,11 +78,11 @@ test('happy path through a real HTTP service: real -> NOT_DETECTED, fake -> DETE
       assert.equal(response.model_hash, LAYER1_FROZEN.checkpoint_sha256);
       const finding = normalizeFinding({ engine_id: 'layer1_clip', execution_status: 'COMPLETED', response });
       assert.equal(finding.outcome, outcome);
-      assert.equal(finding.calibration, 'UNCALIBRATED');
+      assert.equal(finding.calibration, undefined); // calibration is no longer reported
       assert.equal(finding.confidence, null);
       assert.ok(finding.raw_score > 0 && finding.raw_score < 1);
       assert.deepEqual(finding.limitations, LAYER1_LIMITATIONS);
-      assert.ok(finding.caution);
+      assert.equal(finding.caution, null);
     } finally {
       server.close();
     }
@@ -97,7 +97,7 @@ test('Layer 1 is gated on its own margin: marginal reads are INCONCLUSIVE, clip 
   // logit 1.9 is 0.063 below the 1.963 threshold: margin 0.016, marginal.
   const marginal = run({ logit: 1.9, p_fake: 0.81, decision: 'real', confidence: 0.19 });
   assert.equal(marginal.finding.outcome, 'INCONCLUSIVE');
-  assert.match(marginal.finding.notes, /marginal read, uncalibrated/);
+  assert.match(marginal.finding.notes, /marginal read\)/);
   assert.equal(marginal.response.decision_confidence, 0.81);
   // the gate boundary is 0.8 logit from the threshold (logit 1.163).
   assert.equal(run({ logit: 1.2, p_fake: 0.70, decision: 'real', confidence: 0.30 }).finding.outcome, 'INCONCLUSIVE');

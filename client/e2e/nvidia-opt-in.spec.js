@@ -16,6 +16,11 @@ const mockUrl = process.env.E2E_MOCK_CALLS_URL;
 const calls = async (request) => (await (await request.get(mockUrl)).json()).calls;
 const box = (page) => page.getByRole('checkbox', { name: LABEL });
 
+// Engines with no result for this clip (not configured, not ticked, not applicable, failed) sit behind one button.
+async function showOtherEngines(page) {
+  const button = page.getByTestId('other-engines').locator('button');
+  if (await button.count() && (await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+}
 async function open(page) {
   await page.goto('/#analyze');
   await expect(page.getByRole('heading', { name: 'Check a clip.' })).toBeVisible();
@@ -26,6 +31,7 @@ async function submit(page, name) {
   await expect(page.locator('video.drop-preview')).toBeVisible();
   await page.getByRole('button', { name: /Analyze clip/ }).click();
   await expect(page.locator('ol.engines > li').first()).toBeVisible({ timeout: 300000 });
+  await showOtherEngines(page);
 }
 const row = (page) => page.locator('ol.engines > li', { hasText: ENGINE });
 const auditLine = (page) => page.getByRole('region', { name: 'Audit' }).locator('div', { has: page.locator('dt', { hasText: 'Sent to NVIDIA' }) }).last();

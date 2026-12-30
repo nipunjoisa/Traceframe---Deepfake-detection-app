@@ -15,11 +15,12 @@ export const getWaveform = (id) => fetch(`/api/v1/analyses/${id}/waveform`).then
 export const frameUrl = (id, index) => `/api/v1/analyses/${id}/frames/${index}.jpg`;
 export const reportUrl = (id, kind) => `/api/v1/analyses/${id}/report.${kind}`;
 
-export async function uploadVideo(file, query, sendToNvidia = false) {
+export async function uploadVideo(file, query, sendToNvidia = false, sendToGemini = false) {
   const body = new FormData();
   body.append('file', file);
   body.append('query', query);
   if (sendToNvidia === true) body.append('nvidia', 'true');
+  if (sendToGemini === true) body.append('gemini', 'true');
   return json(await fetch('/api/v1/analyses', { method: 'POST', body }));
 }
 
@@ -48,3 +49,6 @@ export const requestAnalystSummary = (id) => fetch(`/api/v1/analyses/${id}/analy
 export const summariseNews = (query, articles) =>
   fetch('/api/v1/news/summary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, articles }) }).then(json);
 export const getSummaryStatus = () => fetch('/api/v1/news/summary/status').then(json);
+// Published fact checks for one claim (only the claim text is sent to Google).
+export const checkClaim = (query) =>
+  fetch('/api/v1/factcheck', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) }).then(json);

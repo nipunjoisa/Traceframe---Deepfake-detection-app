@@ -58,10 +58,14 @@ test('the server PDF carries Layer 1 warnings, limitations and the raw-score lab
   assert.ok(pdf.length > 1000 && pdf.subarray(0, 4).toString() === '%PDF');
   const text = written.join('\n');
   assert.match(text, /WARNING: Scores may shift by ~0\.39 logit/);
+  // Calibration is not reported anywhere (owner decision, 24 Nov 2026): not in the PDF text, not in the report JSON.
+  assert.doesNotMatch(text, /calibrat/i);
+  assert.doesNotMatch(JSON.stringify(report), /calibrat/i);
   assert.match(text, /LIMITATIONS OF THIS ENGINE/);
   assert.match(text, /weak evidence/);
   assert.match(text, /0\.483/);
-  assert.match(text, /RAW SCORE ONLY, NOT INTERPRETED/);
+  // The unseen-content score and media diagnostics were removed from the report on the owner's instruction (24 Nov 2026).
+  assert.doesNotMatch(text, /RAW SCORE ONLY, NOT INTERPRETED|Open-set status|Media diagnostics/);
   assert.doesNotMatch(text, /YET TO BE FINISHED/);
   const finding = report.findings[0];
   assert.match(finding.warnings[0], /Scores may shift by ~0\.39 logit/);

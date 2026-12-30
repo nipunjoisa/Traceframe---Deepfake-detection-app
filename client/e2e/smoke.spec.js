@@ -52,6 +52,11 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   await expect(layer1.locator('.verdict')).toBeVisible();
   await expect(layer1.getByText('Limitations of this engine')).toBeHidden();
   await layer1.locator('summary').first().click();
+  // (i) shows what the detector is; the details of this result are behind the "+"
+  await expect(layer1.getByTestId('engine-description')).toBeVisible();
+  await expect(layer1.getByTestId('engine-description')).toContainText('CLIP ViT-B/16');
+  await expect(layer1.getByText('Limitations of this engine')).toBeHidden();
+  await layer1.getByTestId('engine-more').locator(':scope > summary').click();
   await expect(layer1.getByText('Limitations of this engine')).toBeVisible();
   await expect(layer1).toContainText('weak evidence');
   await expect(layer1).toContainText('0.483');
@@ -61,7 +66,15 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
 
   // engines are grouped by modality; each DeepFakeBench detector is its own card, never combined
   const face = page.getByRole('region', { name: 'Face forensics' });
+  // Up front: the engines that gave a result (Layer 1 and four DeepFakeBench models). Without GEMINI_API_KEY the Gemini face
+  // read has no result, so it is behind the "other engines" button, as INCONCLUSIVE (not configured).
   await expect(face.locator('ol.engines > li')).toHaveCount(5);
+  if (!process.env.E2E_GEMINI) {
+    await expect(face).not.toContainText('Gemini face-forgery read');
+    await page.getByTestId('other-engines').locator('button').click();
+    await expect(page.getByRole('region', { name: 'Face forensics (no result)' }).locator('ol.engines > li', { hasText: 'Gemini face-forgery read' })).toContainText('INCONCLUSIVE');
+    await page.getByTestId('other-engines').locator('button').click();
+  }
   for (const name of ['DeepFakeBench face-forgery detector', 'DeepFakeBench EfficientNet-B4', 'DeepFakeBench UCF', 'DeepFakeBench SPSL']) {
     await expect(face.locator('ol.engines > li', { hasText: name })).toHaveCount(1);
   }
@@ -82,15 +95,10 @@ test('upload -> loading -> results with the real API', async ({ page }) => {
   const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   console.log('PAGE_HEIGHT_PX', pageHeight);
 
-  // the open-set card is honest: raw score, not interpreted, not evidence of an unseen generator
-  const openSet = page.getByRole('region', { name: 'Unseen-content score' });
-  await expect(openSet).toContainText('RAW SCORE ONLY, NOT INTERPRETED');
-  await expect(openSet).toContainText('dataset identity rather than generator novelty');
-  await expect(openSet).toContainText('must not be read as evidence of an unseen generator');
-  await expect(page.locator('body')).not.toContainText('YET TO BE FINISHED');
-  await openSet.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  await page.waitForTimeout(500);
-  await shot(page, '04c-open-set-card');
+  // removed from the page on the owner's instruction (24 Nov 2026): unseen-content score, media diagnostics, the bottom note
+  await expect(page.getByRole('region', { name: 'Unseen-content score' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Media diagnostics' })).toHaveCount(0);
+  await expect(page.getByText('There is deliberately no combined score')).toHaveCount(0);
 
   // run status, audit and downloads (restored from the old UI)
   const runStatus = page.getByRole('region', { name: 'Engine run status' });
@@ -167,7 +175,45 @@ test('recorded sample replays a saved real run and is always labelled as one', a
   await expect(rows.first()).toBeVisible();
   const layer1 = page.locator('ol.engines > li', { hasText: 'Layer 1 unified detector' });
   await expect(layer1).toContainText('Limitations of this engine');
-  await expect(page.getByRole('region', { name: 'Unseen-content score' })).toContainText('RAW SCORE ONLY, NOT INTERPRETED');
+  await expect(page.getByRole('region', { name: 'Unseen-content score' })).toHaveCount(0);
+  // every row has an (i) button; the groups are dropdowns, open by default; SyncNet sits under Audio forensics
+  await expect(page.getByTestId('engine-info')).toHaveCount(await rows.count());
+  for (const id of ['group-Face', 'group-FullScene', 'group-Audio']) await expect(page.getByTestId(id)).toHaveAttribute('open', '');
+  await expect(page.getByRole('region', { name: 'Audio forensics' })).toContainText('SyncNet audio-visual synchrony');
+  await expect(page.getByRole('region', { name: 'Cross-modal (audio-visual)' })).toHaveCount(0);
+  await page.getByTestId('group-Face').locator('summary').first().click();
+  await expect(page.getByTestId('group-Face')).not.toHaveAttribute('open', '');
+  await expect(page.getByTestId('group-Face').locator('summary').first()).toContainText('3 detected · 2 not detected'); // the tally stays visible when closed
+  await page.getByTestId('group-Face').locator('summary').first().click();
+  // an engine with no result (NVIDIA, no key in this run) is behind the button, not up front
+  for (const group of await page.locator('section.engine-group:not([id^="other-"])').all()) await expect(group).not.toContainText('NVIDIA Synthetic Video Detector');
+  await page.getByTestId('other-engines').locator('button').click();
+  await expect(page.getByTestId('other-engines')).toContainText('NVIDIA Synthetic Video Detector');
+  // run status is a dropdown, closed by default, with the count on its summary line
+  await expect(page.getByTestId('run-status')).not.toHaveAttribute('open', '');
+  await expect(page.getByTestId('run-status').locator('summary')).toContainText('engines ran');
+  await page.getByTestId('run-status').locator('summary').click();
+  await expect(page.getByTestId('run-status')).toContainText('Time is wall-clock per engine');
+  await expect(page.getByText(/^Note:/)).toHaveCount(0);
+  // every engine has a description under its (i), and a "+" that opens the details of its result
+  const first = page.locator('ol.engines > li').first();
+  await first.getByTestId('engine-info').click();
+  await expect(first.getByTestId('engine-description')).toBeVisible();
+  await expect(first.getByTestId('engine-description')).not.toHaveText('No description is recorded for this engine.');
+  await expect(first.getByTestId('engine-more').locator(':scope > summary')).toContainText('Details of this result');
+  await expect(first.getByText('Version:')).toBeHidden();
+  await first.getByTestId('engine-more').locator(':scope > summary').click();
+  await expect(first.getByText('Version:')).toBeVisible();
+  await expect(first.getByTestId('engine-more').locator(':scope > summary')).toContainText('Less');
+  await first.getByTestId('engine-info').click();
+  // the audit is a dropdown, closed by default
+  await expect(page.getByTestId('audit')).not.toHaveAttribute('open', '');
+  await page.getByTestId('audit').locator('summary').click();
+  await expect(page.getByTestId('audit')).toContainText('SHA-256 of the uploaded file');
+  // calibration is not reported anywhere on the page (owner decision, 24 Nov 2026), with every row and dropdown open
+  for (const info of await page.getByTestId('engine-info').all()) await info.click();
+  await expect(page.locator('body')).not.toContainText(/calibrat/i);
+  await expect(page.getByText(/^No signals detected by the engines that ran \(uncalibrated\)/)).toHaveCount(0);
   // DeepFakeBench DETECTED vs Layer 1 NOT_DETECTED on this clip: the disagreement is stated, not resolved
   const disagreement = page.getByRole('note', { name: 'Engine disagreement' });
   await expect(disagreement).toContainText('Engines disagree in this domain');

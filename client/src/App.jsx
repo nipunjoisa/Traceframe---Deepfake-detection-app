@@ -22,7 +22,7 @@ export default function App() {
 
   const home = useCallback(() => { setView('home'); setError(null); }, []);
 
-  async function analyze(file, query, sendToNvidia = false) {
+  async function analyze(file, query, sendToNvidia = false, sendToGemini = false) {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     const videoUrl = URL.createObjectURL(file);
     urlRef.current = videoUrl;
@@ -30,7 +30,7 @@ export default function App() {
     setRun({ filename: file.name, videoUrl, stages: [], status: 'Uploading…' });
     setView('loading');
     try {
-      const job = await uploadVideo(file, query, sendToNvidia);
+      const job = await uploadVideo(file, query, sendToNvidia, sendToGemini);
       const final = await pollUntilDone(job.id, (s) =>
         setRun((r) => ({ ...r, stages: s.progress || [], status: s.status.toLowerCase() })));
       setRun((r) => ({ ...r, stages: final.progress || r.stages }));
@@ -61,7 +61,7 @@ export default function App() {
       {view === 'home' && <Home limits={limits} error={error} onAnalyze={analyze} onSample={playSample} goRef={goRef} />}
       {view === 'loading' && <Loading {...run} />}
       {view === 'results' && result && (
-        <Results report={result.report} frames={result.frames} frameSrc={result.frameSrc} wave={result.wave} rows={rows} openSet={result.report.open_set} summary={result.report.summary?.line} filename={result.filename} durationS={durationS}
+        <Results report={result.report} frames={result.frames} frameSrc={result.frameSrc} wave={result.wave} rows={rows} summary={result.report.summary?.line} filename={result.filename} durationS={durationS}
           videoUrl={result.videoUrl} recorded={result.recorded} sample={result.sample} onRestart={home} />
       )}
     </>

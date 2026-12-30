@@ -30,10 +30,11 @@ export function RunStatus({ report }) {
   const expected = findings.filter((f) => !['not_configured', 'not_requested'].includes(f.inconclusive_reason)).length + report.skipped.length;
   return (
     <section style={section} aria-label="Engine run status">
-      <div>
-        <p className="t-label c-amber">Run status</p>
-        <h2 className="t-h2xs" style={{ marginTop: 6 }}>{ran} of {expected} engines ran</h2>
-      </div>
+      <details data-testid="run-status" style={{ display: 'grid', gap: 'var(--spacing-18)' }}>
+      <summary style={{ cursor: 'pointer' }}>
+        <span className="t-label c-amber">Run status</span>
+        <span className="t-h2xs" style={{ marginLeft: 12 }}>{ran} of {expected} engines ran</span>
+      </summary>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,3fr) minmax(0,2fr) minmax(0,1fr)', columnGap: 18 }}>
         {['Engine', 'State', 'Time'].map((h) => <p key={h} className="t-label-sm c-ash" style={{ paddingBottom: 8 }}>{h}</p>)}
         {findings.map((f) => {
@@ -63,6 +64,7 @@ export function RunStatus({ report }) {
         ))}
       </div>
       <p className="t-caption c-ash">Time is wall-clock per engine, including transfer of the video to the engine. Engines run concurrently.</p>
+      </details>
     </section>
   );
 }
@@ -83,10 +85,11 @@ export function AuditPanel({ report }) {
   const withRuntime = report.findings.filter((f) => f.runtime?.encoder_matches_reference !== undefined);
   return (
     <section style={section} aria-label="Audit">
-      <div>
-        <p className="t-label c-amber">Audit</p>
-        <h2 className="t-h2xs" style={{ marginTop: 6 }}>Provenance of this analysis</h2>
-      </div>
+      <details data-testid="audit" style={{ display: 'grid', gap: 'var(--spacing-18)' }}>
+      <summary style={{ cursor: 'pointer' }}>
+        <span className="t-label c-amber">Audit</span>
+        <span className="t-h2xs" style={{ marginLeft: 12 }}>Provenance of this analysis</span>
+      </summary>
       <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--spacing-18)', margin: 0 }}>
         <Fact k="Analysed" v={report.analyzed_at ? new Date(report.analyzed_at).toLocaleString() : null} />
         <Fact k="Analysis id" v={report.analysis_id} mono />
@@ -97,6 +100,7 @@ export function AuditPanel({ report }) {
         <Fact k="Video codec" v={m.video_codec} />
         <Fact k="Audio" v={m.has_audio ? m.audio_codec : 'none'} />
         <Fact k="Size" v={m.size_bytes ? `${(m.size_bytes / 1048576).toFixed(2)} MB` : null} />
+        {audit.gemini?.requested && <Fact k="Sent to Google (Gemini)" v={audit.gemini.sent ? `yes, at ${new Date(audit.gemini.sent_at).toLocaleString()}${audit.gemini.deleted === true ? '; deleted from Google afterwards' : audit.gemini.deleted === false ? '; delete request failed (Google deletes it within 48 hours)' : ''}` : 'no'} />}
         {audit.nvidia && <Fact k="Sent to NVIDIA" v={audit.nvidia.sent ? `yes, at ${new Date(audit.nvidia.sent_at).toLocaleString()}` : 'no'} />}
         {audit.nvidia?.grpc_statuses?.length > 0 && <Fact k="NVIDIA gRPC status" v={audit.nvidia.grpc_statuses.join(', then ')} mono />}
       </dl>
@@ -110,7 +114,7 @@ export function AuditPanel({ report }) {
           <div key={f.engine_id} style={{ ...rule, padding: '10px 0' }}>
             <p className="t-caption">{f.label}</p>
             <p className="t-caption c-ash" style={{ overflowWrap: 'anywhere' }}>
-              {f.provenance.engine_version} · {f.calibration} · wrapper {f.provenance.wrapper_version}{f.execution?.duration_ms != null ? ` · latency ${seconds(f.execution.duration_ms)}` : ''}
+              {f.provenance.engine_version} · wrapper {f.provenance.wrapper_version}{f.execution?.duration_ms != null ? ` · latency ${seconds(f.execution.duration_ms)}` : ''}
               {f.provenance.model_hash ? <> · checkpoint SHA-256 <span style={{ fontFamily: 'ui-monospace, Menlo, monospace' }}>{f.provenance.model_hash}</span></> : null}
             </p>
           </div>
@@ -125,12 +129,13 @@ export function AuditPanel({ report }) {
           </p>
           <p className="t-caption c-ash">
             Device {f.runtime.device} · recipe {f.runtime.recipe} · torch {f.runtime.torch} · open_clip {f.runtime.open_clip} · called via {f.runtime.called_via}
-            {f.runtime.sidecar_sha256 ? <> · calibration sidecar SHA-256 <span style={{ fontFamily: 'ui-monospace, Menlo, monospace' }}>{f.runtime.sidecar_sha256}</span></> : null}
+            {f.runtime.sidecar_sha256 ? <> · temperature-scaling sidecar SHA-256 <span style={{ fontFamily: 'ui-monospace, Menlo, monospace' }}>{f.runtime.sidecar_sha256}</span></> : null}
           </p>
         </div>
       ))}
       <p className="t-caption c-ash">{audit.notes}</p>
       {report.context_tier && <ContextTierRecord tier={report.context_tier} />}
+      </details>
     </section>
   );
 }
@@ -148,14 +153,6 @@ function ContextTierRecord({ tier }) {
       <Fact k="Raw response" v={tier.response} />
       {tier.error && <p className="t-caption c-amber">⚠ {tier.error}</p>}
     </div>
-  );
-}
-
-export function StandingNote({ report }) {
-  return (
-    <p className="t-caption c-mist" style={{ marginTop: 'var(--spacing-60)', maxWidth: 720 }}>
-      <b>Note:</b> {report.standing_note} {report.disclaimer}
-    </p>
   );
 }
 
